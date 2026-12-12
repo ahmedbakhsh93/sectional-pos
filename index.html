@@ -201,6 +201,25 @@ td .bt{display:flex;gap:6px}
 .tabs button{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 .tabs button.on{background:var(--main);color:#fff;border-color:var(--main)}
 .visit h3{margin:0 0 2px;font-size:16px}.visit .vTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.visit .vTop>b{font-size:38px;line-height:1}.visit .vRow{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;font-size:14px;color:var(--mut,#666)}.visit .vBtns{display:grid;grid-template-columns:1fr 64px;gap:8px}.visit .vBtns .pri{min-height:52px;font-size:18px}
+#todayK.kpis{display:block}
+.dHero{background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-bottom:12px}
+.dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
+.dl{display:inline-block;font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff1a}.dl.up{color:#7be0a6}.dl.dn{color:#ff9d94}
+.dCard .dl{background:var(--soft)}.dCard .dl.up{color:var(--ok)}.dCard .dl.dn{color:var(--bad)}
+.dChips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.dChips span{background:#ffffff14;border-radius:12px;padding:8px 10px;font-size:13px}.dChips b{display:block;font-size:17px}
+.dAlerts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.dAlerts button{background:#fff;border:1.5px solid var(--line);font-weight:600;min-height:42px}.dAlerts button.warn{border-color:#e9b44c;background:var(--warm)}
+.dCard{margin-bottom:12px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
+.dMid{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0}.dMid b{font-size:30px}.dMid span{color:var(--mute);font-size:14px}
+.pace{position:relative;height:12px;border-radius:99px;background:var(--soft);margin:8px 0 10px}.pace i{position:absolute;top:0;bottom:0;right:0;border-radius:99px;background:var(--main)}.pace i.ok{background:var(--ok)}
+.pace em{position:absolute;top:-5px;bottom:-5px;width:3px;margin-right:-1.5px;background:#c98a12;border-radius:2px}
+.pk{display:inline-block;width:3px;height:12px;background:#c98a12;border-radius:2px;margin-inline-end:6px;vertical-align:-1px}
+.dRow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin-top:6px}.dRow b{color:var(--ink)}.dRow.net{border-top:1px dashed var(--line);padding-top:8px;font-size:15px}.dRow.net b{font-size:18px}
+.d14{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:130px;align-items:end;direction:ltr}
+.d14 button{all:unset;cursor:pointer;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+.d14 i{display:block;width:100%;max-width:22px;background:#c4c4bf;border-radius:4px 4px 0 0}.d14 .now i{background:var(--main)}.d14 .sel i{background:var(--acc)}
+.d14 span{font-size:10.5px;color:var(--mute)}
+.dGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 12px}
+.hb{margin-bottom:10px}.hbT{display:flex;justify-content:space-between;gap:8px;font-size:14px}.hbB{height:8px;background:var(--soft);border-radius:99px;margin-top:3px}.hbB i{display:block;height:100%;background:var(--main2);border-radius:99px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .kpis b{display:block;font-size:22px;color:var(--main)}
@@ -3418,14 +3437,81 @@ function renderHome(){
     <div class="vRow"><span>اشتروا: <b>${t.buyers}</b></span>${t.visitors?`<span>نسبة الشراء: <b>${conv}%</b></span>`:''}<span>عملاء جدد: <b>${t.newCust}</b></span></div>
     <div class="vBtns"><button class="pri" data-vis="1">+ زائر</button><button data-vis="-1" ${t.visitors?'':'disabled'}>−</button></div>`;
   if(me.role!=='admin')return;
-  $('#todayK').innerHTML=[['مبيعات اليوم',money(t.total),1],['عدد الفواتير',t.inv.length],['زوار المحل',t.visitors],['اشتروا',t.buyers],...PAYS.map(p=>[p,money(t.by[p])]),['مصروفات اليوم',money(t.cashOut+t.cardOut)],['النقد في الصندوق',money(t.drawer)]]
-    .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
+  renderDash(t,conv);
 }
 $('#visBox').addEventListener('click',e=>{
   const b=e.target.closest('[data-vis]');if(!b)return;const d=dayKey(new Date()),n=+b.dataset.vis;
   if(n<0&&!(+db.visits[d]>0))return;
   db.visits[d]=(+db.visits[d]||0)+n;renderHome();if(n>0)navigator.vibrate?.(15);
   fs.doc('meta/counters').set({visits:{[d]:firebase.firestore.FieldValue.increment(n)}},{merge:true}).catch(x=>toast(errMsg(x)));
+});
+/* ---------- owner dashboard (admin home) ---------- */
+const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const WD_AR=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function renderDash(t,conv){
+  const now=new Date(),tk=dayKey(now),st=db.settings,sumI=a=>a.reduce((s,i)=>s+i.total,0);
+  const tod=x=>{const d=new Date(x);return d.getHours()*60+d.getMinutes()},nowM=tod(now);
+  const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
+  const delta=(v,lbl)=>v==null?`<span class="dl">${lbl}: لا توجد بيانات للمقارنة</span>`:`<span class="dl ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v)}% ${lbl}</span>`;
+  // today against the same weekday last week, up to the same time of day
+  const lw=dayKey(addDays(now,-7)),lwS=sumI(db.invoices.filter(i=>dayKey(i.date)===lw&&tod(i.date)<=nowM));
+  const avg=t.inv.length?t.total/t.inv.length:0;
+  // month to date: target, pace, and the same days of last month and last year
+  const y=now.getFullYear(),mo=now.getMonth(),day=now.getDate(),days=new Date(y,mo+1,0).getDate();
+  const mk=tk.slice(0,7),mInv=db.invoices.filter(i=>dayKey(i.date).startsWith(mk)),mtd=sumI(mInv);
+  const per=(yy,mm)=>{const k=dayKey(new Date(yy,mm,1)).slice(0,7);return sumI(db.invoices.filter(i=>{const d=dayKey(i.date);return d.startsWith(k)&&+d.slice(8,10)<=day}))};
+  const lm=per(y,mo-1),ly=per(y-1,mo),hasLy=db.invoices.some(i=>dayKey(i.date)<=dayKey(new Date(y-1,mo,day)));
+  const tgt=+st.target||0,elapsed=Math.max(.5,day-1+now.getHours()/24),proj=mtd/elapsed*days;
+  const done=tgt?mtd/tgt*100:0,should=day/days*100,gap=mtd-tgt*day/days;
+  const left=Math.max(0,tgt-mtd),needDay=left/(days-day+1);
+  const d14=[...Array(14)].map((_,k)=>{const d=dayKey(addDays(now,k-13));return{d,v:sumI(db.invoices.filter(i=>dayKey(i.date)===d))}});
+  const max14=Math.max(1,...d14.map(x=>x.v));
+  // sections, products and payment methods this month (line amounts, before invoice discounts)
+  const by={},prod={};
+  mInv.forEach(i=>(i.items||[]).forEach(x=>{const v=x.qty*x.price,k=x.type||'أخرى',n=x.name||k;by[k]=(by[k]||0)+v;prod[n]=prod[n]||{v:0,q:0};prod[n].v+=v;prod[n].q+=+x.qty||0}));
+  const secs=Object.entries(by).sort((a,b)=>b[1]-a[1]),secT=secs.reduce((s,x)=>s+x[1],0)||1;
+  const top=Object.entries(prod).sort((a,b)=>b[1].v-a[1].v).slice(0,5);
+  const pays=PAYS.map(p=>[p,sumI(mInv.filter(i=>i.pay===p))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const mEx=db.expenses.filter(x=>dayKey(x.date).startsWith(mk)).reduce((s,x)=>s+x.amount,0);
+  const wait=db.invoices.filter(i=>!i.delivered),dueT=wait.filter(i=>i.due&&dayKey(i.due)<=tk);
+  const hb=(rows,mx)=>rows.map(([n,v,sub])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)}${sub?` <span class="muted">${sub}</span>`:''}</b></div><div class="hbB"><i style="width:${Math.max(2,v/mx*100)}%"></i></div></div>`).join('');
+  const none='<div class="muted">لا توجد مبيعات بعد</div>';
+  $('#todayK').classList.remove('kpis');
+  $('#todayK').innerHTML=`
+  <div class="dHero">
+    <span class="dLbl">مبيعات اليوم</span>
+    <div class="dBig">${money(t.total)} <small>ريال</small></div>
+    ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}
+    <div class="dChips"><span><b>${t.inv.length}</b>فاتورة</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span><b>${t.visitors}</b>زائر${t.visitors?' · '+conv+'% اشتروا':''}</span><span><b>${money(t.drawer)}</b>في الصندوق</span></div>
+  </div>
+  ${(db.appr.length||wait.length)?`<div class="dAlerts">${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
+  <div class="card dCard">
+    <div class="dHead"><h3>حتى اليوم · ${MONTHS_AR[mo]}</h3>${tgt?`<span class="tag ${gap>=0?'ok':'wait'}">${gap>=0?'✓ متقدم '+money(gap):'⚠️ متأخر '+money(-gap)}</span>`:''}</div>
+    <div class="dMid"><b>${money(mtd)}</b><span>${tgt?'من '+money(tgt)+' ريال · '+Math.round(done)+'%':'ريال'}</span></div>
+    ${tgt?`<div class="pace" role="img" aria-label="المحقق ${Math.round(done)}% والمفروض ${Math.round(should)}%"><i class="${gap>=0?'ok':''}" style="width:${Math.min(100,done)}%"></i><em style="right:${should}%"></em></div>
+    <div class="dRow"><span><i class="pk"></i>المفروض لين اليوم: <b>${Math.round(should)}%</b> (${money(tgt*day/days)})</span><span>المطلوب يومياً للباقي: <b>${money(needDay)}</b></span></div>`:''}
+    <div class="dRow"><span>المتوقع نهاية الشهر بنفس الوتيرة: <b>${money(proj)}</b>${tgt?' ('+Math.round(proj/tgt*100)+'%)':''}</span></div>
+    <div class="dRow">${delta(pct(mtd,lm),'عن نفس الفترة الشهر الماضي')}${hasLy?delta(pct(mtd,ly),'عن نفس الفترة السنة الماضية'):''}</div>
+  </div>
+  <div class="card dCard">
+    <div class="dHead"><h3>آخر ١٤ يوم</h3><span class="muted" id="d14v">اضغط على أي يوم</span></div>
+    <div class="d14">${d14.map(x=>`<button class="${x.d===tk?'now':''}" data-d14="${x.d}" data-v="${x.v}" aria-label="${x.d}: ${money(x.v)} ريال"><i style="height:${Math.max(2,x.v/max14*100)}%"></i><span>${+x.d.slice(8,10)}</span></button>`).join('')}</div>
+  </div>
+  <div class="dGrid">
+    <div class="card dCard"><h3>المبيعات حسب القسم · هذا الشهر</h3>${secs.length?hb(secs.map(([n,v])=>[n,v,Math.round(v/secT*100)+'%']),secs[0][1]):none}</div>
+    <div class="card dCard"><h3>الأكثر مبيعاً · هذا الشهر</h3>${top.length?hb(top.map(([n,o])=>[n,o.v,o.q+' قطعة']),top[0][1].v):none}</div>
+    <div class="card dCard"><h3>طرق الدفع · هذا الشهر</h3>${pays.length?hb(pays,pays[0][1]):none}</div>
+    <div class="card dCard"><h3>الصافي · هذا الشهر</h3>
+      <div class="dRow"><span>المبيعات</span><b>${money(mtd)}</b></div>
+      <div class="dRow"><span>مصروفات Cash out</span><b dir="ltr">−${money(mEx)}</b></div>
+      <div class="dRow net"><span>الصافي قبل الرواتب والإيجار</span><b>${money(mtd-mEx)}</b></div>
+    </div>
+  </div>`;
+}
+$('#todayK').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d14]');
+  if(b){$$('.d14 button').forEach(x=>x.classList.toggle('sel',x===b));$('#d14v').textContent=fmtDay(b.dataset.d14)+': '+money(+b.dataset.v)+' ريال';return}
+  if(e.target.closest('[data-dgo="appr"]'))$('#apprBar').click();
 });
 function eodText(d,t){
   const line='━━━━━━━━━━━━━━━',L=[];
