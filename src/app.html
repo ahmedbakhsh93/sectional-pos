@@ -59,6 +59,13 @@ header .who{font-size:14px;color:#cfcfcf}
 
 /* home */
 .eodPre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:50vh;overflow:auto;margin:0}
+.tgt{margin-bottom:12px;padding:14px 16px}
+.tgt h3{margin:0 0 4px;font-size:16px}
+.tgt .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-top:10px;font-size:14px}
+.tgt .bar{grid-column:1/-1;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+.tgt .bar i{display:block;height:100%;background:var(--main);border-radius:6px}
+.tgt .bar i.ok{background:#1f8f4e}
+.tgt .muted{color:var(--mute);font-size:13px}
 .today{max-width:900px;margin:2vh auto 0}
 .eod{width:100%;padding:14px;border-radius:14px;background:var(--card);border:1px dashed var(--main);color:var(--main);font:inherit;font-weight:700;font-size:16px}
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:900px;margin:4vh auto 0}
@@ -245,6 +252,7 @@ td .bt{display:flex;gap:6px}
     <div class="view" id="v-home">
       <div class="today">
         <div class="kpis" id="todayK" data-admin></div>
+        <div class="card tgt" id="tgtBox" data-admin></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
       </div>
       <div class="home">
@@ -387,6 +395,13 @@ td .bt{display:flex;gap:6px}
               <div><label for="sCopies">عدد نسخ الطباعة (١ = نسخة المحل بس)</label><input id="sCopies" type="number" min="1" max="3"></div>
               <div><label for="sQDays">صلاحية عرض السعر (أيام)</label><input id="sQDays" type="number" min="1"></div>
             </div>
+            <h3 style="margin-top:6px">التارجت الشهري</h3>
+            <div class="grid2">
+              <div><label for="sTarget">تارجت المحل الشهري</label><input id="sTarget" type="number" min="0"></div>
+              <div><label for="sTStaff">تارجت كل موظف (غير الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
+              <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
+              <div><label for="sTTailor">تارجت الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
+            </div>
             <h3 style="margin-top:6px">الضريبة</h3>
             <div class="pts" style="margin:0"><input type="checkbox" id="sVatOn"><label for="sVatOn" style="margin:0;color:inherit">تفعيل الضريبة (لما يكون المحل مسجل في ضريبة القيمة المضافة)</label></div>
             <div class="grid2">
@@ -494,7 +509,7 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000};
 let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[]};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
@@ -512,7 +527,7 @@ function subscribe(){
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('invoices')});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses')});
-  if(me.role==='admin')on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
+  on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
 }
 function refresh(k){
   if(!me)return;
@@ -520,7 +535,7 @@ function refresh(k){
   if(v==='inv'&&['invoices','quotes'].includes(k))renderInv();
   else if(v==='cus'&&k==='customers')renderCus();
   else if(v==='out'&&['invoices','expenses'].includes(k))renderOut();
-  else if(v==='home'&&['invoices','expenses'].includes(k))renderHome();
+  else if(v==='home'&&['invoices','expenses','staff','settings'].includes(k))renderHome();
   else if(v==='prod'&&k==='catalog')renderProd();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='set'){if(k==='staff')renderUsers();if(k==='catalog')renderQEdit()}
@@ -723,8 +738,29 @@ function dayStats(d){
   const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
   return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:by['كاش']-cashOut,disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0)};
 }
+
+function monthStats(){
+  const now=new Date(),mk=dayKey(now).slice(0,7),st=db.settings;
+  const inv=db.invoices.filter(i=>dayKey(i.date).startsWith(mk));
+  const tl=i=>(i.items||[]).filter(x=>x.type==='خياطة').reduce((s,x)=>s+x.qty*x.price,0);
+  const total=inv.reduce((s,i)=>s+i.total,0),tailor=inv.reduce((s,i)=>s+tl(i),0);
+  const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=days-now.getDate()+1;
+  const staff=(db.users||[]).filter(u=>u.active&&u.role!=='admin').map(u=>({name:u.name,target:+st.tStaff||0,sales:inv.filter(i=>i.uid===u.uid).reduce((s,i)=>s+i.total-tl(i),0)}));
+  const others=!(db.users||[]).length?0:inv.filter(i=>!(db.users||[]).some(u=>u.uid===i.uid&&u.role!=='admin')).reduce((s,i)=>s+i.total-tl(i),0);
+  return{total,target:+st.target||0,left,people:[{name:(st.tailor||'الخياط')+' – الخياطة',target:+st.tTailor||0,sales:tailor},...staff,...(others?[{name:'مبيعات المدير',target:0,sales:others}]:[])]};
+}
+const pctOf=(a,b)=>b?Math.round(a/b*100):0;
+function renderTarget(){
+  const m=monthStats(),rem=Math.max(0,m.target-m.total);
+  const row=p=>`<div class="row"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
+  $('#tgtBox').innerHTML=`<h3>تارجت الشهر: ${pctOf(m.total,m.target)}%</h3>
+    <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`باقي ${money(rem)}، يعني ${money(rem/m.left)} باليوم`:'تحقق التارجت 🎉'}</div>
+    <div class="bar" style="margin-top:8px"><i class="${m.total>=m.target?'ok':''}" style="width:${Math.min(100,pctOf(m.total,m.target))}%"></i></div>
+    ${m.people.map(row).join('')}`;
+}
 function renderHome(){
   if(me.role!=='admin')return;
+  renderTarget();
   const t=dayStats(dayKey(new Date()));
   $('#todayK').innerHTML=[['مبيعات اليوم',money(t.total),1],['عدد الفواتير',t.inv.length],...PAYS.map(p=>[p,money(t.by[p])]),['مصروفات اليوم',money(t.cashOut+t.cardOut)],['الكاش في الدرج',money(t.drawer)]]
     .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
@@ -741,7 +777,11 @@ function eodText(d,t){
   L.push('▫️ من كاش المحل: '+money(t.cashOut)+' ريال');
   L.push('▫️ بالبطاقة: '+money(t.cardOut)+' ريال');
   t.ex.forEach(x=>L.push(`      • ${x.desc}: ${money(x.amount)}`));
-  L.push(line,'💵 *الكاش المفروض في الدرج: '+money(t.drawer)+' ريال*','','👤 أغلقه: '+me.name);
+  const m=monthStats();
+  L.push(line,'💵 *الكاش المفروض في الدرج: '+money(t.drawer)+' ريال*');
+  if(m.target)L.push('','📈 *تارجت الشهر: '+pctOf(m.total,m.target)+'%* ('+money(m.total)+' من '+money(m.target)+')');
+  m.people.filter(p=>p.target).forEach(p=>L.push(`▫️ ${p.name}: ${money(p.sales)} / ${money(p.target)} (${pctOf(p.sales,p.target)}%)`));
+  L.push('','👤 أغلقه: '+me.name);
   return L.join('\n');
 }
 $('#eodBtn').addEventListener('click',()=>{
@@ -1189,8 +1229,8 @@ function renderCus(){
 $('#cusQ').addEventListener('input',renderCus);
 
 /* ---------- settings ---------- */
-const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val'};
-const NUM=['rate','copies','qDays','earn','block','val'];
+const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor'};
+const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tTailor'];
 function renderQEdit(){
   const keys=[...new Set(db.quick.map(q=>q.sec+'\u0001'+q.g))];
   $('#qGroups').innerHTML=[...new Set(db.quick.map(q=>q.g).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('');
