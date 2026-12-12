@@ -200,6 +200,7 @@ td .bt{display:flex;gap:6px}
 .tabs{display:flex;gap:6px;margin-bottom:12px}
 .tabs button{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 .tabs button.on{background:var(--main);color:#fff;border-color:var(--main)}
+.visit h3{margin:0 0 2px;font-size:16px}.visit .vTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.visit .vTop>b{font-size:38px;line-height:1}.visit .vRow{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;font-size:14px;color:var(--mut,#666)}.visit .vBtns{display:grid;grid-template-columns:1fr 64px;gap:8px}.visit .vBtns .pri{min-height:52px;font-size:18px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
 .kpis b{display:block;font-size:22px;color:var(--main)}
@@ -357,6 +358,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
       <div class="hello"><b id="helloT"></b><span id="helloD"></span></div>
       <div class="today">
         <div class="kpis" id="todayK" data-admin></div>
+        <div class="card visit" id="visBox"></div>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
       </div>
@@ -3065,7 +3067,7 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
 const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[]};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{}};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -3082,6 +3084,7 @@ function subscribe(){
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices')});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses')});
+  on(fs.doc('meta/counters'),d=>{db.visits=(d.exists&&d.data().visits)||{};refresh('counters')});
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
   on(me.role==='admin'?fs.collection('approvals').where('kind','in',['leave','otreq']):fs.collection('approvals').where('uid','==',me.uid),q=>{db.reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(a=>['leave','otreq'].includes(a.kind)).sort((a,b)=>b.at.localeCompare(a.at));refresh('reqs')});
@@ -3094,7 +3097,7 @@ function refresh(k){
   else if(v==='cus'&&k==='customers')renderCus();
   else if(v==='out'&&['invoices','expenses'].includes(k))renderOut();
   else if(v==='pick'&&k==='invoices')renderPick();
-  else if(v==='home'&&['invoices','expenses','staff','settings'].includes(k))renderHome();
+  else if(v==='home'&&['invoices','expenses','staff','settings','counters','customers'].includes(k))renderHome();
   else if(v==='prod'&&k==='catalog')renderProd();
   else if(v==='cont'&&['posts','settings'].includes(k))renderCont();
   else if(v==='req'&&k==='reqs')renderReq();
@@ -3351,7 +3354,13 @@ function dayStats(d){
   const inv=db.invoices.filter(i=>dayKey(i.date)===d),ex=db.expenses.filter(x=>dayKey(x.date)===d);
   const by=Object.fromEntries(PAYS.map(p=>[p,sum(inv.filter(i=>i.pay===p))]));
   const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
-  return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:by['كاش']-cashOut,disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0)};
+  const buyers=new Set(inv.map(i=>i.phone||('#'+i.no))).size;
+  const newCust=Object.values(db.customers).filter(c=>c.created&&dayKey(c.created)===d).length;
+  const pieces=inv.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0);
+  const delivered=db.invoices.filter(i=>i.deliveredAt&&dayKey(i.deliveredAt)===d);
+  const tailor=inv.reduce((s,i)=>s+(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0),0);
+  return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:by['كاش']-cashOut,disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
+    visitors:+db.visits[d]||0,buyers,newCust,pieces,delivered:delivered.length,dPieces:delivered.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0),tailor};
 }
 
 function monthStats(){
@@ -3390,27 +3399,46 @@ function renderHome(){
   $('#helloT').textContent='مرحباً '+me.name+' 👋';
   $('#helloD').textContent=(h<12?'صباح الخير':'مساء الخير')+' · '+fmtDay(dayKey(new Date()));
   renderTarget();
+  const t=dayStats(dayKey(new Date())),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
+  $('#visBox').innerHTML=`<div class="vTop"><div><h3>👥 زوار المحل اليوم</h3><div class="muted">اضغط + لكل عميل يدخل المحل، اشترى أو لا</div></div><b>${t.visitors}</b></div>
+    <div class="vRow"><span>اشتروا: <b>${t.buyers}</b></span>${t.visitors?`<span>نسبة الشراء: <b>${conv}%</b></span>`:''}<span>عملاء جدد: <b>${t.newCust}</b></span></div>
+    <div class="vBtns"><button class="pri" data-vis="1">+ زائر</button><button data-vis="-1" ${t.visitors?'':'disabled'}>−</button></div>`;
   if(me.role!=='admin')return;
-  const t=dayStats(dayKey(new Date()));
-  $('#todayK').innerHTML=[['مبيعات اليوم',money(t.total),1],['عدد الفواتير',t.inv.length],...PAYS.map(p=>[p,money(t.by[p])]),['مصروفات اليوم',money(t.cashOut+t.cardOut)],['النقد في الصندوق',money(t.drawer)]]
+  $('#todayK').innerHTML=[['مبيعات اليوم',money(t.total),1],['عدد الفواتير',t.inv.length],['زوار المحل',t.visitors],['اشتروا',t.buyers],...PAYS.map(p=>[p,money(t.by[p])]),['مصروفات اليوم',money(t.cashOut+t.cardOut)],['النقد في الصندوق',money(t.drawer)]]
     .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
 }
+$('#visBox').addEventListener('click',e=>{
+  const b=e.target.closest('[data-vis]');if(!b)return;const d=dayKey(new Date()),n=+b.dataset.vis;
+  if(n<0&&!(+db.visits[d]>0))return;
+  db.visits[d]=(+db.visits[d]||0)+n;renderHome();if(n>0)navigator.vibrate?.(15);
+  fs.doc('meta/counters').set({visits:{[d]:firebase.firestore.FieldValue.increment(n)}},{merge:true}).catch(x=>toast(errMsg(x)));
+});
 function eodText(d,t){
   const line='━━━━━━━━━━━━━━━',L=[];
   L.push('*SECTIONAL | تقرير نهاية اليوم*',line,'📅 '+fmtDay(d),'');
-  L.push('💰 *إجمالي المبيعات: '+money(t.total)+' ريال*');
-  L.push('🧾 عدد الفواتير: '+t.inv.length,'');
-  L.push('*طرق الدفع*');
-  PAYS.forEach(p=>L.push(`▫️ ${p}: ${money(t.by[p])} ريال`));
-  if(t.disc)L.push('','🏷️ الخصومات والنقاط: −'+money(t.disc)+' ريال');
+  L.push('*المبيعات*');
+  L.push('💵 كاش: '+money(t.by['كاش'])+' ريال');
+  L.push('💳 شبكة: '+money(t.by['شبكة'])+' ريال');
+  L.push('🏦 تحويل بنكي: '+money(t.by['تحويل بنكي'])+' ريال');
+  PAYS.filter(p=>!['كاش','شبكة','تحويل بنكي'].includes(p)).forEach(p=>L.push('▫️ '+p+': '+money(t.by[p])+' ريال'));
+  L.push('🧵 منها الخياطة: '+money(t.tailor)+' ريال');
+  if(t.disc)L.push('🏷️ الخصومات والنقاط: −'+money(t.disc)+' ريال');
+  L.push('📊 *إجمالي المبيعات: '+money(t.total)+' ريال*');
   L.push(line,'*المصروفات*');
-  L.push('▫️ من نقد المحل: '+money(t.cashOut)+' ريال');
-  L.push('▫️ بالبطاقة: '+money(t.cardOut)+' ريال');
+  L.push('📤 كاش: '+money(t.cashOut)+' ريال');
+  L.push('📤 بطاقة: '+money(t.cardOut)+' ريال');
   const xg={};t.ex.forEach(x=>{const k=x.cat?(x.sub?x.cat+' ('+x.sub+')':x.cat):(x.desc||'أخرى');xg[k]=(xg[k]||0)+x.amount});
   Object.entries(xg).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>L.push(`   • ${k}: ${money(v)} ريال`));
   t.ex.filter(x=>x.desc).forEach(x=>L.push(`      - ${x.desc}: ${money(x.amount)}`));
+  L.push(line,'*العملاء والشغل*');
+  L.push('👥 زوار المحل: '+t.visitors);
+  L.push('🛍️ اشتروا: '+t.buyers+(t.visitors?' ('+Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100)+'%)':''));
+  L.push('🆕 عملاء جدد: '+t.newCust);
+  L.push('🧾 عدد الفواتير: '+t.inv.length);
+  L.push('📦 قطع جديدة اليوم: '+t.pieces);
+  L.push('✅ طلبات تم تسليمها: '+t.delivered+' ('+t.dPieces+' قطعة)');
   const m=monthStats();
-  L.push(line,'💵 *النقد المتوقع في الصندوق: '+money(t.drawer)+' ريال*');
+  L.push(line,'💰 *النقد في الصندوق: '+money(t.drawer)+' ريال*');
   if(m.target){
     L.push('','🎯 *هدف اليوم: '+money(m.daily)+' ريال، المحقق: '+money(m.today)+' '+(m.today>=m.daily?'✅*':'❌*'));
     m.people.filter(p=>p.target).forEach(p=>L.push(`▫️ ${p.name}: ${money(p.today)} / ${money(p.daily)} ${p.today>=p.daily?'✅':'❌'}`));
