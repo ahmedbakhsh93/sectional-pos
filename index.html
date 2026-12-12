@@ -209,7 +209,11 @@ td .bt{display:flex;gap:6px}
 .tabs button{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 .tabs button.on{background:var(--main);color:#fff;border-color:var(--main)}
 .visit h3{margin:0 0 2px;font-size:16px}.visit .vTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.visit .vTop>b{font-size:38px;line-height:1}.visit .vRow{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;font-size:14px;color:var(--mut,#666)}.visit .vBtns{display:grid;grid-template-columns:1fr 64px;gap:8px}.visit .vBtns .pri{min-height:52px;font-size:18px}
-#todayK.kpis{display:block}
+#todayK{max-width:900px;margin:0 auto}
+.dashTile{display:flex;align-items:center;gap:14px;width:100%;text-align:right;background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 18px;min-height:96px;margin-bottom:12px;box-shadow:0 8px 24px #0002}
+.dashTile .dtIc{font-size:34px;background:#ffffff14;border-radius:16px;width:58px;height:58px;display:grid;place-items:center;flex:none}
+.dashTile .dtTx{flex:1;display:grid;gap:4px}.dashTile .dtTx>b{font-size:22px}.dashTile .dtTx>span{font-size:14px;opacity:.85;font-weight:500}.dashTile .dtTx>span b{font-size:15px;opacity:1}
+.dashTile .dtGo{font-size:34px;opacity:.6;line-height:1}
 .dHero{background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-bottom:12px}
 .dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
 .dl{display:inline-block;font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff1a}.dl.up{color:#7be0a6}.dl.dn{color:#ff9d94}
@@ -384,7 +388,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
     <div class="view" id="v-home">
       <div class="hello"><b id="helloT"></b><span id="helloD"></span></div>
       <div class="today">
-        <div class="kpis" id="todayK" data-admin></div>
+        <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
         <div class="card visit" id="visBox"></div>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
@@ -619,6 +623,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
           </div>
       </div>
     </div>
+    <div class="view hide" id="v-dash"><div class="today" id="todayK"></div></div>
     <div class="view hide" id="v-cat">
           <div class="card stack" style="max-width:760px;margin:0 auto">
             <h2>المنتجات والأقسام</h2>
@@ -3143,6 +3148,7 @@ function refresh(k){
   else if(v==='req'&&k==='reqs')renderReq();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='staff'&&k==='staff')renderUsers();
+  else if(v==='dash'&&['invoices','expenses','counters','customers','settings'].includes(k))renderDashView();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
 }
@@ -3302,16 +3308,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',dash:'الداش بورد',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if(['set','cont','staff','cat'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -3446,8 +3452,11 @@ function renderHome(){
     <div class="vRow"><span>اشتروا: <b>${t.buyers}</b></span>${t.visitors?`<span>نسبة الشراء: <b>${conv}%</b></span>`:''}<span>عملاء جدد: <b>${t.newCust}</b></span></div>
     <div class="vBtns"><button class="pri" data-vis="1">+ زائر</button><button data-vis="-1" ${t.visitors?'':'disabled'}>−</button></div>`;
   if(me.role!=='admin')return;
-  renderDash(t,conv);
+  // a big entry to the owner dashboard, with today's headline numbers
+  const now=new Date(),mk=dayKey(now).slice(0,7),mtd=db.invoices.filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=+db.settings.target||0;
+  $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span></span><span class="dtGo">‹</span>`;
 }
+function renderDashView(){const t=dayStats(dayKey(new Date()));renderDash(t,t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0)}
 $('#visBox').addEventListener('click',e=>{
   const b=e.target.closest('[data-vis]');if(!b)return;const d=dayKey(new Date()),n=+b.dataset.vis;
   if(n<0&&!(+db.visits[d]>0))return;
