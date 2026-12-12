@@ -214,7 +214,7 @@ td .bt{display:flex;gap:6px}
 .dashTile .dtIc{font-size:34px;background:#ffffff14;border-radius:16px;width:58px;height:58px;display:grid;place-items:center;flex:none}
 .dashTile .dtTx{flex:1;display:grid;gap:4px}.dashTile .dtTx>b{font-size:22px}.dashTile .dtTx>span{font-size:14px;opacity:.85;font-weight:500}.dashTile .dtTx>span b{font-size:15px;opacity:1}
 .posTile{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}.posTile .dtIc{background:var(--soft)}
-#v-posh .home{margin-top:0}#v-posh .eod{max-width:900px;display:block;margin:16px auto 0}
+#v-posh .home{margin-top:0}#v-posh #tgtBox{max-width:900px;margin:16px auto 0}#v-posh .mini{margin-top:16px}#v-posh .eod{max-width:900px;display:block;margin:16px auto 0}
 .dashTile .dtGo{font-size:34px;opacity:.6;line-height:1}
 .dHero{background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-bottom:12px}
 .dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
@@ -391,8 +391,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
       <div class="hello"><b id="helloT"></b><span id="helloD"></span></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
+        <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
-        <div class="card visit" id="visBox"></div>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
       </div>
@@ -421,7 +421,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
         <button data-go="cont" data-admin>المحتوى والسوشال ميديا</button>
         <button data-go="cat" data-admin>المنتجات والأسعار</button>
         <button data-go="staff" data-admin>الموظفين والأهداف</button>
-        <button data-go="set" data-admin>الإعدادات</button>
         <button id="myPw" data-cashier>تغيير كلمة المرور</button>
       </div>
     </div>
@@ -3152,6 +3151,7 @@ function refresh(k){
   else if(v==='req'&&k==='reqs')renderReq();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='staff'&&k==='staff')renderUsers();
+  else if(v==='posh'&&['invoices','settings','staff'].includes(k))renderTarget();
   else if(v==='dash'&&['invoices','expenses','counters','customers','settings'].includes(k))renderDashView();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
@@ -3257,8 +3257,9 @@ function showApp(){
   $$('[data-admin]').forEach(b=>b.classList.toggle('hide',me.role!=='admin'));
   $$('[data-cashier]').forEach(b=>b.classList.toggle('hide',me.role==='admin'));
   // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
-  if(me.role==='admin')$('#v-posh').append($('.home'),$('#eodBtn'));
-  else{$('.today').append($('#eodBtn'));$('#v-home').insertBefore($('.home'),$('#v-home .mini'))}
+  const today=$('#v-home .today'),hub=$('#v-posh');
+  if(me.role==='admin'){hub.append($('.home'),$('#eodBtn'),$('#tgtBox'),$('.mini'));today.append($('#setTile'))}
+  else{today.append($('#tgtBox'),$('#eodBtn'));$('#v-home').append($('.home'),$('.mini'))}
   go('home');
 }
 async function enter(u){
@@ -3324,7 +3325,7 @@ function go(v){
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:()=>{},staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -3455,21 +3456,12 @@ function renderHome(){
   $('#helloD').textContent=(h<12?'صباح الخير':'مساء الخير')+' · '+fmtDay(dayKey(new Date()));
   renderTarget();
   const t=dayStats(dayKey(new Date())),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
-  $('#visBox').innerHTML=`<div class="vTop"><div><h3>👥 زوار المحل اليوم</h3><div class="muted">اضغط + لكل عميل يدخل المحل، اشترى أو لا</div></div><b>${t.visitors}</b></div>
-    <div class="vRow"><span>اشتروا: <b>${t.buyers}</b></span>${t.visitors?`<span>نسبة الشراء: <b>${conv}%</b></span>`:''}<span>عملاء جدد: <b>${t.newCust}</b></span></div>
-    <div class="vBtns"><button class="pri" data-vis="1">+ زائر</button><button data-vis="-1" ${t.visitors?'':'disabled'}>−</button></div>`;
   if(me.role!=='admin')return;
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=dayKey(now).slice(0,7),mtd=db.invoices.filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=+db.settings.target||0;
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span></span><span class="dtGo">‹</span>`;
 }
 function renderDashView(){const t=dayStats(dayKey(new Date()));renderDash(t,t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0)}
-$('#visBox').addEventListener('click',e=>{
-  const b=e.target.closest('[data-vis]');if(!b)return;const d=dayKey(new Date()),n=+b.dataset.vis;
-  if(n<0&&!(+db.visits[d]>0))return;
-  db.visits[d]=(+db.visits[d]||0)+n;renderHome();if(n>0)navigator.vibrate?.(15);
-  fs.doc('meta/counters').set({visits:{[d]:firebase.firestore.FieldValue.increment(n)}},{merge:true}).catch(x=>toast(errMsg(x)));
-});
 /* ---------- owner dashboard (admin home) ---------- */
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const WD_AR=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -3507,7 +3499,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}
-    <div class="dChips"><span><b>${t.inv.length}</b>فاتورة</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span><b>${t.visitors}</b>زائر${t.visitors?' · '+conv+'% اشتروا':''}</span><span><b>${money(t.drawer)}</b>في الصندوق</span></div>
+    <div class="dChips"><span><b>${t.inv.length}</b>فاتورة</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>${t.buyers}</b>اشتروا · الزوار عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span></div>
   </div>
   ${(db.appr.length||wait.length)?`<div class="dAlerts">${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
   <div class="card dCard">
@@ -3574,10 +3566,24 @@ function eodText(d,t){
   return L.join('\n');
 }
 $('#eodBtn').addEventListener('click',()=>{
-  const d=dayKey(new Date()),t=dayStats(d),txt=eodText(d,t);
-  modal(`<h3>تقرير نهاية اليوم</h3><pre class="eodPre">${esc(txt.replace(/\*/g,''))}</pre>
-    <a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(txt))}">${WA_ICON}إرسال إلى مجموعة واتساب</a>
-    <button data-close>إغلاق</button>`);
+  const d=dayKey(new Date()),had=db.visits[d];
+  // ask how many customers came in today (bought or not), then show the report
+  const m=modal(`<h3>إغلاق اليوم</h3>
+    <div><label for="eodVis">👥 كم عميل دخل المحل اليوم؟ (اشترى أو لا)</label><input id="eodVis" type="number" min="0" inputmode="numeric" value="${had!=null?+had:''}" placeholder="مثال: 12"></div>
+    <div class="muted">اشترى منهم اليوم ${dayStats(d).buyers} حسب الفواتير.</div>
+    <div class="err" id="eodErr"></div>
+    <div class="toolbar"><button class="pri" id="eodGo">عرض التقرير</button><button data-close>إلغاء</button></div>`);
+  setTimeout(()=>m.querySelector('#eodVis').focus(),50);
+  m.querySelector('#eodGo').addEventListener('click',()=>{
+    const v=m.querySelector('#eodVis').value.trim(),n=Math.round(+digits(v));
+    if(v===''||!(n>=0)){m.querySelector('#eodErr').textContent='يرجى إدخال عدد العملاء (اكتب 0 إذا لم يدخل أحد)';return}
+    db.visits[d]=n;fs.doc('meta/counters').set({visits:{[d]:n}},{merge:true}).catch(x=>toast(errMsg(x)));
+    m.remove();
+    const t=dayStats(d),txt=eodText(d,t);
+    modal(`<h3>تقرير نهاية اليوم</h3><pre class="eodPre">${esc(txt.replace(/\*/g,''))}</pre>
+      <a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(txt))}">${WA_ICON}إرسال إلى مجموعة واتساب</a>
+      <button data-close>إغلاق</button>`);
+  });
 });
 
 /* ---------- discount approval ---------- */
