@@ -45,6 +45,10 @@ service cloud.firestore {
       allow read, create, update: if isStaff();
       allow delete: if isAdmin();
     }
+    // content planner (owner only)
+    match /posts/{id} {
+      allow read, write: if isAdmin();
+    }
     match /expenses/{id} {
       allow read, create: if isStaff();
       allow delete: if isAdmin();

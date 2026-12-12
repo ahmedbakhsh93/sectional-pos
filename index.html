@@ -248,6 +248,26 @@ td .bt{display:flex;gap:6px}
 .pk-row:last-child{border-bottom:0}
 .stamp{display:inline-block;border:2px solid var(--ok);color:var(--ok);border-radius:10px;padding:2px 12px;font-weight:800;transform:rotate(-4deg)}
 .tag.wait{background:var(--warm);color:#7a5313}
+/* content planner */
+.ct-bar button{min-width:48px;font-size:22px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;text-decoration:none;font-weight:700}
+.ct-day{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.ct-day:last-child{border-bottom:0}
+.ct-day.today .ct-dh b{color:var(--acc)}
+.ct-dh{flex:0 0 96px;display:flex;flex-direction:column;font-size:13px}
+.ct-dh b{font-size:15px}
+.ct-ps{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+.ct-p{flex:1 1 220px;text-align:start;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);border-inline-start:5px solid #bbb;animation:pop .25s ease}
+.ct-p.s1{border-inline-start-color:#d49a2a}.ct-p.s2{border-inline-start-color:var(--ok)}
+.ct-p .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}
+.ct-add{min-height:40px;min-width:40px;border-style:dashed;color:var(--mute)}
+.pl{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;color:#fff;background:#c13584}
+.pl.tt{background:#111}
+.chk{display:flex;gap:8px;flex-wrap:wrap}
+.chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0;color:inherit;cursor:pointer}
+.idea{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.idea:last-child{border-bottom:0}
+.idea p{margin:2px 0 0;font-size:13px;color:var(--mute)}
 /* print */
 #print{display:none}
 @media print{
@@ -354,6 +374,7 @@ td .bt{display:flex;gap:6px}
       <div class="mini">
         <button data-go="inv">الفواتير وعروض الأسعار</button>
         <button data-go="cus">العملاء</button>
+        <button data-go="cont" data-admin>المحتوى والسوشال ميديا</button>
         <button data-go="set" data-admin>الإعدادات</button>
       </div>
     </div>
@@ -399,6 +420,27 @@ td .bt{display:flex;gap:6px}
     </div>
 
     <!-- POS -->
+    <!-- CONTENT -->
+    <div class="view hide" id="v-cont">
+      <div class="kpis" id="ctK"></div>
+      <div class="card">
+        <div class="toolbar ct-bar">
+          <button id="ctPrev" aria-label="الأسبوع السابق">‹</button>
+          <b id="ctWk" style="flex:1;text-align:center"></b>
+          <button id="ctNext" aria-label="الأسبوع التالي">›</button>
+        </div>
+        <div class="toolbar" style="flex-wrap:wrap">
+          <button class="pri" id="ctAdd">إضافة منشور</button>
+          <button id="ctFill">اقتراح خطة الأسبوع</button>
+          <button id="ctIdeas">بنك الأفكار</button>
+          <span style="flex:1"></span>
+          <a class="btn" id="ctIg" target="_blank" rel="noopener">إنستقرام</a>
+          <a class="btn" id="ctTt" target="_blank" rel="noopener">تيك توك</a>
+        </div>
+        <div id="ctDays"></div>
+      </div>
+    </div>
+
     <div class="view" id="v-pos">
       <div id="pos">
         <!-- right half: invoice -->
@@ -504,6 +546,12 @@ td .bt{display:flex;gap:6px}
               <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
             </div>
             <div><label for="sSellers">أسماء الموظفين (افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
+            <h3 style="margin-top:6px">حسابات التواصل الاجتماعي</h3>
+            <div class="grid2">
+              <div><label for="sIg">حساب إنستقرام</label><input id="sIg" dir="ltr"></div>
+              <div><label for="sTt">حساب تيك توك</label><input id="sTt" dir="ltr"></div>
+            </div>
+            <div><label for="sTags">الوسوم الثابتة للمنشورات</label><input id="sTags"></div>
             <h3 style="margin-top:6px">الضريبة</h3>
             <div class="pts" style="margin:0"><input type="checkbox" id="sVatOn"><label for="sVatOn" style="margin:0;color:inherit">تفعيل الضريبة (عند تسجيل المحل في ضريبة القيمة المضافة)</label></div>
             <div class="grid2">
@@ -2902,9 +2950,10 @@ const fmtDay=k=>{if(!k)return'';const[y,m,d]=k.split('-').map(Number);const dt=n
 const LANG=localStorage.getItem('sx_lang')==='en'?'en':'ar';
 const EN={
 'من':'From','خطأ':'error','رقم':'No.','حذف':'Delete','نعم':'Yes','خصم':'Discount','أنت':'You','نحت':'Engraving','نقل':'Move','كاش':'Cash','عرض':'Quote','دخول':'Sign in','شبكة':'Card (mada)','منتج':'Product','مدير':'Admin','تابي':'Tabby','خروج':'Sign out','شنطة':'Bag','تفعيل':'Activate','منتهي':'Expired','النوع':'Type','إغلاق':'Close','كاشير':'Cashier','إرسال':'Send','إلغاء':'Cancel','الدفع':'Payment','اليوم':'today','تطريز':'Embroidery','بطاقة':'Card','موقوف':'Disabled','إيقاف':'Disable','تحويل':'Transfer','القسم':'Section','إنقاص':'Decrease','الوقت':'Time','طباعة':'Print','تصميم':'Design','زيادة':'Increase','مفعّل':'Active','الاسم':'Name','مفتوح':'Open','إضافة':'Add','السعر':'Price','خياطة':'Tailoring','الخياط':'Tailor','المبلغ':'Amount','النقاط':'Points','واتساب':'WhatsApp','معاينة':'Preview','الجوال':'Mobile','العميل':'Customer','تفاصيل':'Details','فاتورة':'Invoice','الموظف':'Staff','الحالة':'Status','البيان':'Description','الشعار':'Logo','الكمية':'Quantity','العنوان':'Address','التاريخ':'Date','حفظ فقط':'Save only','المدينة':'City','الضريبة':'VAT','العملاء':'Customers','المجموع':'Subtotal','الأقسام':'Sections','الخياطة':'Tailoring','التسليم':'Delivery','الكاشير':'Cashier','حفظ PDF':'Save PDF','عرض سعر':'Quotation','ملاحظات':'Notes','الإجمالي':'Total','صالح حتى':'Valid until','البيانات':'Data','المنتجات':'Products','اسم ولقب':'Name & title','الفاتورة':'Invoice','الرئيسية':'Home','سيكشونال':'Sectional','المستخدم':'Username','الفواتير':'Invoices','الصلاحية':'Role','إرسال PDF':'Send PDF','المصروفات':'Expenses','عرض السعر':'Quotation','آخر زيارة':'Last visit','نقد المحل':'Shop cash','الإعدادات':'Settings','تحويل بنكي':'Bank transfer','المستخدمون':'Users','حفظ الصورة':'Save image','اسم المتجر':'Store name','حذف الشعار':'Remove logo','كل كم نقطة':'Points per reward','رصيد الخصم':'Discount balance','اسم الخياط':'Tailor name','اسم العميل':'Customer name','رقم الجوال':'Mobile number','اسم المنتج':'Product name','لون الخيوط':'Thread colour','مصدر الدفع':'Paid from','حفظ وطباعة':'Save & print','قسم المدارس':'Schools','طريقة الدفع':'Payment method','كلمة المرور':'Password','تمت الإضافة':'Added','وصف المصروف':'Expense description','حفظ المصروف':'Save expense','جوال المتجر':'Store mobile','نظام الولاء':'Loyalty programme','مرات الشراء':'Purchases','مثال: ahmed':'e.g. ahmed','حذف الشعار؟':'Remove the logo?','تسليم اليوم':'Due today','تسجيل مصروف':'Record expense','مبيعات اليوم':"Today's sales",'عدد الزيارات':'Visits','تغيير الشعار':'Change logo','تفاصيل الطلب':'Order details','في الفاتورة:':'In invoice:','اسم في الظهر':'Name on back','اسم المستخدم':'Username','إضافة مستخدم':'Add user','اسم ولقب ظهر':'Name & title on back','رسالة واتساب':'WhatsApp message','مشاركة كصورة':'Share as image','فاتورة جديدة':'New invoice','عدد الفواتير':'Invoices','عروض الأسعار':'Quotations','اسم في الصدر':'Name on chest','تفاصيل النحت':'Engraving details','فواتير اليوم':"Today's invoices",'حفظ الإعدادات':'Save settings','تحويل لفاتورة':'Convert to invoice','مصروفات نقدية':'Cash expenses','تم حفظ الشعار':'Logo saved','تطريز المدارس':'School embroidery','نقطة لكل ريال':'Points per riyal','تاريخ التسليم':'Delivery date','مصروفات اليوم':"Today's expenses",'المبلغ (ريال)':'Amount (SAR)','مبيعات المدير':'Admin sales','بيانات المتجر':'Store details','جاري التحميل…':'Loading…','الرقم الضريبي':'VAT number','لا توجد منتجات':'No products','لوقو مدارس صدر':'School logo – chest','تم حفظ المصروف':'Expense saved','لوقو مدارس ظهر':'School logo – back','تفاصيل الخياطة':'Tailoring details','نسبة الضريبة %':'VAT rate %','لوقو مدارس كتف':'School logo – shoulder','لا توجد فواتير':'No invoices','تفاصيل الطباعة':'Printing details','تم تعديل السعر':'Price updated','الأهداف الشهرية':'Monthly targets','مجموع المشتريات':'Total spent','شنطتين':'Two bags','شنطتين + مقلمية':'Two bags + pencil case','شنطتين + مقلمية + نحت':'Two bags + pencil case + engraving','مثال: تقصير ثوب':'e.g. shorten a thobe','يرجى إدخال السعر':'Please enter the price','الأقسام والأسعار':'Sections and prices','خصم إضافي (ريال)':'Extra discount (SAR)','هدف المحل الشهري':'Monthly store target','النقد في الصندوق':'Cash in drawer','طباعة نسخة المحل':'Print store copy','تم تحقيق الهدف 🎉':'Target achieved 🎉','مصروفات بالبطاقة':'Card expenses','يرجى إدخال الاسم':'Please enter the name','تساوي خصم (ريال)':'Equal a discount of (SAR)','تم حفظ الإعدادات':'Settings saved','المنتجات والأقسام':'Products and sections','تعذر قراءة الصورة':'Could not read the image','تقرير نهاية اليوم':'End-of-day report','رقم السجل التجاري':'Commercial registration no.','إنشاء حساب المدير':'Create admin account','مثال: قسم المدارس':'e.g. Schools','مثال: اسم على ثوب':'e.g. name on a thobe','يرجى إدخال المبلغ':'Please enter the amount','المجموعة أو العرض':'Group or offer','قسم تطريز المدارس':'School embroidery','سيكشونال | الكاشير':'Sectional | POS','إرسال الفاتورة PDF':'Send invoice PDF','هدف الخياطة الشهري':'Monthly tailoring target','لا توجد عروض أسعار':'No quotations','إضافة منتج أو خدمة':'Add a product or service','إضافة إلى الفاتورة':'Add to invoice','+ إضافة إلى الفاتورة':'+ Add to invoice','+ إضافة':'+ Add','+ إضافة مستخدم':'+ Add user','العودة إلى الأقسام':'Back to sections','إرسال واتساب للعميل':'Send WhatsApp to customer','رسالة أسفل الفاتورة':'Invoice footer message','تنزيل نسخة احتياطية':'Download backup','عروض الشنط المدرسية':'School bag offers','السعر للوحدة (ريال)':'Unit price (SAR)','مثال: تطريز المدارس':'e.g. School embroidery','مثال: اسم على مطارة':'e.g. name on a water bottle','رقم الجوال غير مكتمل':'Mobile number is incomplete','الانتقال إلى الكاشير':'Go to cashier','مثال: شعار على تيشيرت':'e.g. logo on a T-shirt','تجهيز النظام لأول مرة':'First-time setup','يرجى إدخال اسم العميل':"Please enter the customer's name",'يرجى إدخال وصف المصروف':'Please describe the expense','اسم المستخدم (إنجليزي)':'Username (English letters)','لا يوجد عملاء حتى الآن':'No customers yet','الفواتير وعروض الأسعار':'Invoices & quotations','صلاحية عرض السعر (أيام)':'Quotation validity (days)','إرسال إلى مجموعة واتساب':'Send to WhatsApp group','لا يوجد اتصال بالإنترنت':'No internet connection','النقد المتوقع في الصندوق':'Expected cash in drawer','اسم المستخدم موجود مسبقاً':'Username already exists','مشاركة PDF (واتساب وغيره)':'Share PDF (WhatsApp, etc.)','تم نقل البيانات للسحابة ✓':'Data moved to the cloud ✓','هدف كل موظف (عدا الخياطة)':'Target per staff member (excl. tailoring)','النقاط التي سيكسبها العميل':'Points the customer will earn','إغلاق اليوم وإرسال التقرير':'Close the day & send report','محاسبة وفواتير وعروض أسعار':'Checkout, invoices and quotations','مرة في السنة فقط لمدة ٦٠ يوم':'Once a year only, for 60 days','يرجى إدخال الاسم أو التفاصيل':'Please enter the name or details','هل تريد مسح الفاتورة الحالية؟':'Clear the current invoice?','هذا الحساب موقوف أو غير موجود':'This account is disabled or does not exist','مثال: خيوط، إبر، أكياس، ضيافة':'e.g. threads, needles, bags, hospitality','ليست لديك صلاحية لهذه العملية':'You do not have permission for this action','الطباعة غير متاحة في هذا العرض':'Printing is not available in this view','ابحث بالرقم أو الجوال أو الاسم':'Search by number, mobile or name','يرجى تعبئة القسم والاسم والسعر':'Please fill in the section, name and price','كلمة المرور (٦ أحرف على الأقل)':'Password (at least 6 characters)','مصروفات المحل نقداً أو بالبطاقة':'Shop expenses in cash or by card','حدث خطأ، يرجى المحاولة مرة أخرى':'Something went wrong, please try again','مثال: شنطة، كوفلة، بلانكت، مخدة':'e.g. bag, pouch, blanket, cushion','ابحث بالاسم أو الجوال أو المدينة':'Search by name, mobile or city','يجب ألا تقل كلمة المرور عن ٦ أحرف':'Password must be at least 6 characters','لا توجد بيانات قديمة على هذا الجهاز':'No old data on this device','عدد نسخ الطباعة (١ = نسخة المحل فقط)':'Print copies (1 = store copy only)','اسم المستخدم أو كلمة المرور غير صحيحة':'Incorrect username or password','تم الحفظ، وستتم المزامنة عند عودة الاتصال':'Saved; it will sync when the connection returns','لا توجد أقسام. يمكنك إضافتها من الإعدادات.':'No sections yet. You can add them in Settings.','يرجى تعبئة الاسم واسم المستخدم وكلمة المرور':'Please fill in the name, username and password','تعذرت المشاركة، يرجى حفظ الملف بدلاً من ذلك':'Sharing failed; please save the file instead','نقل البيانات القديمة من هذا الجهاز إلى السحابة':'Move old data from this device to the cloud','النقل متاح فقط قبل إصدار أول فاتورة في السحابة':'Moving is only available before the first cloud invoice','لا يوجد رقم جوال؛ سيُفتح واتساب لاختيار العميل.':'No mobile number; WhatsApp will open so you can choose the customer.','اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر':'Username already taken, please choose another','أنشئ حساب المدير، ثم أضف الموظفين من الإعدادات.':'Create the admin account, then add staff in Settings.','الفاتورة فارغة. اختر من المنتجات أو أضف بنداً من "إضافة إلى الفاتورة".':'The invoice is empty. Pick from Products or add an item under "Add to invoice".','البيانات محفوظة في السحابة وتتزامن بين كل الأجهزة.':'Data is stored in the cloud and syncs across all devices.','عميل جديد: أدخل الاسم والمدينة وسيُحفظ مع الفاتورة.':'New customer: enter the name and city and they will be saved with the invoice.','تفعيل الضريبة (عند تسجيل المحل في ضريبة القيمة المضافة)':'Enable VAT (when the store is VAT-registered)','يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات':'Username must use English letters with no spaces','تغيّر رصيد نقاط العميل، يرجى إلغاء خيار النقاط والمحاولة مرة أخرى':"The customer's points changed; untick the points option and try again",'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':'No internet connection. Please check the network and try again','تنبيه: يجب أن يتكون الرقم الضريبي من ١٥ رقماً يبدأ وينتهي بالرقم 3':'Note: the VAT number must be 15 digits starting and ending with 3','تظهر في صفحة المنتجات. يمكنك تعديل الأسعار وإيقاف أي مجموعة أو عرض مؤقتاً.':'Shown on the Products page. You can edit prices and pause any group or offer.','يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات (٣ أحرف على الأقل)':'Username must use English letters with no spaces (at least 3)','المشاركة المباشرة غير مدعومة في هذا المتصفح. احفظ الملف ثم أرسله عبر واتساب.':'Direct sharing is not supported in this browser. Save the file, then send it via WhatsApp.','تُحفظ عبر زر "حفظ الإعدادات". النقاط لا تنتهي صلاحيتها.':'Saved with the "Save settings" button. Points never expire.','إرسال الفاتورة للعميل':'Send invoice to customer','إرسال عرض السعر للعميل':'Send quotation to customer','نسخة المحل':'Store copy','نسخة العميل':'Customer copy','نسخة إضافية':'Extra copy','شكراً لزيارتكم':'Thank you for your visit','اضغط للإضافة':'Tap to add',
-'يرجى اختيار الموظف':'Please select the staff member','بدون موظف محدد':'No staff selected','أسماء الموظفين (افصل بينها بفاصلة)':'Staff names (separated by commas)','نتمنى لكم يوماً موفقاً ✨':'Wishing you a great day ✨','مبيعاتك هذا الشهر':'Your sales this month','English':'English','عبارة تحت عنوان الفاتورة (اختيارية)':'Line under the invoice title (optional)','سياسة الاسترجاع والاستبدال (تظهر أسفل الفاتورة)':'Return & exchange policy (printed under the invoice)','استلام طلب':'Order pickup','امسح رمز الفاتورة عند التسليم':'Scan the invoice code on handover','امسح الرمز الموجود أسفل الفاتورة، أو اكتب رقم الفاتورة.':'Scan the code at the bottom of the invoice, or type the invoice number.','مسح الرمز بالكاميرا':'Scan code with camera','إيقاف الكاميرا':'Stop camera','رقم الفاتورة':'Invoice number','بحث':'Search','طلبات بانتظار الاستلام':'Orders awaiting pickup','لا توجد طلبات بانتظار الاستلام':'No orders awaiting pickup','لم يتم العثور على الفاتورة':'Invoice not found','مدفوع ✓':'Paid ✓','تم الاستلام':'Collected','تأكيد الاستلام':'Confirm pickup','تم تسجيل الاستلام ✓':'Pickup recorded ✓','يرجى إدخال رقم الفاتورة':'Please enter the invoice number','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها، أو اكتب رقم الفاتورة':'Could not start the camera. Allow camera access or type the invoice number','بانتظار الاستلام':'Awaiting pickup','الاستلام':'Pickup','خالد، نصر':'e.g. Khalid, Nasr','العربية':'العربية'
+'يرجى اختيار الموظف':'Please select the staff member','بدون موظف محدد':'No staff selected','أسماء الموظفين (افصل بينها بفاصلة)':'Staff names (separated by commas)','نتمنى لكم يوماً موفقاً ✨':'Wishing you a great day ✨','مبيعاتك هذا الشهر':'Your sales this month','English':'English','عبارة تحت عنوان الفاتورة (اختيارية)':'Line under the invoice title (optional)','سياسة الاسترجاع والاستبدال (تظهر أسفل الفاتورة)':'Return & exchange policy (printed under the invoice)','استلام طلب':'Order pickup','امسح رمز الفاتورة عند التسليم':'Scan the invoice code on handover','امسح الرمز الموجود أسفل الفاتورة، أو اكتب رقم الفاتورة.':'Scan the code at the bottom of the invoice, or type the invoice number.','مسح الرمز بالكاميرا':'Scan code with camera','إيقاف الكاميرا':'Stop camera','رقم الفاتورة':'Invoice number','بحث':'Search','طلبات بانتظار الاستلام':'Orders awaiting pickup','لا توجد طلبات بانتظار الاستلام':'No orders awaiting pickup','لم يتم العثور على الفاتورة':'Invoice not found','مدفوع ✓':'Paid ✓','تم الاستلام':'Collected','تأكيد الاستلام':'Confirm pickup','تم تسجيل الاستلام ✓':'Pickup recorded ✓','يرجى إدخال رقم الفاتورة':'Please enter the invoice number','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها، أو اكتب رقم الفاتورة':'Could not start the camera. Allow camera access or type the invoice number','بانتظار الاستلام':'Awaiting pickup','الاستلام':'Pickup','خالد، نصر':'e.g. Khalid, Nasr','العربية':'العربية',"المحتوى والسوشال ميديا":"Content & social media","الأسبوع السابق":"Previous week","الأسبوع التالي":"Next week","إضافة منشور":"Add post","اقتراح خطة الأسبوع":"Suggest weekly plan","بنك الأفكار":"Idea bank","إنستقرام":"Instagram","تيك توك":"TikTok","حسابات التواصل الاجتماعي":"Social media accounts","حساب إنستقرام":"Instagram account","حساب تيك توك":"TikTok account","الوسوم الثابتة للمنشورات":"Default hashtags","منشورات هذا الأسبوع":"Posts this week","أفكار":"Ideas","جاهز للنشر":"Ready to post","تم النشر":"Posted","فكرة":"Idea","منشور":"Post","منشور صورة":"Image post","ريلز / فيديو":"Reel / video","ستوري":"Story","تعديل المنشور":"Edit post","عنوان الفكرة":"Idea title","المنصات":"Platforms","نوع المحتوى":"Content type","نص المنشور":"Caption","الوسوم":"Hashtags","ملاحظات التصوير (اختيارية)":"Shooting notes (optional)","مثال: صوّر القطعة على خلفية بيضاء":"e.g. shoot the piece on a white background","نسخ النص والوسوم":"Copy caption & hashtags","تم نسخ النص، الصقه في التطبيق":"Copied, paste it in the app","تعذر النسخ":"Could not copy","يرجى اختيار التاريخ":"Please choose a date","يرجى اختيار منصة واحدة على الأقل":"Please choose at least one platform","تم الحفظ ✓":"Saved ✓","حذف هذا المنشور؟":"Delete this post?","تم الحذف":"Deleted","أفكار مناسبة للموسم الحالي، اختر فكرة لتحويلها إلى منشور.":"Ideas for the current season. Pick one to turn it into a post.","استخدام":"Use","أيام هذا الأسبوع مجدولة أو مضت":"This week's days are already planned or past","تم استخدام جميع الأفكار مؤخراً":"All ideas were used recently","تمت إضافة الأفكار ✓":"Ideas added ✓"
 };
 const PAT=[
+[/^إضافة (\d+) أفكار لهذا الأسبوع؟$/,'Add $1 ideas to this week?'],
 [/^(\d+) منتج وخدمة$/,'$1 items'],
 [/^أُضيف إلى الفاتورة: (.+)$/,'Added to invoice: $1'],
 [/^هدف الشهر: (\d+)%$/,'Monthly target: $1%'],
@@ -2968,8 +3017,8 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[]};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[]};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -2987,6 +3036,7 @@ function subscribe(){
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses')});
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
+  if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
 function refresh(k){
   if(!me)return;
@@ -2997,6 +3047,7 @@ function refresh(k){
   else if(v==='pick'&&k==='invoices')renderPick();
   else if(v==='home'&&['invoices','expenses','staff','settings'].includes(k))renderHome();
   else if(v==='prod'&&k==='catalog')renderProd();
+  else if(v==='cont'&&['posts','settings'].includes(k))renderCont();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='set'){if(k==='staff')renderUsers();if(k==='catalog')renderQEdit()}
   if(v==='pos'&&k==='settings')renderSellers();
@@ -3113,16 +3164,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',cont:'المحتوى والسوشال ميديا'};
 function go(v){
-  if(v==='set'&&me.role!=='admin')v='home';
+  if((v==='set'||v==='cont')&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,cont:renderCont})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -3771,7 +3822,100 @@ function renderCus(){
 $('#cusQ').addEventListener('input',renderCus);
 
 /* ---------- settings ---------- */
-const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head'};
+/* ---------- content planner ---------- */
+const PLATS={ig:'إنستقرام',tt:'تيك توك'},KINDS=['منشور صورة','ريلز / فيديو','ستوري'],PST=['فكرة','جاهز للنشر','تم النشر'];
+const IDEAS=[
+ {t:'قبل وبعد: تطريز اسم',k:1,c:'من قطعة سادة إلى قطعة تحمل اسمك ✨\nتطريز احترافي بخيوط عالية الجودة وتنفيذ دقيق.\nاطلب الآن من سيكشونال.'},
+ {t:'خلف الكواليس: مكينة التطريز',k:1,c:'شاهد كيف تتحول الفكرة إلى تطريز 🧵\nكل قطعة نصنعها بعناية من التصميم حتى التسليم.'},
+ {t:'تطريز على الثوب والشماغ',k:0,c:'لمسة خاصة تميز ثوبك 👌\nتطريز الأسماء والأحرف على الثياب والأشمغة بخطوط متعددة.'},
+ {t:'تطريز على العباية',k:0,c:'عبايتك بتطريز يعكس ذوقك 🤍\nتصاميم أنيقة وتنفيذ دقيق.'},
+ {t:'شعارات الشركات والفرق',k:0,c:'هوية فريقك على الزي الموحد 🏷️\nتطريز وطباعة الشعارات للشركات والفرق والمدارس، بأسعار خاصة للكميات.'},
+ {t:'هدايا الحفر بالليزر',k:1,c:'هدية تبقى للذكرى 🎁\nحفر بالليزر للأسماء والعبارات على الخشب والجلد وغيرها.'},
+ {t:'الخياطة والتفصيل',k:1,c:'تفصيل بمقاسك وتعديل باحترافية ✂️\nخدمة الخياطة لدينا بإشراف خياط متخصص.'},
+ {t:'رأي عميل (بعد موافقته)',k:2,c:'سعادة عملائنا هي هدفنا 🤍\nشكراً لثقتكم بسيكشونال.'},
+ {t:'سؤال تفاعلي',k:2,c:'ما الذي تفضّل أن نطرزه لك: الاسم أم الشعار أم عبارة خاصة؟ 👇\nشاركنا رأيك.'},
+ {t:'برنامج نقاط الولاء',k:0,c:'مع كل فاتورة تجمع نقاطاً تتحول إلى خصم على طلبك القادم 🎉\nاسأل عن رصيدك عند زيارتك.'},
+ {t:'مدة التنفيذ والتسليم',k:2,c:'نلتزم بموعد التسليم المتفق عليه ⏱️\nاطلب مبكراً لتستلم في الوقت الذي يناسبك.'},
+ {t:'يوم التأسيس',k:0,m:[2],c:'يوم بدينا 💚\nتصاميم مطرزة بمناسبة يوم التأسيس، اطلبها الآن.'},
+ {t:'استعدادات رمضان',k:0,m:[1,2],c:'استعد لرمضان بقطع مطرزة بأسمائكم 🌙\nأطقم وهدايا مخصصة للعائلة.'},
+ {t:'هدايا العيد',k:0,m:[2,3,5,6],c:'عيدكم مبارك مقدماً 🎉\nهدايا مطرزة ومحفورة بالأسماء، اطلبها مبكراً.'},
+ {t:'موسم التخرج',k:0,m:[5,6],c:'مبروك التخرج 🎓\nتطريز الأوشحة والأسماء لحفلات التخرج.'},
+ {t:'العودة للمدارس',k:1,m:[7,8],c:'جهّز أطفالك للمدرسة 🎒\nتطريز الأسماء على الزي المدرسي والحقائب.'},
+ {t:'اليوم الوطني',k:0,m:[9],c:'دام عزك يا وطن 💚\nتصاميم مطرزة بمناسبة اليوم الوطني.'},
+ {t:'الشتاء والجاكيتات',k:0,m:[11,12,1],c:'دفء بلمستك الخاصة 🧥\nتطريز الأسماء والشعارات على الجاكيتات والهوديز.'}
+];
+let ctWeek=null;
+const weekStart=d=>{d=new Date(d);d.setHours(12);d.setDate(d.getDate()-d.getDay());return dayKey(d)};
+const igUrl=()=>'https://www.instagram.com/'+encodeURIComponent(String(db.settings.ig||'').replace(/^@/,''))+'/';
+const ttUrl=()=>'https://www.tiktok.com/@'+encodeURIComponent(String(db.settings.tt||'').replace(/^@/,''));
+function seasonIdeas(){
+  const m=new Date().getMonth()+1,nx=m%12+1;
+  return IDEAS.map((x,i)=>({...x,i})).sort((a,b)=>((b.m&&(b.m.includes(m)||b.m.includes(nx)))?1:0)-((a.m&&(a.m.includes(m)||a.m.includes(nx)))?1:0)).filter(x=>!x.m||x.m.includes(m)||x.m.includes(nx));
+}
+function renderCont(){
+  if(!ctWeek)ctWeek=weekStart(new Date());
+  const end=addDays(ctWeek,6),t=dayKey(new Date());
+  const wk=db.posts.filter(p=>p.date>=ctWeek&&p.date<=end);
+  $('#ctWk').textContent=ctWeek+'  ←  '+end;
+  $('#ctK').innerHTML=[['منشورات هذا الأسبوع',wk.length],['أفكار',wk.filter(p=>p.status===0).length],['جاهز للنشر',wk.filter(p=>p.status===1).length],['تم النشر',wk.filter(p=>p.status===2).length]].map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('#ctIg').href=igUrl();$('#ctTt').href=ttUrl();
+  $('#ctDays').innerHTML=Array.from({length:7},(_,i)=>{
+    const d=addDays(ctWeek,i),ps=wk.filter(p=>p.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+    const[nm,dt]=[fmtDay(d).split(' ')[0],d.slice(5)];
+    return`<div class="ct-day${d===t?' today':''}"><div class="ct-dh"><b>${esc(nm)}</b><span class="muted">${dt}</span></div><div class="ct-ps">${ps.map(p=>`<button class="ct-p s${p.status||0}" data-ct="${esc(p._id)}"><b>${esc(p.title||'منشور')}</b><span class="row">${(p.plat||[]).map(k=>`<span class="pl ${k}">${PLATS[k]}</span>`).join('')}<span class="tag">${KINDS[p.kind||0]}</span>${p.time?`<span class="muted">${esc(p.time)}</span>`:''}<span class="tag${p.status===2?' ok':p.status===1?' wait':''}">${PST[p.status||0]}</span></span></button>`).join('')}<button class="ct-add" data-cta="${d}" aria-label="إضافة منشور">+</button></div></div>`;
+  }).join('');
+}
+function postModal(p){
+  const isNew=!p._id;
+  p={date:dayKey(new Date()),time:'20:00',plat:['ig','tt'],kind:0,title:'',cap:'',tags:db.settings.tags||'',status:0,note:'',...p};
+  const m=modal(`<h2>${isNew?'منشور جديد':'تعديل المنشور'}</h2>
+    <div><label for="pT">عنوان الفكرة</label><input id="pT" value="${esc(p.title)}"></div>
+    <div class="grid2"><div><label for="pD">التاريخ</label><input id="pD" type="date" value="${esc(p.date)}"></div><div><label for="pH">الوقت</label><input id="pH" type="time" value="${esc(p.time)}"></div></div>
+    <div><label>المنصات</label><div class="chk">${Object.entries(PLATS).map(([k,v])=>`<label><input type="checkbox" data-pl="${k}"${p.plat.includes(k)?' checked':''}> ${v}</label>`).join('')}</div></div>
+    <div class="grid2"><div><label for="pK">نوع المحتوى</label><select id="pK">${KINDS.map((k,i)=>`<option value="${i}"${i==p.kind?' selected':''}>${k}</option>`).join('')}</select></div>
+    <div><label for="pS">الحالة</label><select id="pS">${PST.map((k,i)=>`<option value="${i}"${i==p.status?' selected':''}>${k}</option>`).join('')}</select></div></div>
+    <div><label for="pC">نص المنشور</label><textarea id="pC" rows="5">${esc(p.cap)}</textarea></div>
+    <div><label for="pG">الوسوم</label><input id="pG" value="${esc(p.tags)}"></div>
+    <div><label for="pN">ملاحظات التصوير (اختيارية)</label><input id="pN" value="${esc(p.note)}" placeholder="مثال: صوّر القطعة على خلفية بيضاء"></div>
+    <div class="toolbar" style="flex-wrap:wrap"><button class="pri" id="pSave">حفظ</button><button id="pCopy">نسخ النص والوسوم</button>${isNew?'':'<button class="del" id="pDel">حذف</button>'}<button data-close>إغلاق</button></div>`,true);
+  const val=()=>({date:m.querySelector('#pD').value,time:m.querySelector('#pH').value,plat:[...m.querySelectorAll('[data-pl]:checked')].map(x=>x.dataset.pl),kind:+m.querySelector('#pK').value,status:+m.querySelector('#pS').value,title:m.querySelector('#pT').value.trim(),cap:m.querySelector('#pC').value.trim(),tags:m.querySelector('#pG').value.trim(),note:m.querySelector('#pN').value.trim()});
+  m.querySelector('#pCopy').addEventListener('click',()=>{const v=val(),txt=[v.cap,v.tags].filter(Boolean).join('\n\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('تم نسخ النص، الصقه في التطبيق')).catch(()=>toast('تعذر النسخ'))});
+  m.querySelector('#pSave').addEventListener('click',()=>{
+    const v=val();
+    if(!v.date){toast('يرجى اختيار التاريخ');return}
+    if(!v.plat.length){toast('يرجى اختيار منصة واحدة على الأقل');return}
+    const ref=isNew?fs.collection('posts').doc():fs.collection('posts').doc(p._id);
+    const data={...v,by:me.name,upd:new Date().toISOString()};if(isNew)data.created=data.upd;
+    ref.set(data,{merge:true}).then(()=>{m.remove();toast('تم الحفظ ✓')}).catch(e=>toast(errMsg(e)));
+  });
+  m.querySelector('#pDel')?.addEventListener('click',()=>confirmBox('حذف هذا المنشور؟',()=>{fs.collection('posts').doc(p._id).delete().then(()=>{m.remove();toast('تم الحذف')}).catch(e=>toast(errMsg(e)))}));
+}
+const fromIdea=(x,date)=>({title:x.t,kind:x.k,cap:x.c,date:date||dayKey(new Date())});
+function ideasModal(date){
+  const list=seasonIdeas(),m=modal(`<h2>بنك الأفكار</h2><div class="muted">أفكار مناسبة للموسم الحالي، اختر فكرة لتحويلها إلى منشور.</div><div>${list.map(x=>`<div class="idea"><div><b>${esc(x.t)}</b> <span class="tag">${KINDS[x.k]}</span><p>${esc(x.c.split('\n')[0])}</p></div><button data-idea="${x.i}">استخدام</button></div>`).join('')}</div><button data-close>إغلاق</button>`,true);
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b){m.remove();postModal(fromIdea(IDEAS[+b.dataset.idea],date))}});
+}
+$('#ctPrev').addEventListener('click',()=>{ctWeek=addDays(ctWeek,-7);renderCont()});
+$('#ctNext').addEventListener('click',()=>{ctWeek=addDays(ctWeek,7);renderCont()});
+$('#ctAdd').addEventListener('click',()=>postModal({date:ctWeek<=dayKey(new Date())&&dayKey(new Date())<=addDays(ctWeek,6)?dayKey(new Date()):ctWeek}));
+$('#ctIdeas').addEventListener('click',()=>ideasModal());
+$('#ctDays').addEventListener('click',e=>{
+  const a=e.target.closest('[data-cta]');if(a){postModal({date:a.dataset.cta});return}
+  const b=e.target.closest('[data-ct]');if(b){const p=db.posts.find(x=>x._id===b.dataset.ct);if(p)postModal(p)}
+});
+$('#ctFill').addEventListener('click',()=>{
+  const used=new Set(db.posts.filter(p=>p.date>=addDays(ctWeek,-28)).map(p=>p.title));
+  const pool=seasonIdeas().filter(x=>!used.has(x.t)),days=[0,2,4].map(i=>addDays(ctWeek,i)).filter(d=>d>=dayKey(new Date())&&!db.posts.some(p=>p.date===d));
+  if(!days.length){toast('أيام هذا الأسبوع مجدولة أو مضت');return}
+  if(!pool.length){toast('تم استخدام جميع الأفكار مؤخراً');return}
+  confirmBox(`إضافة ${Math.min(days.length,pool.length)} أفكار لهذا الأسبوع؟`,()=>{
+    const b=fs.batch(),now=new Date().toISOString();
+    days.slice(0,pool.length).forEach((d,i)=>b.set(fs.collection('posts').doc(),{...fromIdea(pool[i],d),time:'20:00',plat:['ig','tt'],tags:db.settings.tags||'',status:0,note:'',by:me.name,created:now,upd:now}));
+    b.commit().then(()=>toast('تمت إضافة الأفكار ✓')).catch(e=>toast(errMsg(e)));
+  });
+});
+
+const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags'};
 const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tTailor'];
 function renderQEdit(){
   const keys=[...new Set(db.quick.map(q=>q.sec+'\u0001'+q.g))];
