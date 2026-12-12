@@ -225,7 +225,7 @@ td .bt{display:flex;gap:6px}
 
 /* livelier screens */
 .lang{background:#ffffff1a;color:#fff;min-height:40px;padding:0 12px}
-#login .pw,.pw{position:relative}.pw input{width:100%;padding-left:52px}.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);min-height:38px;min-width:42px;padding:0;background:transparent;font-size:20px;opacity:.55;border:0}.pw .eye.on{opacity:1}
+#login .pw,.pw{position:relative}.uAct{white-space:nowrap}.uAct button{margin-inline-start:6px}.pw input{width:100%;padding-left:52px}.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);min-height:38px;min-width:42px;padding:0;background:transparent;font-size:20px;opacity:.55;border:0}.pw .eye.on{opacity:1}
 #login .lang{justify-self:center;background:var(--soft);color:var(--main);min-height:38px;font-size:14px}
 .hello{max-width:900px;margin:1vh auto 12px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
 .hello b{font-size:24px;font-weight:800}
@@ -1892,7 +1892,7 @@ function renderSet(){
 }
 function renderUsers(){
   const list=db.users.slice().sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
-  $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('');
+  $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td class="uAct"><button data-upw="${esc(u.uid)}" title="تغيير كلمة المرور">🔑</button>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('');
 }
 $('#sSave').addEventListener('click',()=>{
   for(const[id,k]of Object.entries(SF)){const v=$('#'+id).value.trim();db.settings[k]=NUM.includes(k)?(+v||0):v}
@@ -1917,23 +1917,54 @@ $('#qAdd').addEventListener('click',()=>{
 $('#sLogo').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;readImage(f,600,cv=>{db.settings.logo=cv.toDataURL('image/png');saveSettings();brand();toast('تم حفظ الشعار')})});
 $('#sLogoDel').addEventListener('click',()=>confirmBox('حذف الشعار؟',()=>{db.settings.logo='';saveSettings();brand()}));
 let secAuth=null;
+const sec=()=>{if(!secAuth){const a=firebase.initializeApp(FB_CONFIG,'staff-admin');secAuth=a.auth();if(EMU)secAuth.useEmulator('http://127.0.0.1:9099')}return secAuth};
+/* change a password: Firebase's free plan cannot set another user's password, so sign in as them with the current one */
+function pwModal(uid){
+  const u=db.users.find(x=>x.uid===uid);if(!u)return;const self=uid===me.uid;
+  const m=modal(`<h3>تغيير كلمة المرور: ${esc(u.name)}</h3>
+    <div class="stack">
+      <div><label>كلمة المرور الحالية</label><div class="pw"><input id="pwOld" type="password" autocomplete="off"><button type="button" class="eye" aria-label="إظهار كلمة المرور">👁</button></div></div>
+      <div><label>كلمة المرور الجديدة (٦ أحرف على الأقل)</label><div class="pw"><input id="pwNew" type="password" autocomplete="off"><button type="button" class="eye" aria-label="إظهار كلمة المرور">👁</button></div></div>
+      <div class="err" id="pwErr"></div>
+      <div class="hint">${self?'':'نسيت كلمة المرور الحالية؟ احذف الحساب من Firebase ← Authentication ← Users، ثم أضفه هنا من جديد بنفس اسم المستخدم.'}</div>
+      <div class="toolbar"><button class="pri" id="pwGo">حفظ كلمة المرور</button><button data-close>إلغاء</button></div>
+    </div>`);
+  $('#pwGo').addEventListener('click',async()=>{
+    const old=$('#pwOld').value,nw=westD($('#pwNew').value),err=$('#pwErr');
+    if(!old){err.textContent='يرجى إدخال كلمة المرور الحالية';return}
+    if(nw.length<6){err.textContent='يجب ألا تقل كلمة المرور عن ٦ أحرف';return}
+    err.textContent='';busy(true);
+    try{
+      const a=self?auth:sec();let user=null,last;
+      for(const t of [...new Set([old,westD(old),arabD(old)])]){
+        try{if(self){await auth.currentUser.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(uEmail(u.u),t));user=auth.currentUser}
+          else user=(await a.signInWithEmailAndPassword(uEmail(u.u),t)).user;break}
+        catch(x){last=x;if(offline(x)||x.code==='auth/network-request-failed'||x.code==='auth/too-many-requests')break}}
+      if(!user){err.textContent=last&&last.code==='auth/too-many-requests'?'محاولات كثيرة، يرجى الانتظار قليلاً ثم المحاولة':offline(last||{})?'لا يوجد اتصال بالإنترنت':'كلمة المرور الحالية غير صحيحة';return}
+      await user.updatePassword(nw);if(!self)await a.signOut();
+      m.remove();toast('تم تغيير كلمة المرور ✓');
+    }catch(x){err.textContent=errMsg(x)}
+    finally{busy(false)}
+  });
+}
 $('#uAdd').addEventListener('click',async()=>{
   const name=$('#uName').value.trim(),u=$('#uUser').value.trim().toLowerCase(),p=westD($('#uPass').value),role=$('#uRole').value;
   if(!name||!u||!p){toast('يرجى تعبئة الاسم واسم المستخدم وكلمة المرور');return}
   if(!validU(u)){toast('يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات');return}
   if(p.length<6){toast('يجب ألا تقل كلمة المرور عن ٦ أحرف');return}
-  if(db.users.some(x=>x.u===u)){toast('اسم المستخدم موجود مسبقاً');return}
   busy(true);
   try{
-    if(!secAuth){const a=firebase.initializeApp(FB_CONFIG,'staff-admin');secAuth=a.auth();if(EMU)secAuth.useEmulator('http://127.0.0.1:9099')}
-    const cred=await secAuth.createUserWithEmailAndPassword(uEmail(u),p);
-    await fs.doc('staff/'+cred.user.uid).set({name,u,role,active:true,created:new Date().toISOString()});
+    const cred=await sec().createUserWithEmailAndPassword(uEmail(u),p);
+    // an account deleted in the Firebase console frees its username: replace its old staff record
+    const b=fs.batch();db.users.filter(x=>x.u===u).forEach(x=>b.delete(fs.doc('staff/'+x.uid)));
+    b.set(fs.doc('staff/'+cred.user.uid),{name,u,role,active:true,created:new Date().toISOString()});await b.commit();
     await secAuth.signOut();
     ['#uName','#uUser','#uPass'].forEach(s=>$(s).value='');toast('تمت إضافة '+name);
   }catch(x){toast(x.code==='auth/email-already-in-use'?'اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر':errMsg(x))}
   finally{busy(false)}
 });
 $('#uT').addEventListener('click',e=>{
+  const pw=e.target.closest('[data-upw]');if(pw){pwModal(pw.dataset.upw);return}
   const b=e.target.closest('[data-ut]');if(!b)return;const u=db.users.find(x=>x.uid===b.dataset.ut);
   const go2=()=>fs.doc('staff/'+u.uid).update({active:!u.active}).catch(x=>toast(errMsg(x)));
   u.active?confirmBox('إيقاف حساب '+u.name+'؟ لن يتمكن من الدخول إلى النظام.',go2):go2();
