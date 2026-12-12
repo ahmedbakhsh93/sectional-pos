@@ -233,6 +233,7 @@ td .bt{display:flex;gap:6px}
 
 /* livelier screens */
 .lang{background:#ffffff1a;color:#fff;min-height:40px;padding:0 12px}
+#login .pw,.pw{position:relative}.pw input{width:100%;padding-left:52px}.pw .eye{position:absolute;left:6px;top:50%;transform:translateY(-50%);min-height:38px;min-width:42px;padding:0;background:transparent;font-size:20px;opacity:.55;border:0}.pw .eye.on{opacity:1}
 #login .lang{justify-self:center;background:var(--soft);color:var(--main);min-height:38px;font-size:14px}
 .hello{max-width:900px;margin:1vh auto 12px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
 .hello b{font-size:24px;font-weight:800}
@@ -344,7 +345,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
     <div class="hint">أنشئ حساب المدير، ثم أضف الموظفين من الإعدادات.</div>
     <div><label for="su1">الاسم</label><input id="su1" required></div>
     <div><label for="su2">اسم المستخدم (إنجليزي)</label><input id="su2" required autocapitalize="off" placeholder="مثال: ahmed"></div>
-    <div><label for="su3">كلمة المرور (٦ أحرف على الأقل)</label><input id="su3" type="password" required minlength="6"></div>
+    <div><label for="su3">كلمة المرور (٦ أحرف على الأقل)</label><div class="pw"><input id="su3" type="password" required minlength="6"><button type="button" class="eye" aria-label="إظهار كلمة المرور">👁</button></div></div>
     <div class="err" id="serr"></div>
     <button class="pri" type="submit">إنشاء حساب المدير</button>
   </form>
@@ -352,7 +353,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
     <div class="logo" id="loginLogo"></div>
     <h1 id="loginName" class="hide"></h1>
     <div><label for="lu">اسم المستخدم</label><input id="lu" required autocapitalize="off"></div>
-    <div><label for="lp">كلمة المرور</label><input id="lp" type="password" required></div>
+    <div><label for="lp">كلمة المرور</label><div class="pw"><input id="lp" type="password" required><button type="button" class="eye" aria-label="إظهار كلمة المرور">👁</button></div></div>
     <div class="err" id="lerr"></div>
     <button class="pri" type="submit" id="lbtn">دخول</button>
     <div class="hint" id="lhint"></div>
@@ -699,6 +700,8 @@ const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const r2=n=>Math.round((+n||0)*100)/100;
 const money=n=>r2(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const westD=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const arabD=s=>String(s).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const digits=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -895,18 +898,24 @@ async function enter(u){
 }
 auth.onAuthStateChanged(u=>{if(!settingUp)enter(u)});
 const validU=u=>/^[a-z0-9._-]{3,30}$/.test(u);
+document.addEventListener('click',e=>{const b=e.target.closest('.pw .eye');if(!b)return;const i=b.parentNode.querySelector('input');const show=i.type==='password';i.type=show?'text':'password';b.classList.toggle('on',show);b.setAttribute('aria-label',show?'إخفاء كلمة المرور':'إظهار كلمة المرور');i.focus()});
 $('#loginForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value;
   if(!validU(u)){$('#lerr').textContent='اسم المستخدم أو كلمة المرور غير صحيحة';return}
   $('#lerr').textContent='';$('#lbtn').disabled=true;
-  try{await auth.signInWithEmailAndPassword(uEmail(u),p);$('#lp').value=''}
+  try{
+    // the iPhone Arabic keyboard types ٢ instead of 2: try the password as typed, then in each digit form
+    const tries=[...new Set([p,westD(p),arabD(p)])];let ok=false,last;
+    for(const t of tries){try{await auth.signInWithEmailAndPassword(uEmail(u),t);ok=true;break}catch(x){last=x;if(offline(x)||x.code==='auth/network-request-failed'||x.code==='auth/too-many-requests')break}}
+    if(!ok)throw last;
+    $('#lp').value=''}
   catch(x){$('#lerr').textContent=offline(x)||x.code==='auth/network-request-failed'?'لا يوجد اتصال بالإنترنت':'اسم المستخدم أو كلمة المرور غير صحيحة'}
   finally{$('#lbtn').disabled=false}
 });
 $('#setupForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('#su1').value.trim(),u=$('#su2').value.trim().toLowerCase(),p=$('#su3').value,err=$('#serr');
+  const name=$('#su1').value.trim(),u=$('#su2').value.trim().toLowerCase(),p=westD($('#su3').value),err=$('#serr');
   if(!name){err.textContent='يرجى إدخال الاسم';return}
   if(!validU(u)){err.textContent='يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات (٣ أحرف على الأقل)';return}
   if(p.length<6){err.textContent='يجب ألا تقل كلمة المرور عن ٦ أحرف';return}
@@ -1891,7 +1900,7 @@ $('#sLogo').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 $('#sLogoDel').addEventListener('click',()=>confirmBox('حذف الشعار؟',()=>{db.settings.logo='';saveSettings();brand()}));
 let secAuth=null;
 $('#uAdd').addEventListener('click',async()=>{
-  const name=$('#uName').value.trim(),u=$('#uUser').value.trim().toLowerCase(),p=$('#uPass').value,role=$('#uRole').value;
+  const name=$('#uName').value.trim(),u=$('#uUser').value.trim().toLowerCase(),p=westD($('#uPass').value),role=$('#uRole').value;
   if(!name||!u||!p){toast('يرجى تعبئة الاسم واسم المستخدم وكلمة المرور');return}
   if(!validU(u)){toast('يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات');return}
   if(p.length<6){toast('يجب ألا تقل كلمة المرور عن ٦ أحرف');return}
