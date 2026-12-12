@@ -38,7 +38,7 @@ service cloud.firestore {
       allow read, create: if isStaff();
       // staff may only mark an order as collected
       allow update: if isAdmin()
-        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy']));
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo']));
       allow delete: if isAdmin();
     }
     match /quotes/{id} {
