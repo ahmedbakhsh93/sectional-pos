@@ -1939,7 +1939,7 @@ $('#stSave').addEventListener('click',()=>$('#sSave').click());
 $('#myPw').addEventListener('click',()=>pwModal(me.uid));
 function renderUsers(){
   const list=db.users.slice().sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
-  $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td class="uAct"><button data-upw="${esc(u.uid)}" title="تغيير كلمة المرور">🔑</button>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('');
+  $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td class="uAct"><button data-upw="${esc(u.uid)}" title="تغيير كلمة المرور">🔑</button>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>${u.active?'':`<button class="del" data-udel="${esc(u.uid)}">حذف</button>`}`}</td></tr>`).join('');
 }
 $('#sSave').addEventListener('click',()=>{
   for(const[id,k]of Object.entries(SF)){const v=$('#'+id).value.trim();db.settings[k]=NUM.includes(k)?(+v||0):v}
@@ -2012,6 +2012,10 @@ $('#uAdd').addEventListener('click',async()=>{
 });
 $('#uT').addEventListener('click',e=>{
   const pw=e.target.closest('[data-upw]');if(pw){pwModal(pw.dataset.upw);return}
+  const del=e.target.closest('[data-udel]');
+  if(del){const u=db.users.find(x=>x.uid===del.dataset.udel);if(!u||u.active||u.uid===me.uid)return;
+    // old invoices keep the seller's name; only the account record goes
+    confirmBox('حذف حساب '+u.name+' نهائياً من القائمة؟ فواتيره السابقة تبقى كما هي.',()=>fs.doc('staff/'+u.uid).delete().then(()=>toast('تم حذف '+u.name)).catch(x=>toast(errMsg(x))));return}
   const b=e.target.closest('[data-ut]');if(!b)return;const u=db.users.find(x=>x.uid===b.dataset.ut);
   const go2=()=>fs.doc('staff/'+u.uid).update({active:!u.active}).catch(x=>toast(errMsg(x)));
   u.active?confirmBox('إيقاف حساب '+u.name+'؟ لن يتمكن من الدخول إلى النظام.',go2):go2();
