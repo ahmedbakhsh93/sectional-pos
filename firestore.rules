@@ -34,8 +34,29 @@ service cloud.firestore {
       allow read, create, update: if isStaff();
       allow delete: if isAdmin();
     }
+    // a discount by a cashier needs an approval the owner gave for exactly that amount
+    function apprOk() {
+      let d = request.resource.data;
+      return d.get('disc', 0) == 0 || isAdmin()
+        || (d.get('approval', '') is string && d.get('approval', '') != ''
+            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.status == 'approved'
+            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.disc == d.disc
+            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.uid == request.auth.uid);
+    }
+    match /approvals/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.status == 'pending' && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin()
+        || (isStaff() && resource.data.uid == request.auth.uid
+            && ((resource.data.status == 'pending' && request.resource.data.status == 'cancelled'
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+             || (resource.data.status == 'approved' && request.resource.data.status == 'used'
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'inv']))));
+      allow delete: if isAdmin();
+    }
     match /invoices/{id} {
-      allow read, create: if isStaff();
+      allow read: if isStaff();
+      allow create: if isStaff() && apprOk();
       // staff may only mark an order as collected
       allow update: if isAdmin()
         || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo']));

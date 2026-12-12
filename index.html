@@ -76,6 +76,14 @@ header .who{font-size:14px;color:#cfcfcf}
 .tday.ok .msg{color:#1f7a55}
 .tday .bar{height:10px}
 .tday .row{margin-top:8px}
+.tgt .row.mine>span:first-child{font-weight:800}
+.tgt .row.mine>span:first-child::after{content:' (أنت)';font-weight:500;color:var(--mute)}
+#apprBar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:0;background:#d4581c;color:#fff;font-weight:800;font-size:16px;cursor:pointer;animation:pop .3s ease}
+.appr{border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px}
+.appr .amt{font-size:22px;font-weight:800;color:#b3401a}
+.wait-spin{width:46px;height:46px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--main);margin:6px auto;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.wait-spin{animation:none}}
 .today{max-width:900px;margin:2vh auto 0}
 .eod{width:100%;padding:14px;border-radius:14px;background:var(--card);border:1px dashed var(--main);color:var(--main);font:inherit;font-weight:700;font-size:16px}
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:900px;margin:4vh auto 0}
@@ -352,6 +360,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
     <button class="brand" id="hBrand" data-go="home" aria-label="الرئيسية"></button>
     <div class="he"><span class="who" id="who"></span><button class="lang" data-lang="short" aria-label="English">EN</button><button id="logout">خروج</button></div>
   </header>
+  <button id="apprBar" class="hide"></button>
   <main>
     <!-- HOME -->
     <div class="view" id="v-home">
@@ -459,7 +468,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
           <div class="pts hide" id="ptsBox"><input type="checkbox" id="usePts"><label for="usePts" style="margin:0;color:inherit" id="ptsTxt"></label></div>
           <div><label for="disc">خصم إضافي (ريال)</label><input id="disc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
           <div class="tot" id="tot"></div>
-          <div id="sellerBox"><label>الموظف</label><div class="pays sellers" id="sellers"></div></div>
           <label>طريقة الدفع</label>
           <div class="pays" id="pays">
             <button data-p="شبكة" class="on">شبكة</button>
@@ -554,7 +562,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
               <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
               <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
             </div>
-            <div><label for="sSellers">أسماء الموظفين (افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
+            <div><label for="sOwner">جوال المالك لطلبات الموافقة على الخصم (اختياري)</label><input id="sOwner" inputmode="tel" placeholder="05xxxxxxxx"></div>
+            <div><label for="sSellers">أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
             <h3 style="margin-top:6px">حسابات التواصل الاجتماعي</h3>
             <div class="grid2">
               <div><label for="sIg">حساب إنستقرام</label><input id="sIg" dir="ltr"></div>
@@ -2959,9 +2968,10 @@ const fmtDay=k=>{if(!k)return'';const[y,m,d]=k.split('-').map(Number);const dt=n
 const LANG=localStorage.getItem('sx_lang')==='en'?'en':'ar';
 const EN={
 'من':'From','خطأ':'error','رقم':'No.','حذف':'Delete','نعم':'Yes','خصم':'Discount','أنت':'You','نحت':'Engraving','نقل':'Move','كاش':'Cash','عرض':'Quote','دخول':'Sign in','شبكة':'Card (mada)','منتج':'Product','مدير':'Admin','تابي':'Tabby','خروج':'Sign out','شنطة':'Bag','تفعيل':'Activate','منتهي':'Expired','النوع':'Type','إغلاق':'Close','كاشير':'Cashier','إرسال':'Send','إلغاء':'Cancel','الدفع':'Payment','اليوم':'today','تطريز':'Embroidery','بطاقة':'Card','موقوف':'Disabled','إيقاف':'Disable','تحويل':'Transfer','القسم':'Section','إنقاص':'Decrease','الوقت':'Time','طباعة':'Print','تصميم':'Design','زيادة':'Increase','مفعّل':'Active','الاسم':'Name','مفتوح':'Open','إضافة':'Add','السعر':'Price','خياطة':'Tailoring','الخياط':'Tailor','المبلغ':'Amount','النقاط':'Points','واتساب':'WhatsApp','معاينة':'Preview','الجوال':'Mobile','العميل':'Customer','تفاصيل':'Details','فاتورة':'Invoice','الموظف':'Staff','الحالة':'Status','البيان':'Description','الشعار':'Logo','الكمية':'Quantity','العنوان':'Address','التاريخ':'Date','حفظ فقط':'Save only','المدينة':'City','الضريبة':'VAT','العملاء':'Customers','المجموع':'Subtotal','الأقسام':'Sections','الخياطة':'Tailoring','التسليم':'Delivery','الكاشير':'Cashier','حفظ PDF':'Save PDF','عرض سعر':'Quotation','ملاحظات':'Notes','الإجمالي':'Total','صالح حتى':'Valid until','البيانات':'Data','المنتجات':'Products','اسم ولقب':'Name & title','الفاتورة':'Invoice','الرئيسية':'Home','سيكشونال':'Sectional','المستخدم':'Username','الفواتير':'Invoices','الصلاحية':'Role','إرسال PDF':'Send PDF','المصروفات':'Expenses','عرض السعر':'Quotation','آخر زيارة':'Last visit','نقد المحل':'Shop cash','الإعدادات':'Settings','تحويل بنكي':'Bank transfer','المستخدمون':'Users','حفظ الصورة':'Save image','اسم المتجر':'Store name','حذف الشعار':'Remove logo','كل كم نقطة':'Points per reward','رصيد الخصم':'Discount balance','اسم الخياط':'Tailor name','اسم العميل':'Customer name','رقم الجوال':'Mobile number','اسم المنتج':'Product name','لون الخيوط':'Thread colour','مصدر الدفع':'Paid from','حفظ وطباعة':'Save & print','قسم المدارس':'Schools','طريقة الدفع':'Payment method','كلمة المرور':'Password','تمت الإضافة':'Added','وصف المصروف':'Expense description','حفظ المصروف':'Save expense','جوال المتجر':'Store mobile','نظام الولاء':'Loyalty programme','مرات الشراء':'Purchases','مثال: ahmed':'e.g. ahmed','حذف الشعار؟':'Remove the logo?','تسليم اليوم':'Due today','تسجيل مصروف':'Record expense','مبيعات اليوم':"Today's sales",'عدد الزيارات':'Visits','تغيير الشعار':'Change logo','تفاصيل الطلب':'Order details','في الفاتورة:':'In invoice:','اسم في الظهر':'Name on back','اسم المستخدم':'Username','إضافة مستخدم':'Add user','اسم ولقب ظهر':'Name & title on back','رسالة واتساب':'WhatsApp message','مشاركة كصورة':'Share as image','فاتورة جديدة':'New invoice','عدد الفواتير':'Invoices','عروض الأسعار':'Quotations','اسم في الصدر':'Name on chest','تفاصيل النحت':'Engraving details','فواتير اليوم':"Today's invoices",'حفظ الإعدادات':'Save settings','تحويل لفاتورة':'Convert to invoice','مصروفات نقدية':'Cash expenses','تم حفظ الشعار':'Logo saved','تطريز المدارس':'School embroidery','نقطة لكل ريال':'Points per riyal','تاريخ التسليم':'Delivery date','مصروفات اليوم':"Today's expenses",'المبلغ (ريال)':'Amount (SAR)','مبيعات المدير':'Admin sales','بيانات المتجر':'Store details','جاري التحميل…':'Loading…','الرقم الضريبي':'VAT number','لا توجد منتجات':'No products','لوقو مدارس صدر':'School logo – chest','تم حفظ المصروف':'Expense saved','لوقو مدارس ظهر':'School logo – back','تفاصيل الخياطة':'Tailoring details','نسبة الضريبة %':'VAT rate %','لوقو مدارس كتف':'School logo – shoulder','لا توجد فواتير':'No invoices','تفاصيل الطباعة':'Printing details','تم تعديل السعر':'Price updated','الأهداف الشهرية':'Monthly targets','مجموع المشتريات':'Total spent','شنطتين':'Two bags','شنطتين + مقلمية':'Two bags + pencil case','شنطتين + مقلمية + نحت':'Two bags + pencil case + engraving','مثال: تقصير ثوب':'e.g. shorten a thobe','يرجى إدخال السعر':'Please enter the price','الأقسام والأسعار':'Sections and prices','خصم إضافي (ريال)':'Extra discount (SAR)','هدف المحل الشهري':'Monthly store target','النقد في الصندوق':'Cash in drawer','طباعة نسخة المحل':'Print store copy','تم تحقيق الهدف 🎉':'Target achieved 🎉','مصروفات بالبطاقة':'Card expenses','يرجى إدخال الاسم':'Please enter the name','تساوي خصم (ريال)':'Equal a discount of (SAR)','تم حفظ الإعدادات':'Settings saved','المنتجات والأقسام':'Products and sections','تعذر قراءة الصورة':'Could not read the image','تقرير نهاية اليوم':'End-of-day report','رقم السجل التجاري':'Commercial registration no.','إنشاء حساب المدير':'Create admin account','مثال: قسم المدارس':'e.g. Schools','مثال: اسم على ثوب':'e.g. name on a thobe','يرجى إدخال المبلغ':'Please enter the amount','المجموعة أو العرض':'Group or offer','قسم تطريز المدارس':'School embroidery','سيكشونال | الكاشير':'Sectional | POS','إرسال الفاتورة PDF':'Send invoice PDF','هدف الخياطة الشهري':'Monthly tailoring target','لا توجد عروض أسعار':'No quotations','إضافة منتج أو خدمة':'Add a product or service','إضافة إلى الفاتورة':'Add to invoice','+ إضافة إلى الفاتورة':'+ Add to invoice','+ إضافة':'+ Add','+ إضافة مستخدم':'+ Add user','العودة إلى الأقسام':'Back to sections','إرسال واتساب للعميل':'Send WhatsApp to customer','رسالة أسفل الفاتورة':'Invoice footer message','تنزيل نسخة احتياطية':'Download backup','عروض الشنط المدرسية':'School bag offers','السعر للوحدة (ريال)':'Unit price (SAR)','مثال: تطريز المدارس':'e.g. School embroidery','مثال: اسم على مطارة':'e.g. name on a water bottle','رقم الجوال غير مكتمل':'Mobile number is incomplete','الانتقال إلى الكاشير':'Go to cashier','مثال: شعار على تيشيرت':'e.g. logo on a T-shirt','تجهيز النظام لأول مرة':'First-time setup','يرجى إدخال اسم العميل':"Please enter the customer's name",'يرجى إدخال وصف المصروف':'Please describe the expense','اسم المستخدم (إنجليزي)':'Username (English letters)','لا يوجد عملاء حتى الآن':'No customers yet','الفواتير وعروض الأسعار':'Invoices & quotations','صلاحية عرض السعر (أيام)':'Quotation validity (days)','إرسال إلى مجموعة واتساب':'Send to WhatsApp group','لا يوجد اتصال بالإنترنت':'No internet connection','النقد المتوقع في الصندوق':'Expected cash in drawer','اسم المستخدم موجود مسبقاً':'Username already exists','مشاركة PDF (واتساب وغيره)':'Share PDF (WhatsApp, etc.)','تم نقل البيانات للسحابة ✓':'Data moved to the cloud ✓','هدف كل موظف (عدا الخياطة)':'Target per staff member (excl. tailoring)','النقاط التي سيكسبها العميل':'Points the customer will earn','إغلاق اليوم وإرسال التقرير':'Close the day & send report','محاسبة وفواتير وعروض أسعار':'Checkout, invoices and quotations','مرة في السنة فقط لمدة ٦٠ يوم':'Once a year only, for 60 days','يرجى إدخال الاسم أو التفاصيل':'Please enter the name or details','هل تريد مسح الفاتورة الحالية؟':'Clear the current invoice?','هذا الحساب موقوف أو غير موجود':'This account is disabled or does not exist','مثال: خيوط، إبر، أكياس، ضيافة':'e.g. threads, needles, bags, hospitality','ليست لديك صلاحية لهذه العملية':'You do not have permission for this action','الطباعة غير متاحة في هذا العرض':'Printing is not available in this view','ابحث بالرقم أو الجوال أو الاسم':'Search by number, mobile or name','يرجى تعبئة القسم والاسم والسعر':'Please fill in the section, name and price','كلمة المرور (٦ أحرف على الأقل)':'Password (at least 6 characters)','مصروفات المحل نقداً أو بالبطاقة':'Shop expenses in cash or by card','حدث خطأ، يرجى المحاولة مرة أخرى':'Something went wrong, please try again','مثال: شنطة، كوفلة، بلانكت، مخدة':'e.g. bag, pouch, blanket, cushion','ابحث بالاسم أو الجوال أو المدينة':'Search by name, mobile or city','يجب ألا تقل كلمة المرور عن ٦ أحرف':'Password must be at least 6 characters','لا توجد بيانات قديمة على هذا الجهاز':'No old data on this device','عدد نسخ الطباعة (١ = نسخة المحل فقط)':'Print copies (1 = store copy only)','اسم المستخدم أو كلمة المرور غير صحيحة':'Incorrect username or password','تم الحفظ، وستتم المزامنة عند عودة الاتصال':'Saved; it will sync when the connection returns','لا توجد أقسام. يمكنك إضافتها من الإعدادات.':'No sections yet. You can add them in Settings.','يرجى تعبئة الاسم واسم المستخدم وكلمة المرور':'Please fill in the name, username and password','تعذرت المشاركة، يرجى حفظ الملف بدلاً من ذلك':'Sharing failed; please save the file instead','نقل البيانات القديمة من هذا الجهاز إلى السحابة':'Move old data from this device to the cloud','النقل متاح فقط قبل إصدار أول فاتورة في السحابة':'Moving is only available before the first cloud invoice','لا يوجد رقم جوال؛ سيُفتح واتساب لاختيار العميل.':'No mobile number; WhatsApp will open so you can choose the customer.','اسم المستخدم مستخدم مسبقاً، يرجى اختيار اسم آخر':'Username already taken, please choose another','أنشئ حساب المدير، ثم أضف الموظفين من الإعدادات.':'Create the admin account, then add staff in Settings.','الفاتورة فارغة. اختر من المنتجات أو أضف بنداً من "إضافة إلى الفاتورة".':'The invoice is empty. Pick from Products or add an item under "Add to invoice".','البيانات محفوظة في السحابة وتتزامن بين كل الأجهزة.':'Data is stored in the cloud and syncs across all devices.','عميل جديد: أدخل الاسم والمدينة وسيُحفظ مع الفاتورة.':'New customer: enter the name and city and they will be saved with the invoice.','تفعيل الضريبة (عند تسجيل المحل في ضريبة القيمة المضافة)':'Enable VAT (when the store is VAT-registered)','يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات':'Username must use English letters with no spaces','تغيّر رصيد نقاط العميل، يرجى إلغاء خيار النقاط والمحاولة مرة أخرى':"The customer's points changed; untick the points option and try again",'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':'No internet connection. Please check the network and try again','تنبيه: يجب أن يتكون الرقم الضريبي من ١٥ رقماً يبدأ وينتهي بالرقم 3':'Note: the VAT number must be 15 digits starting and ending with 3','تظهر في صفحة المنتجات. يمكنك تعديل الأسعار وإيقاف أي مجموعة أو عرض مؤقتاً.':'Shown on the Products page. You can edit prices and pause any group or offer.','يجب أن يكون اسم المستخدم بالأحرف الإنجليزية وبدون مسافات (٣ أحرف على الأقل)':'Username must use English letters with no spaces (at least 3)','المشاركة المباشرة غير مدعومة في هذا المتصفح. احفظ الملف ثم أرسله عبر واتساب.':'Direct sharing is not supported in this browser. Save the file, then send it via WhatsApp.','تُحفظ عبر زر "حفظ الإعدادات". النقاط لا تنتهي صلاحيتها.':'Saved with the "Save settings" button. Points never expire.','إرسال الفاتورة للعميل':'Send invoice to customer','إرسال عرض السعر للعميل':'Send quotation to customer','نسخة المحل':'Store copy','نسخة العميل':'Customer copy','نسخة إضافية':'Extra copy','شكراً لزيارتكم':'Thank you for your visit','اضغط للإضافة':'Tap to add',
-'يرجى اختيار الموظف':'Please select the staff member','بدون موظف محدد':'No staff selected','أسماء الموظفين (افصل بينها بفاصلة)':'Staff names (separated by commas)','نتمنى لكم يوماً موفقاً ✨':'Wishing you a great day ✨','مبيعاتك هذا الشهر':'Your sales this month','English':'English','عبارة تحت عنوان الفاتورة (اختيارية)':'Line under the invoice title (optional)','سياسة الاسترجاع والاستبدال (تظهر أسفل الفاتورة)':'Return & exchange policy (printed under the invoice)','استلام طلب':'Order pickup','امسح رمز الفاتورة عند التسليم':'Scan the invoice code on handover','امسح الرمز الموجود أسفل الفاتورة، أو اكتب رقم الفاتورة.':'Scan the code at the bottom of the invoice, or type the invoice number.','مسح الرمز بالكاميرا':'Scan code with camera','إيقاف الكاميرا':'Stop camera','رقم الفاتورة':'Invoice number','بحث':'Search','طلبات بانتظار الاستلام':'Orders awaiting pickup','لا توجد طلبات بانتظار الاستلام':'No orders awaiting pickup','لم يتم العثور على الفاتورة':'Invoice not found','مدفوع ✓':'Paid ✓','تم الاستلام':'Collected','تأكيد الاستلام':'Confirm pickup','تم تسجيل الاستلام ✓':'Pickup recorded ✓','يرجى إدخال رقم الفاتورة':'Please enter the invoice number','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها، أو اكتب رقم الفاتورة':'Could not start the camera. Allow camera access or type the invoice number','بانتظار الاستلام':'Awaiting pickup','الاستلام':'Pickup','خالد، نصر':'e.g. Khalid, Nasr','العربية':'العربية','تسليم للعميل':'Hand to customer','تسليم للمندوب':'Hand to courier','إبلاغ العميل بالاستلام':'Notify customer','مسح طلب آخر':'Scan another order','صفة العميل':'Customer title','السيد':'Mr.','السيدة':'Ms.','شركة':'Company','مؤسسة':'Establishment','هدف اليوم':"Today's target",'✓ تم':'✓ Done','تم تحقيق هدف اليوم 🎉':"Today's target achieved 🎉",'تم تحقيق هدف الشهر 🎉':'Monthly target achieved 🎉',"المحتوى والسوشال ميديا":"Content & social media","الأسبوع السابق":"Previous week","الأسبوع التالي":"Next week","إضافة منشور":"Add post","اقتراح خطة الأسبوع":"Suggest weekly plan","بنك الأفكار":"Idea bank","إنستقرام":"Instagram","تيك توك":"TikTok","حسابات التواصل الاجتماعي":"Social media accounts","حساب إنستقرام":"Instagram account","حساب تيك توك":"TikTok account","الوسوم الثابتة للمنشورات":"Default hashtags","منشورات هذا الأسبوع":"Posts this week","أفكار":"Ideas","جاهز للنشر":"Ready to post","تم النشر":"Posted","فكرة":"Idea","منشور":"Post","منشور صورة":"Image post","ريلز / فيديو":"Reel / video","ستوري":"Story","تعديل المنشور":"Edit post","عنوان الفكرة":"Idea title","المنصات":"Platforms","نوع المحتوى":"Content type","نص المنشور":"Caption","الوسوم":"Hashtags","ملاحظات التصوير (اختيارية)":"Shooting notes (optional)","مثال: صوّر القطعة على خلفية بيضاء":"e.g. shoot the piece on a white background","نسخ النص والوسوم":"Copy caption & hashtags","تم نسخ النص، الصقه في التطبيق":"Copied, paste it in the app","تعذر النسخ":"Could not copy","يرجى اختيار التاريخ":"Please choose a date","يرجى اختيار منصة واحدة على الأقل":"Please choose at least one platform","تم الحفظ ✓":"Saved ✓","حذف هذا المنشور؟":"Delete this post?","تم الحذف":"Deleted","أفكار مناسبة للموسم الحالي، اختر فكرة لتحويلها إلى منشور.":"Ideas for the current season. Pick one to turn it into a post.","استخدام":"Use","أيام هذا الأسبوع مجدولة أو مضت":"This week's days are already planned or past","تم استخدام جميع الأفكار مؤخراً":"All ideas were used recently","تمت إضافة الأفكار ✓":"Ideas added ✓"
+'يرجى اختيار الموظف':'Please select the staff member','بدون موظف محدد':'No staff selected','أسماء الموظفين (افصل بينها بفاصلة)':'Staff names (separated by commas)','نتمنى لكم يوماً موفقاً ✨':'Wishing you a great day ✨','مبيعاتك هذا الشهر':'Your sales this month','English':'English','عبارة تحت عنوان الفاتورة (اختيارية)':'Line under the invoice title (optional)','سياسة الاسترجاع والاستبدال (تظهر أسفل الفاتورة)':'Return & exchange policy (printed under the invoice)','استلام طلب':'Order pickup','امسح رمز الفاتورة عند التسليم':'Scan the invoice code on handover','امسح الرمز الموجود أسفل الفاتورة، أو اكتب رقم الفاتورة.':'Scan the code at the bottom of the invoice, or type the invoice number.','مسح الرمز بالكاميرا':'Scan code with camera','إيقاف الكاميرا':'Stop camera','رقم الفاتورة':'Invoice number','بحث':'Search','طلبات بانتظار الاستلام':'Orders awaiting pickup','لا توجد طلبات بانتظار الاستلام':'No orders awaiting pickup','لم يتم العثور على الفاتورة':'Invoice not found','مدفوع ✓':'Paid ✓','تم الاستلام':'Collected','تأكيد الاستلام':'Confirm pickup','تم تسجيل الاستلام ✓':'Pickup recorded ✓','يرجى إدخال رقم الفاتورة':'Please enter the invoice number','تعذر تشغيل الكاميرا. اسمح للمتصفح باستخدامها، أو اكتب رقم الفاتورة':'Could not start the camera. Allow camera access or type the invoice number','بانتظار الاستلام':'Awaiting pickup','الاستلام':'Pickup','خالد، نصر':'e.g. Khalid, Nasr','العربية':'العربية','بانتظار موافقة المالك':'Waiting for owner approval','تنبيه المالك عبر واتساب':'Alert owner on WhatsApp','إلغاء الطلب':'Cancel request','تم إلغاء طلب الموافقة':'Approval request cancelled','وافق المالك على الخصم ✓':'Owner approved the discount ✓','رفض المالك الخصم':'Owner rejected the discount','يمكنك تعديل الخصم أو حذفه ثم حفظ الفاتورة.':'You can change or remove the discount, then save the invoice.','حسناً':'OK','طلبات الموافقة على الخصم':'Discount approval requests','موافقة':'Approve','رفض':'Reject','تمت الموافقة ✓':'Approved ✓','تم الرفض':'Rejected','طلب موافقة جديد على خصم':'New discount approval request','جوال المالك لطلبات الموافقة على الخصم (اختياري)':'Owner mobile for discount approvals (optional)','أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)':'Staff names for targets (same as their account names, comma separated)','تسليم للعميل':'Hand to customer','تسليم للمندوب':'Hand to courier','إبلاغ العميل بالاستلام':'Notify customer','مسح طلب آخر':'Scan another order','صفة العميل':'Customer title','السيد':'Mr.','السيدة':'Ms.','شركة':'Company','مؤسسة':'Establishment','هدف اليوم':"Today's target",'✓ تم':'✓ Done','تم تحقيق هدف اليوم 🎉':"Today's target achieved 🎉",'تم تحقيق هدف الشهر 🎉':'Monthly target achieved 🎉',"المحتوى والسوشال ميديا":"Content & social media","الأسبوع السابق":"Previous week","الأسبوع التالي":"Next week","إضافة منشور":"Add post","اقتراح خطة الأسبوع":"Suggest weekly plan","بنك الأفكار":"Idea bank","إنستقرام":"Instagram","تيك توك":"TikTok","حسابات التواصل الاجتماعي":"Social media accounts","حساب إنستقرام":"Instagram account","حساب تيك توك":"TikTok account","الوسوم الثابتة للمنشورات":"Default hashtags","منشورات هذا الأسبوع":"Posts this week","أفكار":"Ideas","جاهز للنشر":"Ready to post","تم النشر":"Posted","فكرة":"Idea","منشور":"Post","منشور صورة":"Image post","ريلز / فيديو":"Reel / video","ستوري":"Story","تعديل المنشور":"Edit post","عنوان الفكرة":"Idea title","المنصات":"Platforms","نوع المحتوى":"Content type","نص المنشور":"Caption","الوسوم":"Hashtags","ملاحظات التصوير (اختيارية)":"Shooting notes (optional)","مثال: صوّر القطعة على خلفية بيضاء":"e.g. shoot the piece on a white background","نسخ النص والوسوم":"Copy caption & hashtags","تم نسخ النص، الصقه في التطبيق":"Copied, paste it in the app","تعذر النسخ":"Could not copy","يرجى اختيار التاريخ":"Please choose a date","يرجى اختيار منصة واحدة على الأقل":"Please choose at least one platform","تم الحفظ ✓":"Saved ✓","حذف هذا المنشور؟":"Delete this post?","تم الحذف":"Deleted","أفكار مناسبة للموسم الحالي، اختر فكرة لتحويلها إلى منشور.":"Ideas for the current season. Pick one to turn it into a post.","استخدام":"Use","أيام هذا الأسبوع مجدولة أو مضت":"This week's days are already planned or past","تم استخدام جميع الأفكار مؤخراً":"All ideas were used recently","تمت إضافة الأفكار ✓":"Ideas added ✓"
 };
 const PAT=[
+[/^مرحباً (.+) 👋$/,'Hello $1 👋'],[/^صباح الخير · (.+)$/,'Good morning · $1'],[/^مساء الخير · (.+)$/,'Good evening · $1'],[/^🔔 طلب موافقة على خصم · اضغط للمراجعة$/,'🔔 Discount approval request · tap to review'],[/^🔔 (\d+) طلبات موافقة على خصم · اضغط للمراجعة$/,'🔔 $1 discount approval requests · tap to review'],[/^خصم ([\d,.]+) ريال$/,'Discount $1 SAR'],
 [/^(.+) · سُلّم إلى العميل$/,'$1 · handed to customer'],[/^(.+) · سُلّم إلى المندوب$/,'$1 · handed to courier'],
 [/^([\d,.]+) من ([\d,.]+) ريال · المتبقي ([\d,.]+) ريال$/,'$1 of $2 SAR · $3 SAR left'],
 [/^باقي ([\d,.]+) ريال لتحقيق هدف اليوم$/,"$1 SAR left to reach today's target"],[/^باقي ([\d,.]+)$/,'$1 left'],[/^من ([\d,.]+) ريال$/,'of $1 SAR'],
@@ -3029,8 +3039,8 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[]};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[]};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -3048,6 +3058,7 @@ function subscribe(){
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses')});
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
+  if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد على خصم')}renderAppr()});
   if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
 function refresh(k){
@@ -3078,10 +3089,10 @@ function localData(){
 }
 
 function toast(m){$$('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
-function modal(html,wide){
+function modal(html,wide,sticky){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="card stack${wide?' wide':''}">${html}</div>`;
-  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.remove()});
+  m.addEventListener('click',e=>{if((!sticky&&e.target===m)||e.target.closest('[data-close]'))m.remove()});
   document.body.appendChild(m);return m;
 }
 function confirmBox(msg,yes){
@@ -3129,7 +3140,7 @@ function showApp(){
   go('home');
 }
 async function enter(u){
-  unsubs.forEach(f=>f());unsubs=[];me=null;
+  unsubs.forEach(f=>f());unsubs=[];me=null;db.appr=[];$('#apprBar').classList.add('hide');
   if(!u){showLogin();return}
   try{
     const sd=await fs.doc('staff/'+u.uid).get();
@@ -3191,7 +3202,7 @@ function go(v){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
 
 /* ---------- POS ---------- */
-const blank=()=>({type:'منتج',lines:[],pay:'شبكة',fromQuote:null,seller:localStorage.getItem('sx_seller')||''});
+const blank=()=>({type:'منتج',lines:[],pay:'شبكة',fromQuote:null,seller:'',approval:null});
 const sellerList=()=>String(db.settings.sellers||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean);
 let cur=blank();
 
@@ -3290,14 +3301,14 @@ function monthStats(){
 const pctOf=(a,b)=>b?Math.round(a/b*100):0;
 function renderTarget(){
   const m=monthStats(),rem=Math.max(0,m.target-m.total);
-  const dRow=p=>{const ok=p.today>=p.daily;return`<div class="row"><span>${esc(p.name)}</span><b>${money(p.today)} <span class="muted">/ ${money(p.daily)}</span> ${ok?'<span class="tag ok">✓ تم</span>':`<span class="tag wait">باقي ${money(p.daily-p.today)}</span>`}</b><div class="bar"><i class="${ok?'ok':''}" style="width:${p.daily?Math.min(100,pctOf(p.today,p.daily)):100}%"></i></div></div>`};
+  const dRow=p=>{const ok=p.today>=p.daily;return`<div class="row${p.name===me.name?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.today)} <span class="muted">/ ${money(p.daily)}</span> ${ok?'<span class="tag ok">✓ تم</span>':`<span class="tag wait">باقي ${money(p.daily-p.today)}</span>`}</b><div class="bar"><i class="${ok?'ok':''}" style="width:${p.daily?Math.min(100,pctOf(p.today,p.daily)):100}%"></i></div></div>`};
   const dOk=m.today>=m.daily;
   const dayHtml=m.target?`<div class="tday${dOk?' ok':''}"><h3>هدف اليوم</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(m.daily)} ريال</span></div>
     <div class="msg">${m.daily<=0?'تم تحقيق هدف الشهر 🎉':dOk?'تم تحقيق هدف اليوم 🎉':`باقي ${money(m.daily-m.today)} ريال لتحقيق هدف اليوم`}</div>
     <div class="bar"><i class="${dOk?'ok':''}" style="width:${m.daily?Math.min(100,pctOf(m.today,m.daily)):100}%"></i></div>
     ${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
-  const row=p=>`<div class="row"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
+  const row=p=>`<div class="row${p.name===me.name?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
   $('#tgtBox').innerHTML=dayHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
     <div class="bar" style="margin-top:8px"><i class="${m.total>=m.target?'ok':''}" style="width:${Math.min(100,pctOf(m.total,m.target))}%"></i></div>
@@ -3305,8 +3316,8 @@ function renderTarget(){
 }
 function renderHome(){
   const h=new Date().getHours();
-  $('#helloT').textContent=(h<12?'صباح الخير':'مساء الخير')+'، '+me.name+' 👋';
-  $('#helloD').textContent=fmtDay(dayKey(new Date()));
+  $('#helloT').textContent='مرحباً '+me.name+' 👋';
+  $('#helloD').textContent=(h<12?'صباح الخير':'مساء الخير')+' · '+fmtDay(dayKey(new Date()));
   renderTarget();
   if(me.role!=='admin')return;
   const t=dayStats(dayKey(new Date()));
@@ -3341,6 +3352,52 @@ $('#eodBtn').addEventListener('click',()=>{
   modal(`<h3>تقرير نهاية اليوم</h3><pre class="eodPre">${esc(txt.replace(/\*/g,''))}</pre>
     <a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(txt))}">${WA_ICON}إرسال إلى مجموعة واتساب</a>
     <button data-close>إغلاق</button>`);
+});
+
+/* ---------- discount approval ---------- */
+function apprText(a){return`طلب موافقة على خصم\nالخصم: ${money(a.disc)} ريال\nقبل الخصم: ${money(a.sub)} ريال، بعد الخصم: ${money(a.total)} ريال${a.cust?'\nالعميل: '+a.cust:''}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`}
+async function askApproval(t,cu,print){
+  const a={status:'pending',disc:t.disc,sub:t.sub,total:t.total,cust:fullName(cu),phone:cu.phone||'',items:cur.lines.map(x=>`${x.type}: ${x.name} × ${x.qty}`).slice(0,12),by:me.name,uid:me.uid,at:new Date().toISOString()};
+  const ref=fs.collection('approvals').doc();
+  const own=db.settings.owner?waPhone(db.settings.owner):'';
+  const m=modal(`<h3>بانتظار موافقة المالك</h3><div class="wait-spin" aria-hidden="true"></div>
+    <div class="muted" style="text-align:center">خصم <b>${money(t.disc)}</b> ريال على فاتورة بقيمة ${money(t.sub)} ريال.<br>ستُحفظ الفاتورة تلقائياً بعد الموافقة.</div>
+    ${own?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+own+'?text='+encodeURIComponent(apprText(a)))}">${WA_ICON}تنبيه المالك عبر واتساب</a>`:''}
+    <button data-cancel>إلغاء الطلب</button>`,false,true);
+  let unsub=()=>{},done=false;
+  const close=()=>{done=true;unsub();m.remove()};
+  m.querySelector('[data-cancel]').addEventListener('click',()=>{if(done)return;close();ref.update({status:'cancelled'}).catch(()=>{});toast('تم إلغاء طلب الموافقة')});
+  try{await ref.set(a)}catch(e){close();toast(errMsg(e));return}
+  unsub=ref.onSnapshot(d=>{
+    if(done||!d.exists)return;const st=d.data().status;
+    if(st==='approved'){close();cur.approval={id:ref.id,disc:t.disc,sub:t.sub};toast('وافق المالك على الخصم ✓');saveInv(print)}
+    else if(st==='rejected'){close();modal(`<h3>رفض المالك الخصم</h3><div class="muted">يمكنك تعديل الخصم أو حذفه ثم حفظ الفاتورة.</div><button data-close>حسناً</button>`)}
+  },()=>{});
+}
+function renderAppr(){
+  const n=db.appr.length,bar=$('#apprBar');
+  bar.classList.toggle('hide',!n||!me||me.role!=='admin');
+  bar.textContent=`🔔 ${n===1?'طلب موافقة على خصم':n+' طلبات موافقة على خصم'} · اضغط للمراجعة`;
+  const m=document.querySelector('.modal[data-appr]');if(m){if(n)fillAppr(m);else m.remove()}
+}
+function fillAppr(m){
+  m.querySelector('.card').innerHTML=`<h3>طلبات الموافقة على الخصم</h3>${db.appr.map(a=>`<div class="appr">
+    <div class="sec-title"><span class="amt">خصم ${money(a.disc)} ريال</span><span class="muted">${esc(fmtDate(a.at))}</span></div>
+    <div>الفاتورة: ${money(a.sub)} ← <b>${money(a.total)}</b> ريال · نسبة الخصم ${a.sub?Math.round(a.disc/a.sub*100):0}%</div>
+    <div class="muted">الموظف: ${esc(a.by)}${a.cust?' · العميل: '+esc(a.cust):''}</div>
+    ${a.items&&a.items.length?`<div class="muted" style="font-size:13px">${a.items.map(esc).join('، ')}</div>`:''}
+    <div class="grid2"><button class="pri" data-ok="${esc(a.id)}" style="background:var(--ok)">موافقة</button><button class="del" data-no="${esc(a.id)}">رفض</button></div>
+  </div>`).join('')}<button data-close>إغلاق</button>`;
+}
+$('#apprBar').addEventListener('click',()=>{
+  if(document.querySelector('.modal[data-appr]'))return;
+  const m=modal('',true);m.dataset.appr=1;fillAppr(m);
+  m.addEventListener('click',e=>{
+    const b=e.target.closest('[data-ok],[data-no]');if(!b)return;
+    const id=b.dataset.ok||b.dataset.no;b.disabled=true;
+    fs.doc('approvals/'+id).update({status:b.dataset.ok?'approved':'rejected',decidedBy:me.name,decidedAt:new Date().toISOString()})
+      .then(()=>toast(b.dataset.ok?'تمت الموافقة ✓':'تم الرفض')).catch(e=>{b.disabled=false;toast(errMsg(e))});
+  });
 });
 
 /* ---------- pickup (scan the code under the invoice) ---------- */
@@ -3518,12 +3575,7 @@ function renderTot(){
 }
 $('#disc').addEventListener('input',renderTot);
 $('#usePts').addEventListener('change',renderTot);
-function renderSellers(){
-  const L=sellerList();if(cur.seller&&!L.includes(cur.seller))cur.seller='';
-  $('#sellerBox').classList.toggle('hide',!L.length);
-  $('#sellers').innerHTML=L.map(n=>`<button type="button" data-s="${esc(n)}" class="${n===cur.seller?'on':''}">${esc(n)}</button>`).join('');
-}
-$('#sellers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.seller=b.dataset.s;localStorage.setItem('sx_seller',cur.seller);renderSellers()});
+function renderSellers(){}
 function renderPays(){$$('#pays button').forEach(x=>x.classList.toggle('on',x.dataset.p===cur.pay))}
 $('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay=b.dataset.p;renderPays()});
 
@@ -3545,9 +3597,11 @@ const orderInfo=()=>({due:$('#oDue').value,note:$('#note').value.trim()});
 
 async function saveInv(print){
   if(!cur.lines.length||$('#saveP').dataset.busy)return;
-  if(sellerList().length&&!cur.seller){toast('يرجى اختيار الموظف');$('#sellerBox').scrollIntoView({block:'center'});return}
   const cu=readCustomer();if(!cu)return;
-  const t=calc(),now=new Date().toISOString(),items=cur.lines.map(x=>({...x})),info=orderInfo(),pay=cur.pay,fromQ=cur.fromQuote,seller=cur.seller;
+  const t=calc(),now=new Date().toISOString(),items=cur.lines.map(x=>({...x})),info=orderInfo(),pay=cur.pay,fromQ=cur.fromQuote,seller=me.name;
+  if(cur.approval&&(cur.approval.disc!==t.disc||cur.approval.sub!==t.sub))cur.approval=null;
+  if(t.disc>0&&me.role!=='admin'&&!cur.approval){askApproval(t,cu,print);return}
+  const appr=t.disc>0&&me.role!=='admin'?cur.approval.id:null;
   busy(true);
   try{
     const inv=await fs.runTransaction(async tx=>{
@@ -3558,6 +3612,7 @@ async function saveInv(print){
       const no=((cs.exists&&cs.data().inv)||1000)+1;
       if(c)c={...c,name:cu.name,city:cu.city,ttl:cu.ttl,visits:(c.visits||0)+1,spent:r2((c.spent||0)+t.total),points:(c.points||0)-t.ptsUsed+t.earned,last:now};
       const inv={no,date:now,...cu,items,...t,earned:cu.phone?t.earned:0,balance:c?c.points:0,pay,seller,...info,user:me.name,uid:me.uid};
+      if(appr){inv.approval=appr;tx.update(fs.doc('approvals/'+appr),{status:'used',inv:no})}
       if(fromQ){inv.quote=fromQ;tx.update(fs.doc('quotes/'+fromQ),{inv:no})}
       tx.set(cRef,{inv:no},{merge:true});
       if(c)tx.set(custRef,c);
@@ -3965,7 +4020,7 @@ $('#ctFill').addEventListener('click',()=>{
   });
 });
 
-const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags'};
+const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags',sOwner:'owner'};
 const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tTailor'];
 function renderQEdit(){
   const keys=[...new Set(db.quick.map(q=>q.sec+'\u0001'+q.g))];
