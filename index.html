@@ -385,6 +385,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
         <button data-go="cus">العملاء</button>
         <button data-go="req">طلبات الإجازة والعمل الإضافي</button>
         <button data-go="cont" data-admin>المحتوى والسوشال ميديا</button>
+        <button data-go="cat" data-admin>المنتجات والأسعار</button>
         <button data-go="staff" data-admin>الموظفين والأهداف</button>
         <button data-go="set" data-admin>الإعدادات</button>
         <button id="myPw" data-cashier>تغيير كلمة المرور</button>
@@ -591,6 +592,23 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
           </div>
       </div>
     </div>
+    <div class="view hide" id="v-cat">
+          <div class="card stack" style="max-width:760px;margin:0 auto">
+            <h2>المنتجات والأقسام</h2>
+            <div class="muted">تظهر في صفحة المنتجات. يمكنك تعديل الأسعار وإيقاف أي مجموعة أو عرض مؤقتاً.</div>
+            <div class="stack" id="qEdit"></div>
+            <h3 style="margin-top:6px">إضافة منتج أو خدمة</h3>
+            <div class="grid2">
+              <div><label for="qS">القسم</label><input id="qS" list="qSecs" placeholder="مثال: قسم المدارس"></div>
+              <div><label for="qG">المجموعة أو العرض</label><input id="qG" list="qGroups" placeholder="مثال: تطريز المدارس"></div>
+              <div><label for="qT">النوع</label><select id="qT"></select></div>
+              <div><label for="qN">الاسم</label><input id="qN"></div>
+              <div><label for="qP">السعر</label><input id="qP" type="number" min="0" step="0.01" inputmode="decimal"></div>
+            </div>
+            <datalist id="qGroups"></datalist><datalist id="qSecs"></datalist>
+            <button id="qAdd">+ إضافة</button>
+          </div>
+    </div>
     <div class="view hide" id="v-set">
       <div class="grid2" style="align-items:start">
         <div class="stack">
@@ -635,21 +653,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
           </div>
         </div>
         <div class="stack">
-          <div class="card stack">
-            <h2>المنتجات والأقسام</h2>
-            <div class="muted">تظهر في صفحة المنتجات. يمكنك تعديل الأسعار وإيقاف أي مجموعة أو عرض مؤقتاً.</div>
-            <div class="stack" id="qEdit"></div>
-            <h3 style="margin-top:6px">إضافة منتج أو خدمة</h3>
-            <div class="grid2">
-              <div><label for="qS">القسم</label><input id="qS" list="qSecs" placeholder="مثال: قسم المدارس"></div>
-              <div><label for="qG">المجموعة أو العرض</label><input id="qG" list="qGroups" placeholder="مثال: تطريز المدارس"></div>
-              <div><label for="qT">النوع</label><select id="qT"></select></div>
-              <div><label for="qN">الاسم</label><input id="qN"></div>
-              <div><label for="qP">السعر</label><input id="qP" type="number" min="0" step="0.01" inputmode="decimal"></div>
-            </div>
-            <datalist id="qGroups"></datalist><datalist id="qSecs"></datalist>
-            <button id="qAdd">+ إضافة</button>
-          </div>
           <div class="card stack">
             <h2>البيانات</h2>
             <div class="muted">البيانات محفوظة في السحابة وتتزامن بين كل الأجهزة.</div>
@@ -3112,7 +3115,7 @@ function refresh(k){
   else if(v==='req'&&k==='reqs')renderReq();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='staff'&&k==='staff')renderUsers();
-  else if(v==='set'){if(k==='catalog')renderQEdit()}
+  else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
 }
 
@@ -3271,16 +3274,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if(['set','cont','staff'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,staff:renderStaff,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -4226,9 +4229,9 @@ function renderQEdit(){
 function renderSet(){
   for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];
   $('#sVatOn').checked=!!db.settings.vatOn;
-  $('#qT').innerHTML=TYPES.map(t=>`<option>${t.k}</option>`).join('');
-  renderUsers();renderQEdit();brand();
+  brand();
 }
+function renderCat(){$('#qT').innerHTML=TYPES.map(t=>`<option>${t.k}</option>`).join('');renderQEdit()}
 function renderStaff(){
   for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];
   $('#sVatOn').checked=!!db.settings.vatOn;renderUsers();
