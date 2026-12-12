@@ -66,6 +66,10 @@ service cloud.firestore {
       allow read, create, update: if isStaff();
       allow delete: if isAdmin();
     }
+    // shop costs: rent, salaries, renewals (owner only)
+    match /costs/{id} {
+      allow read, write: if isAdmin();
+    }
     // content planner (owner only)
     match /posts/{id} {
       allow read, write: if isAdmin();

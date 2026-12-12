@@ -232,6 +232,9 @@ td .bt{display:flex;gap:6px}
 @media(max-width:480px){.ptab{font-size:13px}.ptab th:nth-child(4),.ptab td:nth-child(4){display:none}.ptab td,.ptab th{padding:7px 4px}.ptab td:first-child span{display:block}}
 .hrs{display:flex;gap:3px;height:120px;align-items:end;direction:ltr}.hrs div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}.hrs i{display:block;width:100%;background:var(--main);border-radius:4px 4px 0 0}.hrs span{font-size:10px;color:var(--mute)}
 html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:#4a1c1a;color:#ff9b93}html.night .hrs i{background:#e9e9ea}
+.meth.m3{grid-template-columns:repeat(3,1fr)}
+.koTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}.koTot b{font-size:24px}
+.koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
 .dCard{margin-bottom:12px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
 .dMid{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0}.dMid b{font-size:30px}.dMid span{color:var(--mute);font-size:14px}
 .pace{position:relative;height:12px;border-radius:99px;background:var(--soft);margin:8px 0 10px}.pace i{position:absolute;top:0;bottom:0;right:0;border-radius:99px;background:var(--main)}.pace i.ok{background:var(--ok)}
@@ -425,6 +428,7 @@ html.night select option{background:#202024;color:#ececec}
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
+        <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
       </div>
@@ -657,6 +661,27 @@ html.night select option{background:#202024;color:#ececec}
           </div>
       </div>
     </div>
+    <div class="view hide" id="v-cost">
+      <div class="grid2" style="align-items:start">
+        <div class="card stack">
+          <h2>إضافة مصروف</h2>
+          <div><label>النوع</label><div class="meth cats" id="koCat"></div></div>
+          <div><label for="koNote">ملاحظة</label><input id="koNote" placeholder="مثال: إقامة خالد، إيجار المحل"></div>
+          <div><label for="koAmt">المبلغ (ريال)</label><input id="koAmt" inputmode="decimal" autocomplete="off" placeholder="0"></div>
+          <div><label>طريقة الدفع</label><div class="meth m3" id="koMeth"><button data-m="بطاقة" class="on">بطاقة</button><button data-m="تحويل">تحويل</button><button data-m="كاش">كاش</button></div></div>
+          <div><label>يتكرر؟</label><div class="meth m3" id="koRep"><button data-r="once" class="on">مرة وحدة</button><button data-r="monthly">كل شهر</button><button data-r="yearly">سنوي</button></div>
+            <div class="muted" id="koRepH" style="margin-top:6px"></div></div>
+          <div><label for="koDate">تاريخ الدفع</label><input id="koDate" type="date"></div>
+          <button class="pri" id="koSave" style="min-height:56px;font-size:18px">حفظ المصروف</button>
+          <div class="muted">🔒 تشوفها أنت بس، الموظفين ما يشوفونها.</div>
+        </div>
+        <div class="card">
+          <div class="toolbar"><h2 style="margin:0;flex:1">مصاريف الشهر</h2><select id="koMonth" style="flex:0 1 190px"></select></div>
+          <div id="koSum"></div>
+          <div id="koList"></div>
+        </div>
+      </div>
+    </div>
     <div class="view hide" id="v-posh"></div>
     <div class="view hide" id="v-dash"><div class="today" id="todayK"></div></div>
     <div class="view hide" id="v-cat">
@@ -851,7 +876,7 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
 const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{}};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[]};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -872,6 +897,7 @@ function subscribe(){
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
   on(me.role==='admin'?fs.collection('approvals').where('kind','in',['leave','otreq']):fs.collection('approvals').where('uid','==',me.uid),q=>{db.reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(a=>['leave','otreq'].includes(a.kind)).sort((a,b)=>b.at.localeCompare(a.at));refresh('reqs')});
+  if(me.role==='admin')on(fs.collection('costs'),q=>{db.costs=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date));refresh('costs')});
   if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
 function refresh(k){
@@ -888,7 +914,8 @@ function refresh(k){
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='staff'&&k==='staff')renderUsers();
   else if(v==='posh'&&['invoices','settings','staff'].includes(k))renderTarget();
-  else if(v==='dash'&&['invoices','expenses','counters','customers','settings'].includes(k))renderDashView();
+  else if(v==='cost'&&k==='costs')renderCost();
+  else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderDashView();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
 }
@@ -1055,16 +1082,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if(['set','cont','staff','cat','dash','posh'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash','posh','cost'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq,cost:renderCost})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -1277,7 +1304,8 @@ function monthData(mk,upTo){
   const disc=inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),pieces=items.reduce((s,x)=>s+(+x.qty||0),0);
   const pays={};inv.forEach(i=>pays[i.pay]=(pays[i.pay]||0)+i.total);
   const ex=db.expenses.filter(x=>inM(x.date)).reduce((s,x)=>s+x.amount,0);
-  return{inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
+  const K=costsOf(mk),kTot=K.reduce((s,x)=>s+x.v,0),kG={};K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
+  return{K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
 }
 function monthReport(){
   const now=new Date(),cur=dayKey(now).slice(0,7);if(!dashMonth)dashMonth=cur;
@@ -1307,6 +1335,7 @@ function monthReport(){
   if(conv!=null)tips.push(conv<50?`🚪 نسبة الشراء ${conv}%: من كل 10 يدخلون ${Math.round(conv/10)} يشترون. جرّب ترحيب أسرع وعرض المنتجات الجاهزة`:`🚪 نسبة الشراء ممتازة: ${conv}%`);
   else tips.push('🚪 سجّلوا عدد الزوار عند إغلاق كل يوم عشان تطلع نسبة الشراء');
   if(A.retC+A.newC)tips.push(`🔁 العملاء العائدون: ${Math.round(A.retC/(A.retC+A.newC)*100)}% (${A.retC} عائد و${A.newC} جديد)`);
+  {const net=A.sales-A.ex-A.K;if(A.K)tips.push(net>=0?`💰 صافي الربح <b>${money(net)}</b> ريال بعد كل المصاريف (هامش ${A.sales?Math.round(net/A.sales*100):0}%)`:`🔻 المصاريف أكثر من المبيعات بـ <b>${money(-net)}</b> ريال، تحتاج تبيع ${money(A.ex+A.K)} ريال عشان تغطي`);else tips.push('💰 سجّل الإيجار والرواتب والرسوم من "مصاريف المحل" عشان يطلع لك صافي الربح الحقيقي')}
   if(A.disc>A.sales*.05)tips.push(`🏷️ الخصومات ${money(A.disc)} ريال (${Math.round(A.disc/(A.sales||1)*100)}% من المبيعات): راجعها`);
   const PN=12;
   return`<div class="mrHead"><h2>📋 التقرير الشهري</h2><select id="dashM">${months.map(m=>{const[y,mo]=m.split('-');return`<option value="${m}"${m===mk?' selected':''}>${MONTHS_AR[+mo-1]} ${y}${m===cur?' (حتى اليوم)':''}</option>`}).join('')}</select></div>
@@ -1332,10 +1361,13 @@ function monthReport(){
     <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
     <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
     <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-    <div class="card dCard"><h3>الصافي</h3>
+    <div class="card dCard"><h3>صافي الربح</h3>
       <div class="dRow"><span>المبيعات</span><b>${money(A.sales)}</b></div>
       <div class="dRow"><span>مصروفات Cash out</span><b dir="ltr">−${money(A.ex)}</b></div>
-      <div class="dRow net"><span>الصافي قبل الرواتب والإيجار</span><b>${money(A.sales-A.ex)}</b></div>
+      ${Object.entries(A.kG).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="dRow"><span>${esc(n)}</span><b dir="ltr">−${money(v)}</b></div>`).join('')}
+      <div class="dRow net"><span>${A.K?'صافي الربح':'الصافي (ما سجلت مصاريف المحل)'}</span><b dir="ltr" style="color:${A.sales-A.ex-A.K<0?'var(--bad)':'var(--ok)'}">${A.sales-A.ex-A.K<0?'−':''}${money(Math.abs(A.sales-A.ex-A.K))}</b></div>
+      ${A.K||A.ex?`<div class="muted" style="margin-top:6px">هامش الربح: ${A.sales?Math.round((A.sales-A.ex-A.K)/A.sales*100):0}%</div>`:''}
+      <button class="line-btn" data-go="cost" style="width:100%;margin-top:10px">💰 ${A.K?'مصاريف المحل':'سجّل الإيجار والرواتب والرسوم'}</button>
     </div>
   </div>`;
 }
@@ -1608,6 +1640,50 @@ function renderOut(){
   const rows=ex.slice().reverse();renderXCat();renderXSum();
   $('#xT').innerHTML=rows.length?rows.map(x=>`<tr><td>${fmtDate(x.date).slice(11)}</td><td>${esc(xLabel(x))}</td><td>${x.method==='كاش'?'نقد المحل':'بطاقة'}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.user)}</td><td>${me.role==='admin'?`<button class="del" data-xd="${x.id}">حذف</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:30px">لا توجد مصروفات ${esc(lbl)}</td></tr>`;
 }
+
+/* ---------- owner costs (rent, salaries, renewals…) — owner only ---------- */
+const KO_CATS=['إيجار','رواتب','تجديد إقامة','رسوم حكومية','كهرباء وماء','إنترنت وجوال','اشتراكات وبرامج','بضاعة ومواد خام','صيانة','تسويق وإعلانات','أخرى'];
+const KO_REP={once:'مرة وحدة',monthly:'كل شهر',yearly:'سنوي'};
+let koCat='',koMeth='بطاقة',koRep='once',koMonth='';
+const mDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
+// how much of one cost belongs to month mk: monthly = full amount each month, yearly = spread over 12 months
+function costIn(c,mk){
+  const m0=c.date.slice(0,7),d=mDiff(m0,mk);
+  if(c.rep==='monthly')return d>=0&&(!c.until||c.until>=mk)?c.amount:0;
+  if(c.rep==='yearly')return d>=0&&d<12?c.amount/12:0;
+  return d===0?c.amount:0;
+}
+const costsOf=mk=>db.costs.map(c=>({c,v:costIn(c,mk)})).filter(x=>x.v>0);
+function renderCost(){
+  const now=new Date(),cur=dayKey(now).slice(0,7);if(!koMonth)koMonth=cur;
+  if(!$('#koDate').value)$('#koDate').value=dayKey(now);
+  $('#koCat').innerHTML=KO_CATS.map(c=>`<button type="button" data-c="${c}" class="${c===koCat?'on':''}">${c}</button>`).join('');
+  $('#koRepH').textContent=koRep==='monthly'?'ينحسب كل شهر تلقائياً لين توقفه (مثل الإيجار الشهري والرواتب)':koRep==='yearly'?'المبلغ يتوزع على ١٢ شهر من تاريخ الدفع (مثل الإقامة أو الإيجار السنوي)':'ينحسب في شهر الدفع بس';
+  const ms=[...Array(13)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k+1,1)).slice(0,7));
+  $('#koMonth').innerHTML=ms.map(m=>`<option value="${m}"${m===koMonth?' selected':''}>${MONTHS_AR[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
+  const L=costsOf(koMonth),tot=L.reduce((s,x)=>s+x.v,0),g={};L.forEach(x=>g[x.c.cat]=(g[x.c.cat]||0)+x.v);
+  const rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);
+  $('#koSum').innerHTML=L.length?`<div class="koTot"><span>إجمالي مصاريف الشهر</span><b>${money(tot)} <small>ريال</small></b></div>`+rows.map(([k,v])=>`<div class="hb"><div class="hbT"><span>${esc(k)}</span><b>${money(v)} <span class="muted">${pctOf(v,tot)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/rows[0][1]*100)}%"></i></div></div>`).join(''):'<div class="empty">ما فيه مصاريف لهذا الشهر</div>';
+  $('#koList').innerHTML=L.length?'<h3 style="margin:16px 0 6px">التفاصيل</h3>'+L.map(({c,v})=>`<div class="koRow"><div><b>${esc(c.cat)}</b>${c.note?` · ${esc(c.note)}`:''}<div class="muted">${c.date} · ${esc(c.method)} · ${KO_REP[c.rep]||''}${c.rep==='yearly'?` (${money(c.amount)} ÷ ١٢)`:''}${c.rep==='monthly'&&c.until?` · متوقف بعد ${MONTHS_AR[+c.until.slice(5)-1]}`:''}</div></div><b>${money(v)}</b><div class="koB">${c.rep==='monthly'&&!c.until?`<button class="line-btn" data-kstop="${c.id}">إيقاف</button>`:''}<button class="del" data-kdel="${c.id}">حذف</button></div></div>`).join(''):'';
+}
+$('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;koCat=b.dataset.c;if(['إيجار','رواتب','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='تجديد إقامة')koRep='yearly';$$('#koRep button').forEach(x=>x.classList.toggle('on',x.dataset.r===koRep));renderCost()});
+$('#koMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koMeth=b.dataset.m;$$('#koMeth button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#koRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koRep=b.dataset.r;$$('#koRep button').forEach(x=>x.classList.toggle('on',x===b));renderCost()});
+$('#koMonth').addEventListener('change',e=>{koMonth=e.target.value;renderCost()});
+$('#koSave').addEventListener('click',()=>{
+  const amount=r2(westD($('#koAmt').value)),date=$('#koDate').value,note=$('#koNote').value.trim();
+  if(!koCat){toast('اختر نوع المصروف');return}
+  if(!(amount>0)){toast('يرجى إدخال المبلغ');$('#koAmt').focus();return}
+  if(!date){toast('اختر تاريخ الدفع');return}
+  const id=String(Date.now());
+  fs.doc('costs/'+id).set({cat:koCat,note,amount,method:koMeth,rep:koRep,date,until:null,at:new Date().toISOString()})
+    .then(()=>{toast('تم حفظ المصروف ✓');$('#koAmt').value='';$('#koNote').value='';koMonth=date.slice(0,7)}).catch(e=>toast(errMsg(e)));
+});
+$('#koList').addEventListener('click',e=>{
+  const st=e.target.closest('[data-kstop]'),dl=e.target.closest('[data-kdel]');
+  if(st){const c=db.costs.find(x=>x.id===st.dataset.kstop);confirmBox(`إيقاف "${c.cat}" من الشهر الجاي؟ (الشهور اللي فاتت تبقى محسوبة)`,()=>fs.doc('costs/'+c.id).update({until:dayKey(new Date()).slice(0,7)}).catch(e=>toast(errMsg(e))))}
+  if(dl){const c=db.costs.find(x=>x.id===dl.dataset.kdel);confirmBox(`حذف "${c.cat}" ${money(c.amount)} ريال؟${c.rep!=='once'?' (بينحذف من كل الشهور، لو تبغى توقفه بس اضغط إيقاف)':''}`,()=>fs.doc('costs/'+c.id).delete().catch(e=>toast(errMsg(e))))}
+});
 $('#xD').addEventListener('change',renderOut);
 $('#xSave').addEventListener('click',()=>{
   const desc=$('#xDesc').value.trim(),amount=r2($('#xAmt').value);
