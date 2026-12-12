@@ -294,6 +294,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
   .rc:last-child{break-after:auto;page-break-after:auto}
 }
 .rc{font:12px/1.45 Tajawal,Tahoma,sans-serif;color:#000}
+.rcPrev{background:#fff;border:1px solid var(--line,#e5e5e5);border-radius:14px;padding:14px 10px;max-height:52vh;overflow:auto;box-shadow:inset 0 -12px 12px -12px #0002}
+.rcPrev .rc{width:auto;max-width:300px;margin:0 auto}
 .rc .c{text-align:center}
 .rc img.lg{max-width:52mm;max-height:22mm;display:block;margin:0 auto 2mm}
 .rc .nm{font-size:15px;font-weight:800}
@@ -496,8 +498,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
             <button data-p="تابي">تابي</button>
           </div>
           <div class="acts">
-            <button class="pri" id="saveP">حفظ وطباعة</button>
-            <button id="saveN">حفظ فقط</button>
+            <button class="pri paidBtn" id="saveP">✓ تم دفع المبلغ</button>
             <button class="line-btn" id="saveQ">عرض سعر</button>
           </div>
         </section>
@@ -770,7 +771,7 @@ let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],qui
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
-function busy(on){['#saveP','#saveN','#saveQ','#xSave','#uAdd','#sSave'].forEach(s=>{const b=$(s);if(b){if(on)b.dataset.busy=1;else delete b.dataset.busy;b.style.opacity=on?.5:'';b.style.pointerEvents=on?'none':''}})}
+function busy(on){['#saveP','#saveQ','#xSave','#uAdd','#sSave'].forEach(s=>{const b=$(s);if(b){if(on)b.dataset.busy=1;else delete b.dataset.busy;b.style.opacity=on?.5:'';b.style.pointerEvents=on?'none':''}})}
 const saveSettings=()=>fs.doc('settings/main').set(db.settings).catch(e=>toast(errMsg(e)));
 const saveCatalog=()=>fs.doc('catalog/main').set({quick:db.quick,hidden:db.hidden}).catch(e=>toast(errMsg(e)));
 
@@ -1425,13 +1426,14 @@ function renderTot(){
     `<div class="big"><span>الإجمالي</span><span>${money(t.total)} ريال</span></div>`+
     (digits($('#cPhone').value).length>=9&&t.total>0?`<div style="font-size:14px;color:var(--ok)"><span>النقاط التي سيكسبها العميل</span><span>+${t.earned}</span></div>`:'');
   const ok=cur.lines.length>0;
-  ['#saveP','#saveN','#saveQ'].forEach(s=>$(s).disabled=!ok);
+  ['#saveP','#saveQ'].forEach(s=>$(s).disabled=!ok);
+  $('#saveP').textContent=ok?`✓ تم دفع ${money(t.total)} ريال (${cur.pay||''})`.replace(' ()',''):'✓ تم دفع المبلغ';
 }
 $('#disc').addEventListener('input',renderTot);
 $('#usePts').addEventListener('change',renderTot);
 function renderSellers(){}
 function renderPays(){$$('#pays button').forEach(x=>x.classList.toggle('on',x.dataset.p===cur.pay))}
-$('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay=b.dataset.p;renderPays()});
+$('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay=b.dataset.p;renderPays();renderTot()});
 
 function resetInv(){
   const type=cur.type;cur=blank();cur.type=type;
@@ -1499,8 +1501,7 @@ async function saveQuote(){
   }catch(e){toast(errMsg(e))}
   finally{busy(false)}
 }
-$('#saveP').addEventListener('click',()=>saveInv(true));
-$('#saveN').addEventListener('click',()=>saveInv(false));
+$('#saveP').addEventListener('click',()=>saveInv(false));
 $('#saveQ').addEventListener('click',saveQuote);
 
 async function quoteToCart(q){
@@ -1675,11 +1676,11 @@ async function shareDoc(d,kind){
   m.querySelector('[data-di]')?.addEventListener('click',()=>dl(url,fPng.name));
 }
 function invDone(inv){
-  const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم حفظ الفاتورة ${inv.no}</h2></div>
-    <div class="muted">أرسل نسخة العميل إلى جواله${inv.phone?' '+esc(inv.phone):''}.</div>
-    <button class="pri" data-pd style="min-height:56px;font-size:18px">إرسال الفاتورة PDF</button>
-    <a class="wa" target="_blank" rel="noopener" href="${esc(waLink(inv,'inv'))}">${WA_ICON}رسالة واتساب</a>
-    <div class="grid2"><button data-pp>طباعة نسخة المحل</button><button data-close>إغلاق</button></div>`);
+  const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم استلام المبلغ ✓ · فاتورة ${inv.no}</h2></div>
+    <div class="rcPrev">${receipt(inv,'inv','')}</div>
+    <div class="grid2"><button class="pri" data-pp>🖨️ طباعة</button><button class="pri" data-pd>إرسال PDF</button></div>
+    <a class="wa" target="_blank" rel="noopener" href="${esc(waLink(inv,'inv'))}">${WA_ICON}رسالة واتساب${inv.phone?' إلى '+esc(inv.phone):''}</a>
+    <button data-close>فاتورة جديدة</button>`,true);
   m.querySelector('[data-pd]').addEventListener('click',()=>{m.remove();shareDoc(inv,'inv')});
   m.querySelector('[data-pp]').addEventListener('click',()=>printDoc(inv,'inv'));
 }
