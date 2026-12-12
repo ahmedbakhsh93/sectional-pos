@@ -385,7 +385,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
         <button data-go="cus">العملاء</button>
         <button data-go="req">طلبات الإجازة والعمل الإضافي</button>
         <button data-go="cont" data-admin>المحتوى والسوشال ميديا</button>
+        <button data-go="staff" data-admin>الموظفين والأهداف</button>
         <button data-go="set" data-admin>الإعدادات</button>
+        <button id="myPw" data-cashier>تغيير كلمة المرور</button>
       </div>
     </div>
 
@@ -562,6 +564,33 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
     </div>
 
     <!-- SETTINGS -->
+    <div class="view hide" id="v-staff">
+      <div class="grid2" style="align-items:start">
+          <div class="card stack">
+            <h2>المستخدمون</h2>
+            <div class="scroll"><table><thead><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="uT"></tbody></table></div>
+            <div class="grid2">
+              <div><label for="uName">الاسم</label><input id="uName"></div>
+              <div><label for="uUser">اسم المستخدم</label><input id="uUser" autocapitalize="off"></div>
+              <div><label for="uPass">كلمة المرور (٦ أحرف على الأقل)</label><input id="uPass"></div>
+              <div><label for="uRole">الصلاحية</label><select id="uRole"><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div>
+            </div>
+            <button id="uAdd">+ إضافة مستخدم</button>
+          </div>
+          <div class="card stack">
+            <h2>الأهداف الشهرية والموافقات</h2>
+            <div class="grid2">
+              <div><label for="sTarget">هدف المحل الشهري</label><input id="sTarget" type="number" min="0"></div>
+              <div><label for="sTStaff">هدف كل موظف (عدا الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
+              <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
+              <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
+            </div>
+            <div><label for="sOwner">جوال المالك لطلبات الموافقة على الخصم (اختياري)</label><input id="sOwner" inputmode="tel" placeholder="05xxxxxxxx"></div>
+            <div><label for="sSellers">أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
+            <button class="pri" id="stSave">حفظ</button>
+          </div>
+      </div>
+    </div>
     <div class="view hide" id="v-set">
       <div class="grid2" style="align-items:start">
         <div class="stack">
@@ -578,15 +607,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
             </div>
             <div><label for="sHead">عبارة تحت عنوان الفاتورة (اختيارية)</label><textarea id="sHead" rows="3"></textarea></div>
             <div><label for="sPolicy">سياسة الاسترجاع والاستبدال (تظهر أسفل الفاتورة)</label><textarea id="sPolicy" rows="8"></textarea></div>
-            <h3 style="margin-top:6px">الأهداف الشهرية</h3>
-            <div class="grid2">
-              <div><label for="sTarget">هدف المحل الشهري</label><input id="sTarget" type="number" min="0"></div>
-              <div><label for="sTStaff">هدف كل موظف (عدا الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
-              <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
-              <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
-            </div>
-            <div><label for="sOwner">جوال المالك لطلبات الموافقة على الخصم (اختياري)</label><input id="sOwner" inputmode="tel" placeholder="05xxxxxxxx"></div>
-            <div><label for="sSellers">أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
             <h3 style="margin-top:6px">حسابات التواصل الاجتماعي</h3>
             <div class="grid2">
               <div><label for="sIg">حساب إنستقرام</label><input id="sIg" dir="ltr"></div>
@@ -629,17 +649,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
             </div>
             <datalist id="qGroups"></datalist><datalist id="qSecs"></datalist>
             <button id="qAdd">+ إضافة</button>
-          </div>
-          <div class="card stack">
-            <h2>المستخدمون</h2>
-            <div class="scroll"><table><thead><tr><th>الاسم</th><th>المستخدم</th><th>الصلاحية</th><th>الحالة</th><th></th></tr></thead><tbody id="uT"></tbody></table></div>
-            <div class="grid2">
-              <div><label for="uName">الاسم</label><input id="uName"></div>
-              <div><label for="uUser">اسم المستخدم</label><input id="uUser" autocapitalize="off"></div>
-              <div><label for="uPass">كلمة المرور (٦ أحرف على الأقل)</label><input id="uPass"></div>
-              <div><label for="uRole">الصلاحية</label><select id="uRole"><option value="cashier">كاشير</option><option value="admin">مدير</option></select></div>
-            </div>
-            <button id="uAdd">+ إضافة مستخدم</button>
           </div>
           <div class="card stack">
             <h2>البيانات</h2>
@@ -3102,7 +3111,8 @@ function refresh(k){
   else if(v==='cont'&&['posts','settings'].includes(k))renderCont();
   else if(v==='req'&&k==='reqs')renderReq();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
-  else if(v==='set'){if(k==='staff')renderUsers();if(k==='catalog')renderQEdit()}
+  else if(v==='staff'&&k==='staff')renderUsers();
+  else if(v==='set'){if(k==='catalog')renderQEdit()}
   if(v==='pos'&&k==='settings')renderSellers();
 }
 
@@ -3204,6 +3214,7 @@ function showApp(){
   $('#boot').classList.add('hide');$('#login').classList.add('hide');$('#app').classList.remove('hide');splashOff();
   $('#who').textContent=me.name+(me.role==='admin'?' · مدير':' · كاشير');
   $$('[data-admin]').forEach(b=>b.classList.toggle('hide',me.role!=='admin'));
+  $$('[data-cashier]').forEach(b=>b.classList.toggle('hide',me.role==='admin'));
   go('home');
 }
 async function enter(u){
@@ -3260,16 +3271,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if((v==='set'||v==='cont')&&me.role!=='admin')v='home';
+  if(['set','cont','staff'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,staff:renderStaff,cont:renderCont,req:renderReq})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -4218,6 +4229,12 @@ function renderSet(){
   $('#qT').innerHTML=TYPES.map(t=>`<option>${t.k}</option>`).join('');
   renderUsers();renderQEdit();brand();
 }
+function renderStaff(){
+  for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];
+  $('#sVatOn').checked=!!db.settings.vatOn;renderUsers();
+}
+$('#stSave').addEventListener('click',()=>$('#sSave').click());
+$('#myPw').addEventListener('click',()=>pwModal(me.uid));
 function renderUsers(){
   const list=db.users.slice().sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
   $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td class="uAct"><button data-upw="${esc(u.uid)}" title="تغيير كلمة المرور">🔑</button>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>`}</td></tr>`).join('');
