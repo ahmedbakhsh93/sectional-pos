@@ -58,6 +58,9 @@ header .who{font-size:14px;color:#cfcfcf}
 @media(max-width:600px){header .pt,header .who{display:none}}
 
 /* home */
+.eodPre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:50vh;overflow:auto;margin:0}
+.today{max-width:900px;margin:2vh auto 0}
+.eod{width:100%;padding:14px;border-radius:14px;background:var(--card);border:1px dashed var(--main);color:var(--main);font:inherit;font-weight:700;font-size:16px}
 .home{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:900px;margin:4vh auto 0}
 .tile{display:grid;justify-items:center;align-content:center;gap:8px;min-height:230px;border-radius:22px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);padding:24px;text-align:center;transition:transform .12s}
 .tile:active{transform:scale(.98)}
@@ -240,6 +243,10 @@ td .bt{display:flex;gap:6px}
   <main>
     <!-- HOME -->
     <div class="view" id="v-home">
+      <div class="today">
+        <div class="kpis" id="todayK" data-admin></div>
+        <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
+      </div>
       <div class="home">
         <button class="tile" data-go="prod">
           <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M32 12a5 5 0 1 1 5 5c-3 0-5 2-5 4v3"/><path d="M32 24 8 42c-2 2-1 6 2 6h44c3 0 4-4 2-6L32 24z"/></svg>
@@ -513,6 +520,7 @@ function refresh(k){
   if(v==='inv'&&['invoices','quotes'].includes(k))renderInv();
   else if(v==='cus'&&k==='customers')renderCus();
   else if(v==='out'&&['invoices','expenses'].includes(k))renderOut();
+  else if(v==='home'&&['invoices','expenses'].includes(k))renderHome();
   else if(v==='prod'&&k==='catalog')renderProd();
   else if(v==='pos'){if(k==='customers'){if($('#cInfo').classList.contains('new')&&custByPhone())showCust();else updatePts()}if(k==='invoices'||k==='customers')suggestions()}
   else if(v==='set'){if(k==='staff')renderUsers();if(k==='catalog')renderQEdit()}
@@ -633,7 +641,7 @@ function go(v){
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
-  ({home:()=>{},pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet})[v]();
+  ({home:renderHome,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -704,6 +712,43 @@ $('#prodBody').addEventListener('click',e=>{
     if(ex)ex.qty++;else cur.lines.push({type:q.type,name,qty:1,price:q.price});
     renderBar();toast('أُضيف للفاتورة: '+name);
   }
+});
+
+
+/* ---------- today + end of day ---------- */
+function dayStats(d){
+  const sum=a=>a.reduce((s,i)=>s+(i.total??i.amount),0);
+  const inv=db.invoices.filter(i=>dayKey(i.date)===d),ex=db.expenses.filter(x=>dayKey(x.date)===d);
+  const by=Object.fromEntries(PAYS.map(p=>[p,sum(inv.filter(i=>i.pay===p))]));
+  const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
+  return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:by['كاش']-cashOut,disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0)};
+}
+function renderHome(){
+  if(me.role!=='admin')return;
+  const t=dayStats(dayKey(new Date()));
+  $('#todayK').innerHTML=[['مبيعات اليوم',money(t.total),1],['عدد الفواتير',t.inv.length],...PAYS.map(p=>[p,money(t.by[p])]),['مصروفات اليوم',money(t.cashOut+t.cardOut)],['الكاش في الدرج',money(t.drawer)]]
+    .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
+}
+function eodText(d,t){
+  const line='━━━━━━━━━━━━━━━',L=[];
+  L.push('*SECTIONAL | تقرير نهاية اليوم*',line,'📅 '+fmtDay(d),'');
+  L.push('💰 *إجمالي المبيعات: '+money(t.total)+' ريال*');
+  L.push('🧾 عدد الفواتير: '+t.inv.length,'');
+  L.push('*طرق الدفع*');
+  PAYS.forEach(p=>L.push(`▫️ ${p}: ${money(t.by[p])} ريال`));
+  if(t.disc)L.push('','🏷️ الخصومات والنقاط: −'+money(t.disc)+' ريال');
+  L.push(line,'*المصروفات*');
+  L.push('▫️ من كاش المحل: '+money(t.cashOut)+' ريال');
+  L.push('▫️ بالبطاقة: '+money(t.cardOut)+' ريال');
+  t.ex.forEach(x=>L.push(`      • ${x.desc}: ${money(x.amount)}`));
+  L.push(line,'💵 *الكاش المفروض في الدرج: '+money(t.drawer)+' ريال*','','👤 أغلقه: '+me.name);
+  return L.join('\n');
+}
+$('#eodBtn').addEventListener('click',()=>{
+  const d=dayKey(new Date()),t=dayStats(d),txt=eodText(d,t);
+  modal(`<h3>تقرير نهاية اليوم</h3><pre class="eodPre">${esc(txt.replace(/\*/g,''))}</pre>
+    <a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(txt))}">${WA_ICON}إرسال لقروب الواتساب</a>
+    <button data-close>إغلاق</button>`);
 });
 
 /* ---------- cash out ---------- */
