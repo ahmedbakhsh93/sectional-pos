@@ -1065,8 +1065,10 @@ function monthStats(){
   const names=sellerList(),net=i=>i.total-tl(i),tk=dayKey(now),isT=i=>dayKey(i.date)===tk;
   // daily target = what is still needed this month (before today) spread over the remaining days, today included
   const mk2=(name,target,f)=>{const sales=inv.reduce((s,i)=>s+f(i),0),today=inv.filter(isT).reduce((s,i)=>s+f(i),0);return{name,target,sales,today,daily:target?Math.max(0,target-(sales-today))/left:0}};
-  const staff=names.map(n=>mk2(n,+st.tStaff||0,i=>i.seller===n?net(i):0));
-  const oth=mk2('بدون موظف محدد',0,i=>names.includes(i.seller)?0:net(i));
+  // everything except tailoring belongs to the staff: their own sales, plus an equal share of sales made by anyone else (the owner, or before staff accounts existed)
+  const share=i=>names.includes(i.seller)?0:net(i)/(names.length||1);
+  const staff=names.map(n=>mk2(n,+st.tStaff||0,i=>(i.seller===n?net(i):0)+share(i)));
+  const oth=mk2('بدون موظف محدد',0,i=>names.length||names.includes(i.seller)?0:net(i));
   const all=mk2('',+st.target||0,i=>i.total);
   return{total,target:all.target,left,today:all.today,daily:all.daily,people:[mk2((st.tailor||'الخياط')+' – الخياطة',+st.tTailor||0,tl),...staff,...(oth.sales?[oth]:[])]};
 }
