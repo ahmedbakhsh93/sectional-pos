@@ -213,6 +213,8 @@ td .bt{display:flex;gap:6px}
 .dashTile{display:flex;align-items:center;gap:14px;width:100%;text-align:right;background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 18px;min-height:96px;margin-bottom:12px;box-shadow:0 8px 24px #0002}
 .dashTile .dtIc{font-size:34px;background:#ffffff14;border-radius:16px;width:58px;height:58px;display:grid;place-items:center;flex:none}
 .dashTile .dtTx{flex:1;display:grid;gap:4px}.dashTile .dtTx>b{font-size:22px}.dashTile .dtTx>span{font-size:14px;opacity:.85;font-weight:500}.dashTile .dtTx>span b{font-size:15px;opacity:1}
+.posTile{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:none}.posTile .dtIc{background:var(--soft)}
+#v-posh .home{margin-top:0}#v-posh .eod{max-width:900px;display:block;margin:16px auto 0}
 .dashTile .dtGo{font-size:34px;opacity:.6;line-height:1}
 .dHero{background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-bottom:12px}
 .dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
@@ -389,6 +391,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
       <div class="hello"><b id="helloT"></b><span id="helloD"></span></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
+        <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
         <div class="card visit" id="visBox"></div>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
@@ -623,6 +626,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
           </div>
       </div>
     </div>
+    <div class="view hide" id="v-posh"></div>
     <div class="view hide" id="v-dash"><div class="today" id="todayK"></div></div>
     <div class="view hide" id="v-cat">
           <div class="card stack" style="max-width:760px;margin:0 auto">
@@ -954,6 +958,9 @@ function showApp(){
   $('#who').textContent=me.name+(me.role==='admin'?' · مدير':' · كاشير');
   $$('[data-admin]').forEach(b=>b.classList.toggle('hide',me.role!=='admin'));
   $$('[data-cashier]').forEach(b=>b.classList.toggle('hide',me.role==='admin'));
+  // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
+  if(me.role==='admin')$('#v-posh').append($('.home'),$('#eodBtn'));
+  else{$('.today').append($('#eodBtn'));$('#v-home').insertBefore($('.home'),$('#v-home .mini'))}
   go('home');
 }
 async function enter(u){
@@ -1010,16 +1017,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',dash:'الداش بورد',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if(['set','cont','staff','cat','dash'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash','posh'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:()=>{},staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
