@@ -3586,6 +3586,7 @@ function renderDash(t,conv){
   const mk=tk.slice(0,7),mInv=SI().filter(i=>dayKey(i.date).startsWith(mk)),mtd=sumI(mInv);
   const per=(yy,mm)=>{const k=dayKey(new Date(yy,mm,1)).slice(0,7);return sumI(SI().filter(i=>{const d=dayKey(i.date);return d.startsWith(k)&&+d.slice(8,10)<=day}))};
   const lm=per(y,mo-1),ly=per(y-1,mo),hasLy=SI().some(i=>dayKey(i.date)<=dayKey(new Date(y-1,mo,day)));
+  const lyDk=dayKey(new Date(y-1,mo,day)),lyDay=sumI(SI().filter(i=>dayKey(i.date)===lyDk));
   const tgt=tgtFor(mk),elapsed=Math.max(.5,day-1+now.getHours()/24),proj=mtd/elapsed*days;
   const done=tgt?mtd/tgt*100:0,should=day/days*100,gap=mtd-tgt*day/days;
   const left=Math.max(0,tgt-mtd),needDay=left/(days-day+1);
@@ -3606,7 +3607,7 @@ function renderDash(t,conv){
   <div class="dHero">
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
-    ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}
+    ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
     <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span></div>
   </div>
   ${(db.appr.length||wait.length)?`<div class="dAlerts">${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
@@ -3654,6 +3655,7 @@ function monthReport(part){
   const months=[...Array(12)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||SI().some(i=>dayKey(i.date).startsWith(m)));
   const mk=dashMonth,[yy,mm]=mk.split('-').map(Number),pk=dayKey(new Date(yy,mm-2,1)).slice(0,7);
   const isCur=mk===cur,A=monthData(mk),B=monthData(pk,isCur?now.getDate():0);
+  const yk=(yy-1)+'-'+String(mm).padStart(2,'0'),C=monthData(yk,isCur?now.getDate():0),hasC=C.inv.length>0;
   const ch=(a,b)=>b?Math.round((a-b)/b*100):null;
   const dl=v=>v==null?'':`<span class="kd ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'}${Math.abs(v)}%</span>`;
   const conv=A.footN?Math.round(Math.min(A.invOnFoot,A.footN)/A.footN*100):null,convB=B.footN?Math.round(Math.min(B.invOnFoot,B.footN)/B.footN*100):null;
@@ -3688,7 +3690,9 @@ function monthReport(part){
     </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
   </div>
 `;
-  const SUM=`  <div class="mkGrid">
+  const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
+  const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyRow('المبيعات',A.sales,C.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,C.inv.length,String)+lyRow('القطع',A.pieces,C.pieces,String)+lyRow('متوسط الفاتورة',A.avg,C.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
+  const SUM=LY+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
