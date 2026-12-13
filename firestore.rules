@@ -67,6 +67,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     // shop costs: rent, salaries, renewals (owner only)
+    // stock: everyone on staff reads it; a sale may only lower the quantity; the owner manages the rest
+    match /stock/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty', 'at'])
+            && request.resource.data.qty < resource.data.qty);
+    }
+    match /stockMoves/{id} {
+      allow create: if isStaff() && request.resource.data.user is string;
+      allow read, update, delete: if isAdmin();
+    }
     match /costs/{id} {
       allow read, write: if isAdmin();
     }

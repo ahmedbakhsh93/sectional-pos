@@ -127,3 +127,10 @@
 - Owner wants Instagram + TikTok together, with trending music, and target 10k views per post.
 - Targets: 30,000/month until Dec 2026, 45,000 from Jan 2027 (tgtFor in app.html).
 - Dashboard now: today, month vs target, 14 days, then a button to the "التقارير" view (monthly KPIs, tips, net profit, products, sections, weekdays, hours, payments).
+
+## المخزون + النسخة الاحتياطية (13 ديسمبر 2026)
+- `stock/{id}` {name, kind 'منتج'|'خامة', unit, qty, cost (متوسط مرجّح), min, alias[]} + `stockMoves/{id}` سجل الحركات (رصيد أول، بيع، استلام، صرف، جرد).
+- الفاتورة تخصم المنتج تلقائياً داخل نفس الـ transaction إذا اسم السطر = اسم الصنف أو أحد أسماء البيع (alias). الخامات تنصرف يدوياً.
+- القاعدة: الموظف يقرأ المخزون ويقدر بس ينقص qty (مع at). الإضافة والحذف والتعديل للمدير. **لازم المالك ينشر القواعد الجديدة في Firebase Rules.**
+- تكلفة البضاعة المباعة (بالمتوسط الحالي) تنخصم في صافي الربح بالتقارير. تنبيه "قرب يخلص" في الداش بورد.
+- نسخة احتياطية: على اللابتوب/الكمبيوتر تنزل لحالها كل 7 أيام لما المالك يفتح النظام (settings/backup {at}). الجوال/الآيباد: تذكير في الداش بورد.
