@@ -3997,7 +3997,7 @@ const KO_DEF={'تجديد إقامة':'yearly','التأمين الطبي':'year
 let koCat='',koSub='',koMeth='بطاقة',koRep='once',koMonth='';
 const koName=c=>c.sub?c.sub:c.cat;
 // next renewal date for a cost paid every 3/6/12 months
-const koNext=c=>{const n=KO_N[c.rep];if(!n)return'';const d=new Date(c.date+'T12:00');d.setMonth(d.getMonth()+n);return dayKey(d)};
+const koNext=c=>{const n=KO_N[c.rep];if(!n)return'';const d=new Date(c.date+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return dayKey(d)};
 const mDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
 // how much of one cost belongs to month mk: monthly = full amount each month, yearly = spread over 12 months
 function costIn(c,mk){
