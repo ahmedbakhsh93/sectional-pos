@@ -64,8 +64,9 @@ header .brand span{color:#fff;font-weight:800;font-size:18px}
 header .hs button,header .he button{background:#ffffff1a;color:#fff;min-height:40px;padding:0 12px}
 header .pt{font-weight:700;color:#fff}
 header button{white-space:nowrap}
-@media(max-width:600px){header{padding:8px 10px;gap:6px}header .brand img{max-width:34vw;padding:5px 8px}header .hs button,header .he button{padding:0 10px}}
+@media(max-width:600px){header{padding:calc(8px + env(safe-area-inset-top)) 10px 8px;gap:6px}header .brand img{max-width:34vw;padding:5px 8px}header .hs button,header .he button{padding:0 10px}}
 header .who{font-size:14px;color:#cfcfcf}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%}
 @media(max-width:600px){header .pt,header .who{display:none}}
 
 /* home */
