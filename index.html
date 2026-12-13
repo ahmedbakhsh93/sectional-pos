@@ -3112,7 +3112,7 @@ function SI(){
   const L=db.legacy||{},out=db.invoices.filter(i=>!L[dayKey(i.date)]);
   for(const[d,v]of Object.entries(L)){
     const date=new Date(d+'T15:00:00').toISOString(),tot=(+v.cash||0)+(+v.card||0)+(+v.bank||0);
-    const pays=[['كاش',+v.cash||0],['شبكة',+v.card||0],['تحويل بنكي',+v.bank||0]].filter(x=>x[1]>0);
+    const pays=[['كاش',+v.cash||0],['شبكة',+v.card||0],['تحويل بنكي',+v.bank||0]].filter(x=>x[1]!==0); // a refund day can be negative
     const n=Math.max(+v.tx||0,pays.length);
     for(let k=0;k<n;k++){const p=pays[k];out.push({no:0,legacy:true,date,total:p?p[1]:0,pay:p?p[0]:'كاش',disc:0,ptsDisc:0,
       items:k===0&&tot?[{type:'أخرى',name:'مبيعات قبل النظام',qty:+v.qty||1,price:tot/(+v.qty||1)}]:[],delivered:true})}
@@ -3674,13 +3674,13 @@ function weekYears(){
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
     const o=Y[y]=Y[y]||{s:Array(7).fill(0),n:Array(7).fill(0),best:null,tot:0,days:0};o.s[w]+=v;o.n[w]++;o.tot+=v;o.days++;if(!o.best||v>o.best[1])o.best=[d,v]});
   const ys=Object.keys(Y).sort().slice(-3);if(!ys.length)return'';
-  const avg=(y,w)=>Y[y].n[w]?Y[y].s[w]/Y[y].n[w]:0,top=y=>[0,1,2,3,4,5,6].reduce((m,w)=>avg(y,w)>avg(y,m)?w:m,0);
+  const avg=(y,w)=>Y[y].n[w]?Y[y].s[w]/Y[y].n[w]:0,top=y=>[0,1,2,3,4,5,6].reduce((m,w)=>Y[y].s[w]>Y[y].s[m]?w:m,0);
   const m0=v=>Math.round(v).toLocaleString('en-US');
-  return`<div class="card dCard"><h3>📆 أيام الأسبوع: متوسط المبيعات في اليوم</h3>
-  <div class="muted" style="margin:-4px 0 8px">لكل سنة: مجموع مبيعات اليوم ÷ عدد مرات ما اشتغلنا فيه. 🏆 أقوى يوم في السنة</div>
+  return`<div class="card dCard"><h3>📆 مبيعات كل يوم في السنة</h3>
+  <div class="muted" style="margin:-4px 0 8px">مجموع مبيعات كل يوم طول السنة (مثلًا كل أيام الأحد)، وتحته كم يوم اشتغلنا فيه ونسبته من مبيعات السنة. 🏆 أكثر يوم بيع</div>
   <table class="wyT"><thead><tr><th></th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
-  ${[6,0,1,2,3,4,5].map(w=>`<tr><td>${WD_AR[w]}</td>${ys.map(y=>{const v=avg(y,w),t=top(y)===w&&v;return`<td${t?' class="top"':''}>${v?(t?'🏆 ':'')+m0(v):'—'}<em>${Y[y].n[w]?Y[y].n[w]+' يوم':''}</em></td>`}).join('')}</tr>`).join('')}
-  <tr class="sum"><td>متوسط اليوم</td>${ys.map(y=>`<td>${m0(Y[y].tot/Y[y].days)}</td>`).join('')}</tr>
+  ${[6,0,1,2,3,4,5].map(w=>`<tr><td>${WD_AR[w]}</td>${ys.map(y=>{const v=Y[y].s[w],t=top(y)===w&&v;return`<td${t?' class="top"':''}>${v?(t?'🏆 ':'')+m0(v):'—'}<em>${Y[y].n[w]?Y[y].n[w]+' يوم · '+Math.round(v/Y[y].tot*100)+'%':''}</em></td>`}).join('')}</tr>`).join('')}
+  <tr class="sum"><td>مجموع السنة</td>${ys.map(y=>`<td>${m0(Y[y].tot)}<em>${Y[y].days} يوم${y===dayKey(new Date()).slice(0,4)?' لين اليوم':''}</em></td>`).join('')}</tr>
   <tr class="sum"><td>أعلى يوم</td>${ys.map(y=>`<td>${m0(Y[y].best[1])}<em>${Y[y].best[0].slice(5).split('-').reverse().join('/')} · ${WD_AR[new Date(Y[y].best[0]+'T12:00').getDay()]}</em></td>`).join('')}</tr>
   </tbody></table></div>`;
 }
