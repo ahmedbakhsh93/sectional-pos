@@ -748,6 +748,13 @@ html.night select option{background:#202024;color:#ececec}
         </div>
         <div class="stack">
           <div class="card stack">
+            <h2>مبيعات قبل النظام</h2>
+            <div class="muted">للأيام اللي انسجلت في الشيت قبل ما نبدأ النظام. كل سطر: التاريخ ثم كاش، شبكة، تحويل، عدد الفواتير، عدد القطع. مثال: 2026-12-01 240 315 45 8 16. اليوم اللي له سطر هنا تنحسب أرقامه من الشيت بدل فواتير النظام.</div>
+            <textarea id="lgTxt" rows="6" dir="ltr" placeholder="2026-12-01 240 315 45 8 16"></textarea>
+            <div class="muted" id="lgSum"></div>
+            <button class="pri" id="lgSave">حفظ</button>
+          </div>
+          <div class="card stack">
             <h2>البيانات</h2>
             <div class="muted">البيانات محفوظة في السحابة وتتزامن بين كل الأجهزة.</div>
             <div class="toolbar"><button id="bExp">تنزيل نسخة احتياطية</button><button id="bMig">نقل البيانات القديمة من هذا الجهاز إلى السحابة</button></div>
@@ -3094,6 +3101,20 @@ const digits=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.index
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 // Running cash-drawer balance: the counted amount (settings.float at settings.floatAt) plus cash sales minus cash expenses since then.
+// Sales stats include days entered from the old sheet (settings/legacy) in place of that day's POS invoices.
+let siKey=null,siVal=[];
+function SI(){
+  if(siKey&&siKey[0]===db.invoices&&siKey[1]===db.legacy)return siVal;
+  const L=db.legacy||{},out=db.invoices.filter(i=>!L[dayKey(i.date)]);
+  for(const[d,v]of Object.entries(L)){
+    const date=new Date(d+'T15:00:00').toISOString(),tot=(+v.cash||0)+(+v.card||0)+(+v.bank||0);
+    const pays=[['كاش',+v.cash||0],['شبكة',+v.card||0],['تحويل بنكي',+v.bank||0]].filter(x=>x[1]>0);
+    const n=Math.max(+v.tx||0,pays.length);
+    for(let k=0;k<n;k++){const p=pays[k];out.push({no:0,legacy:true,date,total:p?p[1]:0,pay:p?p[0]:'كاش',disc:0,ptsDisc:0,
+      items:k===0&&tot?[{type:'أخرى',name:'مبيعات قبل النظام',qty:+v.qty||1,price:tot/(+v.qty||1)}]:[],delivered:true})}
+  }
+  siKey=[db.invoices,db.legacy];siVal=out;return out;
+}
 function drawerAt(d){
   const a=db.settings.floatAt,end=d===dayKey(new Date())?new Date().toISOString():new Date(d+'T23:59:59.999').toISOString();
   if(!a||end<a)return null;
@@ -3183,7 +3204,7 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
 const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[]};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],legacy:{}};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -3195,6 +3216,7 @@ function subscribe(){
   const cutoff=new Date(Date.now()-400*864e5).toISOString();
   const on=(q,f)=>unsubs.push(q.onSnapshot(f,e=>console.warn('sync',e.code)));
   on(fs.doc('settings/main'),d=>{if(d.exists)db.settings={...DEF_SET,...d.data()};brand();refresh('settings')});
+  on(fs.doc('settings/legacy'),d=>{db.legacy=(d.exists&&d.data().days)||{};refresh('invoices');if(curView==='set')renderLegacy()});
   on(fs.doc('catalog/main'),d=>{if(d.exists){const x=d.data();db.quick=x.quick||[];db.hidden=x.hidden||[]}refresh('catalog')});
   on(fs.collection('customers'),q=>{const c={};q.forEach(d=>c[d.id]=d.data());db.customers=c;refresh('customers')});
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices')});
@@ -3480,7 +3502,7 @@ $('#prodBody').addEventListener('click',e=>{
 /* ---------- today + end of day ---------- */
 function dayStats(d){
   const sum=a=>a.reduce((s,i)=>s+(i.total??i.amount),0);
-  const inv=db.invoices.filter(i=>dayKey(i.date)===d),ex=db.expenses.filter(x=>dayKey(x.date)===d);
+  const inv=SI().filter(i=>dayKey(i.date)===d),ex=db.expenses.filter(x=>dayKey(x.date)===d);
   const by=Object.fromEntries(PAYS.map(p=>[p,sum(inv.filter(i=>i.pay===p))]));
   const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
   const buyers=inv.length; // every invoice counts as one customer
@@ -3494,7 +3516,7 @@ function dayStats(d){
 
 function monthStats(){
   const now=new Date(),mk=dayKey(now).slice(0,7),st=db.settings;
-  const inv=db.invoices.filter(i=>dayKey(i.date).startsWith(mk));
+  const inv=SI().filter(i=>dayKey(i.date).startsWith(mk));
   const tl=i=>(i.items||[]).filter(x=>x.type==='خياطة').reduce((s,x)=>s+x.qty*x.price,0);
   const total=inv.reduce((s,i)=>s+i.total,0),tailor=inv.reduce((s,i)=>s+tl(i),0);
   const days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=days-now.getDate()+1;
@@ -3531,7 +3553,7 @@ function renderHome(){
   const t=dayStats(dayKey(new Date())),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
   if(me.role!=='admin')return;
   // a big entry to the owner dashboard, with today's headline numbers
-  const now=new Date(),mk=dayKey(now).slice(0,7),mtd=db.invoices.filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=+db.settings.target||0;
+  const now=new Date(),mk=dayKey(now).slice(0,7),mtd=SI().filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=+db.settings.target||0;
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span></span><span class="dtGo">‹</span>`;
 }
 function renderDashView(){const t=dayStats(dayKey(new Date()));renderDash(t,t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0)}
@@ -3544,17 +3566,17 @@ function renderDash(t,conv){
   const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
   const delta=(v,lbl)=>v==null?`<span class="dl">${lbl}: لا توجد بيانات للمقارنة</span>`:`<span class="dl ${v>=0?'up':'dn'}">${v>=0?'▲':'▼'} ${Math.abs(v)}% ${lbl}</span>`;
   // today against the same weekday last week, up to the same time of day
-  const lw=dayKey(addDays(now,-7)),lwS=sumI(db.invoices.filter(i=>dayKey(i.date)===lw&&tod(i.date)<=nowM));
+  const lw=dayKey(addDays(now,-7)),lwS=sumI(SI().filter(i=>dayKey(i.date)===lw&&tod(i.date)<=nowM));
   const avg=t.inv.length?t.total/t.inv.length:0;
   // month to date: target, pace, and the same days of last month and last year
   const y=now.getFullYear(),mo=now.getMonth(),day=now.getDate(),days=new Date(y,mo+1,0).getDate();
-  const mk=tk.slice(0,7),mInv=db.invoices.filter(i=>dayKey(i.date).startsWith(mk)),mtd=sumI(mInv);
-  const per=(yy,mm)=>{const k=dayKey(new Date(yy,mm,1)).slice(0,7);return sumI(db.invoices.filter(i=>{const d=dayKey(i.date);return d.startsWith(k)&&+d.slice(8,10)<=day}))};
-  const lm=per(y,mo-1),ly=per(y-1,mo),hasLy=db.invoices.some(i=>dayKey(i.date)<=dayKey(new Date(y-1,mo,day)));
+  const mk=tk.slice(0,7),mInv=SI().filter(i=>dayKey(i.date).startsWith(mk)),mtd=sumI(mInv);
+  const per=(yy,mm)=>{const k=dayKey(new Date(yy,mm,1)).slice(0,7);return sumI(SI().filter(i=>{const d=dayKey(i.date);return d.startsWith(k)&&+d.slice(8,10)<=day}))};
+  const lm=per(y,mo-1),ly=per(y-1,mo),hasLy=SI().some(i=>dayKey(i.date)<=dayKey(new Date(y-1,mo,day)));
   const tgt=+st.target||0,elapsed=Math.max(.5,day-1+now.getHours()/24),proj=mtd/elapsed*days;
   const done=tgt?mtd/tgt*100:0,should=day/days*100,gap=mtd-tgt*day/days;
   const left=Math.max(0,tgt-mtd),needDay=left/(days-day+1);
-  const d14=[...Array(14)].map((_,k)=>{const d=dayKey(addDays(now,k-13));return{d,v:sumI(db.invoices.filter(i=>dayKey(i.date)===d))}});
+  const d14=[...Array(14)].map((_,k)=>{const d=dayKey(addDays(now,k-13));return{d,v:sumI(SI().filter(i=>dayKey(i.date)===d))}});
   const max14=Math.max(1,...d14.map(x=>x.v));
   // sections, products and payment methods this month (line amounts, before invoice discounts)
   const by={},prod={};
@@ -3594,7 +3616,7 @@ function renderDash(t,conv){
 let dashMonth='';
 function monthData(mk,upTo){
   const inM=d=>{d=dayKey(d);return d.startsWith(mk)&&(!upTo||+d.slice(8)<=upTo)};
-  const inv=db.invoices.filter(i=>inM(i.date)),sales=inv.reduce((s,i)=>s+i.total,0);
+  const inv=SI().filter(i=>inM(i.date)),sales=inv.reduce((s,i)=>s+i.total,0);
   const items=[];inv.forEach(i=>(i.items||[]).forEach(x=>items.push({...x,inv:i})));
   const prod={},sec={};
   items.forEach(x=>{const v=x.qty*x.price,k=(x.name||x.type)+'\u0001'+(x.type||''),sk=x.type||'أخرى';
@@ -3616,7 +3638,7 @@ function monthData(mk,upTo){
 }
 function monthReport(){
   const now=new Date(),cur=dayKey(now).slice(0,7);if(!dashMonth)dashMonth=cur;
-  const months=[...Array(12)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||db.invoices.some(i=>dayKey(i.date).startsWith(m)));
+  const months=[...Array(12)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||SI().some(i=>dayKey(i.date).startsWith(m)));
   const mk=dashMonth,[yy,mm]=mk.split('-').map(Number),pk=dayKey(new Date(yy,mm-2,1)).slice(0,7);
   const isCur=mk===cur,A=monthData(mk),B=monthData(pk,isCur?now.getDate():0);
   const ch=(a,b)=>b?Math.round((a-b)/b*100):null;
@@ -4394,7 +4416,7 @@ let tab='inv';
 $('#invTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$$('#invTabs button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
 function renderInv(){
   const q=$('#invQ').value.trim().toLowerCase(),d=$('#invD').value,today=dayKey(new Date());
-  const tInv=db.invoices.filter(i=>dayKey(i.date)===today),sum=a=>a.reduce((s,i)=>s+i.total,0);
+  const tInv=SI().filter(i=>dayKey(i.date)===today),sum=a=>a.reduce((s,i)=>s+i.total,0);
   const dueToday=db.invoices.filter(i=>i.due===today).length;
   $('#invK').innerHTML=[['مبيعات اليوم',money(sum(tInv))],['فواتير اليوم',tInv.length],...PAYS.map(p=>[p,money(sum(tInv.filter(i=>i.pay===p)))]),['تسليم اليوم',dueToday]]
     .map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
@@ -4541,7 +4563,7 @@ function renderQEdit(){
     <div class="sec-title"><b>${esc(sc)}${g?' · '+esc(g):''}</b><label class="pts" style="margin:0;padding:4px 10px;color:inherit"><input type="checkbox" data-hg="${esc(g)}"${on?' checked':''}> ${on?'مفعّل':'موقوف'}</label></div>
     <div class="scroll"><table><tbody>${db.quick.map((q,i)=>q.sec===sc&&q.g===g?`<tr><td>${esc(q.type)}</td><td>${esc(q.name)}</td><td><input type="number" min="0" step="0.01" value="${q.price}" data-qp="${i}" style="width:100px;min-height:38px;padding:6px 8px" aria-label="السعر"></td><td><button class="del" data-qd="${i}">حذف</button></td></tr>`:'').join('')}</tbody></table></div></div>`}).join(''):'<div class="empty">لا توجد منتجات</div>';
 }
-function renderSet(){
+function renderSet(){renderLegacy();
   for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];$('#sFloatAt').textContent=db.settings.floatAt?'آخر عدّ: '+fmtDate(db.settings.floatAt):'';
   $('#sVatOn').checked=!!db.settings.vatOn;
   brand();
@@ -4552,6 +4574,21 @@ function renderStaff(){
   $('#sVatOn').checked=!!db.settings.vatOn;renderUsers();
 }
 $('#stSave').addEventListener('click',()=>$('#sSave').click());
+function renderLegacy(){
+  const L=db.legacy||{},ks=Object.keys(L).sort();
+  if(document.activeElement!==$('#lgTxt'))$('#lgTxt').value=ks.map(d=>[d,L[d].cash,L[d].card,L[d].bank,L[d].tx,L[d].qty].join(' ')).join('\n');
+  const t=ks.reduce((s,d)=>s+(+L[d].cash||0)+(+L[d].card||0)+(+L[d].bank||0),0),tx=ks.reduce((s,d)=>s+(+L[d].tx||0),0);
+  $('#lgSum').textContent=ks.length?`${ks.length} يوم · ${money(t)} ريال · ${tx} فاتورة`:'';
+}
+$('#lgSave').addEventListener('click',async()=>{
+  const days={},bad=[];
+  westD($('#lgTxt').value).split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const m=l.split(/[\s,،]+/);const d=m[0];
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||m.slice(1).some(x=>isNaN(+x))){bad.push(l);return}
+    const [cash,card,bank,tx,qty]=m.slice(1).map(x=>+x||0);days[d]={cash,card,bank,tx,qty}});
+  if(bad.length){toast('سطر غير صحيح: '+bad[0]);return}
+  try{await fs.doc('settings/legacy').set({days});toast('تم الحفظ')}catch(e){toast('تعذر الحفظ: '+e.message)}
+});
 $('#myPw').addEventListener('click',()=>pwModal(me.uid));
 function renderUsers(){
   const list=db.users.slice().sort((a,b)=>(b.active-a.active)||a.name.localeCompare(b.name));
