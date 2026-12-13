@@ -686,6 +686,7 @@ html.night select option{background:#202024;color:#ececec}
     </div>
     <div class="view hide" id="v-posh"></div>
     <div class="view hide" id="v-dash"><div class="today" id="todayK"></div></div>
+    <div class="view hide" id="v-sdet"><div class="today" id="sdetK"></div></div>
     <div class="view hide" id="v-cat">
           <div class="card stack" style="max-width:760px;margin:0 auto">
             <h2>المنتجات والأقسام</h2>
@@ -947,6 +948,7 @@ function refresh(k){
   else if(v==='posh'&&['invoices','settings','staff'].includes(k))renderTarget();
   else if(v==='cost'&&k==='costs')renderCost();
   else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderDashView();
+  else if(v==='sdet'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderSdet();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
 }
@@ -1113,16 +1115,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'تفاصيل المبيعات',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 function go(v){
-  if(['set','cont','staff','cat','dash','posh','cost'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash','posh','cost','sdet'].includes(v)&&me.role!=='admin')v='home';
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq,cost:renderCost})[v]();
+  ({home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,sdet:renderSdet,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq,cost:renderCost})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -1338,7 +1340,7 @@ function monthData(mk,upTo){
   const K=costsOf(mk),kTot=K.reduce((s,x)=>s+x.v,0),kG={};K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
   return{K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
 }
-function monthReport(){
+function monthReport(part){
   const now=new Date(),cur=dayKey(now).slice(0,7);if(!dashMonth)dashMonth=cur;
   const months=[...Array(12)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||SI().some(i=>dayKey(i.date).startsWith(m)));
   const mk=dashMonth,[yy,mm]=mk.split('-').map(Number),pk=dayKey(new Date(yy,mm-2,1)).slice(0,7);
@@ -1369,9 +1371,21 @@ function monthReport(){
   {const net=A.sales-A.ex-A.K;if(A.K)tips.push(net>=0?`💰 صافي الربح <b>${money(net)}</b> ريال بعد كل المصاريف (هامش ${A.sales?Math.round(net/A.sales*100):0}%)`:`🔻 المصاريف أكثر من المبيعات بـ <b>${money(-net)}</b> ريال، تحتاج تبيع ${money(A.ex+A.K)} ريال عشان تغطي`);else tips.push('💰 سجّل الإيجار والرواتب والرسوم من "مصاريف المحل" عشان يطلع لك صافي الربح الحقيقي')}
   if(A.disc>A.sales*.05)tips.push(`🏷️ الخصومات ${money(A.disc)} ريال (${Math.round(A.disc/(A.sales||1)*100)}% من المبيعات): راجعها`);
   const PN=12;
-  return`<div class="mrHead"><h2>📋 التقرير الشهري</h2><select id="dashM">${months.map(m=>{const[y,mo]=m.split('-');return`<option value="${m}"${m===mk?' selected':''}>${MONTHS_AR[+mo-1]} ${y}${m===cur?' (حتى اليوم)':''}</option>`}).join('')}</select></div>
+  const H=`<div class="mrHead"><h2>📋 التقرير الشهري</h2><select id="dashM">${months.map(m=>{const[y,mo]=m.split('-');return`<option value="${m}"${m===mk?' selected':''}>${MONTHS_AR[+mo-1]} ${y}${m===cur?' (حتى اليوم)':''}</option>`}).join('')}</select></div>
   <div class="muted" style="margin:-4px 0 10px">مقارنة مع ${isCur?'نفس الفترة (1–'+now.getDate()+') من ':''}${MONTHS_AR[+pk.slice(5)-1]}</div>
-  <div class="mkGrid">
+`,PR=`  <div class="card dCard"><h3>المنتجات (${prods.length})</h3>
+    ${prods.length?`<div class="scroll"><table class="ptab"><thead><tr><th>المنتج</th><th>الكمية</th><th>المبيعات</th><th>%</th><th>عن الشهر السابق</th></tr></thead><tbody>
+    ${prods.map((p,i)=>{const b=pB[p.name+'\u0001'+p.type],c=b?ch(p.v,b.v):null;return`<tr${i>=PN?' class="more hide"':''}><td><b>${esc(p.name)}</b><span class="muted"> · ${esc(p.type)}</span></td><td>${p.q}</td><td>${money(p.v)}</td><td>${Math.round(p.v/(A.sales||1)*100)}%</td><td>${b?dl(c):'<span class="kd nw">جديد</span>'}</td></tr>`}).join('')}
+    </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
+  </div>
+`;
+  if(part==='det')return H.replace('id="dashM"','id="detM"')+PR+`<div class="dGrid">
+    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
+    <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
+    <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
+    <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
+</div>`;
+  return H+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
@@ -1382,17 +1396,7 @@ function monthReport(){
     ${k('الخصومات',money(A.disc),'',A.sales?Math.round(A.disc/A.sales*100)+'% من المبيعات':'')}
   </div>
   <div class="card dCard tips"><h3>💡 وش يقول لك الشهر</h3>${tips.map(t=>`<p>${t}</p>`).join('')}</div>
-  <div class="card dCard"><h3>المنتجات (${prods.length})</h3>
-    ${prods.length?`<div class="scroll"><table class="ptab"><thead><tr><th>المنتج</th><th>الكمية</th><th>المبيعات</th><th>%</th><th>عن الشهر السابق</th></tr></thead><tbody>
-    ${prods.map((p,i)=>{const b=pB[p.name+'\u0001'+p.type],c=b?ch(p.v,b.v):null;return`<tr${i>=PN?' class="more hide"':''}><td><b>${esc(p.name)}</b><span class="muted"> · ${esc(p.type)}</span></td><td>${p.q}</td><td>${money(p.v)}</td><td>${Math.round(p.v/(A.sales||1)*100)}%</td><td>${b?dl(c):'<span class="kd nw">جديد</span>'}</td></tr>`}).join('')}
-    </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
-  </div>
-  <div class="dGrid">
-    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-    <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
-    <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
-    <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-    <div class="card dCard"><h3>صافي الربح</h3>
+<div class="dGrid">    <div class="card dCard"><h3>صافي الربح</h3>
       <div class="dRow"><span>المبيعات</span><b>${money(A.sales)}</b></div>
       <div class="dRow"><span>مصروفات Cash out</span><b dir="ltr">−${money(A.ex)}</b></div>
       ${Object.entries(A.kG).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="dRow"><span>${esc(n)}</span><b dir="ltr">−${money(v)}</b></div>`).join('')}
@@ -1400,7 +1404,8 @@ function monthReport(){
       ${A.K||A.ex?`<div class="muted" style="margin-top:6px">هامش الربح: ${A.sales?Math.round((A.sales-A.ex-A.K)/A.sales*100):0}%</div>`:''}
       <button class="line-btn" data-go="cost" style="width:100%;margin-top:10px">💰 ${A.K?'مصاريف المحل':'سجّل الإيجار والرواتب والرسوم'}</button>
     </div>
-  </div>`;
+</div>
+  <button class="pri" data-go="sdet" style="width:100%;margin-top:12px;min-height:54px">📊 تفاصيل المبيعات: المنتجات، الأقسام، الأيام، الساعات، الدفع</button>`;
 }
 $('#todayK').addEventListener('click',e=>{
   const b=e.target.closest('[data-d14]');
@@ -1409,6 +1414,9 @@ $('#todayK').addEventListener('click',e=>{
   if(e.target.id==='ptMore'){$$('#mRep .ptab tr.more').forEach(r=>r.classList.remove('hide'));e.target.remove()}
 });
 $('#todayK').addEventListener('change',e=>{if(e.target.id==='dashM'){dashMonth=e.target.value;$('#mRep').innerHTML=monthReport()}});
+function renderSdet(){$('#sdetK').classList.remove('kpis');$('#sdetK').innerHTML=`<div id="mDet">${monthReport('det')}</div>`}
+$('#sdetK').addEventListener('change',e=>{if(e.target.id==='detM'){dashMonth=e.target.value;renderSdet()}});
+$('#sdetK').addEventListener('click',e=>{if(e.target.id==='ptMore'){$$('#mDet .ptab tr.more').forEach(x=>x.classList.remove('hide'));e.target.classList.add('hide')}});
 function eodText(d,t){
   const line='━━━━━━━━━━━━━━━',L=[];
   L.push('*SECTIONAL | تقرير نهاية اليوم*',line,'📅 '+fmtDay(d),'');
