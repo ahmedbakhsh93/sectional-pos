@@ -236,6 +236,7 @@ td .bt{display:flex;gap:6px}
 html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:#4a1c1a;color:#ff9b93}html.night .hrs i{background:#e9e9ea}
 .meth.m3{grid-template-columns:repeat(3,1fr)}
 .koTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}.koTot b{font-size:24px}
+.wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}
 .koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
 .dCard{margin-bottom:12px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
 .dMid{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0}.dMid b{font-size:30px}.dMid span{color:var(--mute);font-size:14px}
@@ -1335,7 +1336,7 @@ function monthData(mk,upTo){
   const inv=SI().filter(i=>inM(i.date)),sales=inv.reduce((s,i)=>s+i.total,0);
   const items=[];inv.forEach(i=>(i.items||[]).forEach(x=>items.push({...x,inv:i})));
   const prod={},sec={};
-  items.forEach(x=>{const v=x.qty*x.price,k=(x.name||x.type)+'\u0001'+(x.type||''),sk=x.type||'أخرى';
+  items.forEach(x=>{if(x.inv.legacy)return;const v=x.qty*x.price,k=(x.name||x.type)+'\u0001'+(x.type||''),sk=x.type||'أخرى';
     const p=prod[k]=prod[k]||{name:x.name||x.type,type:x.type||'',q:0,v:0,n:0};p.q+=+x.qty||0;p.v+=v;p.n++;
     const s2=sec[sk]=sec[sk]||{q:0,v:0};s2.q+=+x.qty||0;s2.v+=v});
   const foot=Object.entries(db.visits).filter(([d])=>inM(d+'T12:00')),footN=foot.reduce((s,[,v])=>s+(+v||0),0);
@@ -1344,13 +1345,28 @@ function monthData(mk,upTo){
   const withPh=inv.filter(i=>i.phone),newC=new Set(withPh.filter(i=>dayKey(first[i.phone]).startsWith(mk)).map(i=>i.phone)).size;
   const retC=new Set(withPh.map(i=>i.phone)).size-newC;
   const wd=Array(7).fill(0),wdN=Array(7).fill(0),hr=Array(24).fill(0);
-  inv.forEach(i=>{const d=new Date(i.date);wd[d.getDay()]+=i.total;hr[d.getHours()]+=1});
+  inv.forEach(i=>{const d=new Date(i.date);wd[d.getDay()]+=i.total;if(!i.legacy)hr[d.getHours()]+=1});const legV=inv.filter(i=>i.legacy).reduce((s,i)=>s+i.total,0);
   const days=new Set(inv.map(i=>dayKey(i.date)));days.forEach(d=>wdN[new Date(d+'T12:00').getDay()]++);
   const disc=inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),pieces=items.reduce((s,x)=>s+(+x.qty||0),0);
   const pays={};inv.forEach(i=>pays[i.pay]=(pays[i.pay]||0)+i.total);
   const ex=db.expenses.filter(x=>inM(x.date)).reduce((s,x)=>s+x.amount,0);
   const K=costsOf(mk),kTot=K.reduce((s,x)=>s+x.v,0),kG={};K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
-  return{K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
+  return{legV,K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
+}
+function weekYears(){
+  const day={};SI().forEach(i=>{const d=dayKey(i.date);day[d]=(day[d]||0)+i.total});
+  const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
+    const o=Y[y]=Y[y]||{s:Array(7).fill(0),n:Array(7).fill(0),best:null,tot:0,days:0};o.s[w]+=v;o.n[w]++;o.tot+=v;o.days++;if(!o.best||v>o.best[1])o.best=[d,v]});
+  const ys=Object.keys(Y).sort().slice(-3);if(!ys.length)return'';
+  const avg=(y,w)=>Y[y].n[w]?Y[y].s[w]/Y[y].n[w]:0,top=y=>[0,1,2,3,4,5,6].reduce((m,w)=>avg(y,w)>avg(y,m)?w:m,0);
+  const m0=v=>Math.round(v).toLocaleString('en-US');
+  return`<div class="card dCard"><h3>📆 أيام الأسبوع: متوسط المبيعات في اليوم</h3>
+  <div class="muted" style="margin:-4px 0 8px">لكل سنة: مجموع مبيعات اليوم ÷ عدد مرات ما اشتغلنا فيه. 🏆 أقوى يوم في السنة</div>
+  <table class="wyT"><thead><tr><th></th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
+  ${[6,0,1,2,3,4,5].map(w=>`<tr><td>${WD_AR[w]}</td>${ys.map(y=>{const v=avg(y,w),t=top(y)===w&&v;return`<td${t?' class="top"':''}>${v?(t?'🏆 ':'')+m0(v):'—'}<em>${Y[y].n[w]?Y[y].n[w]+' يوم':''}</em></td>`}).join('')}</tr>`).join('')}
+  <tr class="sum"><td>متوسط اليوم</td>${ys.map(y=>`<td>${m0(Y[y].tot/Y[y].days)}</td>`).join('')}</tr>
+  <tr class="sum"><td>أعلى يوم</td>${ys.map(y=>`<td>${m0(Y[y].best[1])}<em>${Y[y].best[0].slice(5).split('-').reverse().join('/')} · ${WD_AR[new Date(Y[y].best[0]+'T12:00').getDay()]}</em></td>`).join('')}</tr>
+  </tbody></table></div>`;
 }
 function monthReport(part){
   const now=new Date(),cur=dayKey(now).slice(0,7);if(!dashMonth)dashMonth=cur;
@@ -1386,7 +1402,7 @@ function monthReport(part){
   const PN=12;
   const H=`<div class="mrHead"><h2>📋 التقرير الشهري</h2><select id="dashM">${months.map(m=>{const[y,mo]=m.split('-');return`<option value="${m}"${m===mk?' selected':''}>${MONTHS_AR[+mo-1]} ${y}${m===cur?' (حتى اليوم)':''}</option>`}).join('')}</select></div>
   <div class="muted" style="margin:-4px 0 10px">مقارنة مع ${isCur?'نفس الفترة (1–'+now.getDate()+') من ':''}${MONTHS_AR[+pk.slice(5)-1]}</div>
-`,PR=`  <div class="card dCard"><h3>المنتجات (${prods.length})</h3>
+`,PR=`  <div class="card dCard"><h3>المنتجات (${prods.length})</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}
     ${prods.length?`<div class="scroll"><table class="ptab"><thead><tr><th>المنتج</th><th>الكمية</th><th>المبيعات</th><th>%</th><th>عن الشهر السابق</th></tr></thead><tbody>
     ${prods.map((p,i)=>{const b=pB[p.name+'\u0001'+p.type],c=b?ch(p.v,b.v):null;return`<tr${i>=PN?' class="more hide"':''}><td><b>${esc(p.name)}</b><span class="muted"> · ${esc(p.type)}</span></td><td>${p.q}</td><td>${money(p.v)}</td><td>${Math.round(p.v/(A.sales||1)*100)}%</td><td>${b?dl(c):'<span class="kd nw">جديد</span>'}</td></tr>`}).join('')}
     </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
@@ -1394,7 +1410,7 @@ function monthReport(part){
 `;
   const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
   const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyRow('المبيعات',A.sales,C.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,C.inv.length,String)+lyRow('القطع',A.pieces,C.pieces,String)+lyRow('متوسط الفاتورة',A.avg,C.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
-  const SUM=LY+`  <div class="mkGrid">
+  const SUM=LY+weekYears()+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
@@ -1415,9 +1431,9 @@ function monthReport(part){
     </div>
 </div>`;
   return H.replace('id="dashM"','id="detM"')+SUM+PR+`<div class="dGrid">
-    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
+    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
     <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
-    <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
+    <div class="card dCard"><h3>الفواتير حسب الساعة</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}<div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
     <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
 </div>`;
 }
