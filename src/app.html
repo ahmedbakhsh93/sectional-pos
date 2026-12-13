@@ -1691,7 +1691,7 @@ function renderOut(){
 }
 
 /* ---------- owner costs (rent, salaries, renewals…) — owner only ---------- */
-const KO_CATS=['إيجار','رواتب','رسوم المحل','الموظفين','كهرباء وماء','إنترنت وجوال','اشتراكات وبرامج','بضاعة ومواد خام','صيانة','تسويق وإعلانات','أخرى'];
+const KO_CATS=['إيجار','رواتب','رسوم المحل','الموظفين','قرض وأقساط','كهرباء وماء','إنترنت وجوال','اشتراكات وبرامج','بضاعة ومواد خام','صيانة','تسويق وإعلانات','أخرى'];
 const KO_SUB={'رسوم المحل':['رخصة البلدية','السجل التجاري','الغرفة التجارية','الدفاع المدني','شهادة سلامة','رخصة اللوحة','الزكاة والضريبة','أخرى'],
   'الموظفين':['تجديد إقامة','التأمين الطبي','رخصة العمل','رسوم قوى','تجديد الجواز','خروج وعودة','التأمينات الاجتماعية','أخرى']};
 const KO_REP={once:'مرة وحدة',monthly:'كل شهر',quarterly:'كل ٣ شهور',half:'كل ٦ شهور',yearly:'كل سنة'},KO_N={quarterly:3,half:6,yearly:12};
@@ -1727,7 +1727,7 @@ function renderCost(){
   $('#koSum').innerHTML=dueH+(L.length?`<div class="koTot"><span>إجمالي مصاريف الشهر</span><b>${money(tot)} <small>ريال</small></b></div>`+rows.map(([k,v])=>`<div class="hb"><div class="hbT"><span>${esc(k)}</span><b>${money(v)} <span class="muted">${pctOf(v,tot)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/rows[0][1]*100)}%"></i></div></div>`).join(''):'<div class="empty">ما فيه مصاريف لهذا الشهر</div>');
   $('#koList').innerHTML=L.length?'<h3 style="margin:16px 0 6px">التفاصيل</h3>'+L.map(({c,v})=>`<div class="koRow"><div><b>${esc(koName(c))}</b>${c.note?` · ${esc(c.note)}`:''}<div class="muted">${c.sub?esc(c.cat)+' · ':''}${c.date} · ${esc(c.method)} · ${KO_REP[c.rep]||''}${KO_N[c.rep]?` (${money(c.amount)} ÷ ${KO_N[c.rep]}) · التجديد ${koNext(c)}`:''}${c.rep==='monthly'&&c.until?` · متوقف بعد ${MONTHS_AR[+c.until.slice(5)-1]}`:''}</div></div><b>${money(v)}</b><div class="koB">${c.rep==='monthly'&&!c.until?`<button class="line-btn" data-kstop="${c.id}">إيقاف</button>`:''}<button class="del" data-kdel="${c.id}">حذف</button></div></div>`).join(''):'';
 }
-$('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(koCat!==b.dataset.c)koSub='';koCat=b.dataset.c;if(['رواتب','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='إيجار')koRep='quarterly';renderCost()});
+$('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(koCat!==b.dataset.c)koSub='';koCat=b.dataset.c;if(['رواتب','قرض وأقساط','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='إيجار')koRep='quarterly';renderCost()});
 $('#koSub').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;koSub=b.dataset.s;if(KO_DEF[koSub])koRep=KO_DEF[koSub];renderCost()});
 $('#koMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koMeth=b.dataset.m;$$('#koMeth button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#koRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koRep=b.dataset.r;$$('#koRep button').forEach(x=>x.classList.toggle('on',x===b));renderCost()});
