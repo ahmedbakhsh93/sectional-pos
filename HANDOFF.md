@@ -123,3 +123,7 @@
 - Worker `sectional-social` (Cloudflare, free): KV binding `KV`, secrets `IG_TOKEN` (Instagram long-lived token, Instagram API with Instagram Login) and `POST_KEY`, cron `*/10 * * * *`. Refreshes the token weekly by itself. `/queue` shows what was posted.
 - Still needed from the owner: Meta developer app + token into Cloudflare; then the session's network must allow the worker host and POST_KEY saved with request_credential.
 - Limits (be honest with the owner): the Instagram API cannot add trending songs from Instagram's music library; TikTok's API posts publicly only after TikTok audits the app. Views cannot be guaranteed; a paid boost is the only reliable way to hit a number.
+- APPROVED post style (13 Dec): product cut out with rembg, on the warm stone gradient, navy SECTIONAL logo top-right with a gold line under it, soft shadow, 1080×1350. Script: docs/social-ref/compose.py (expects cut.png and ../logo.png), example: docs/social-ref/approved-style-1.jpg. Navy wall background only for coloured items (black on navy disappears).
+- Owner wants Instagram + TikTok together, with trending music, and target 10k views per post.
+- Targets: 30,000/month until Dec 2026, 45,000 from Jan 2027 (tgtFor in app.html).
+- Dashboard now: today, month vs target, 14 days, then a button to the "التقارير" view (monthly KPIs, tips, net profit, products, sections, weekdays, hours, payments).

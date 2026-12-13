@@ -652,7 +652,7 @@ html.night select option{background:#202024;color:#ececec}
           <div class="card stack">
             <h2>الأهداف الشهرية والموافقات</h2>
             <div class="grid2">
-              <div><label for="sTarget">هدف المحل الشهري</label><input id="sTarget" type="number" min="0"></div>
+              <div><label for="sTarget">هدف المحل الشهري (من يناير 2027 — ديسمبر 2026 هدفه 30,000)</label><input id="sTarget" type="number" min="0"></div>
               <div><label for="sTStaff">هدف كل موظف (عدا الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
               <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
               <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
@@ -3286,6 +3286,9 @@ function readImage(file,max,cb){
   rd.readAsDataURL(file);
 }
 
+/* monthly sales target: 30,000 until Dec 2026, then the target in settings (45,000 from 1 Jan 2027) */
+function tgtFor(mk){return mk<'2027-01'?30000:+db.settings.target||0}
+
 /* ---------- branding ---------- */
 function brand(){
   const s=db.settings,img=s.logo?`<img src="${esc(s.logo)}" alt="الشعار">`:'';
@@ -3414,7 +3417,7 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'تفاصيل المبيعات',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'التقارير',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 let navStack=[];
 function go(v,back){
   if(['set','cont','staff','cat','dash','posh','cost','sdet'].includes(v)&&me.role!=='admin')v='home';
@@ -3535,7 +3538,7 @@ function monthStats(){
   // the staff share one target: every sale except tailoring, whoever made it
   const staff=names.length?[{...mk2(names.join(' و'),(+st.tStaff||0)*names.length,net),members:names}]:[];
   const oth=mk2('بدون موظف محدد',0,i=>names.length?0:net(i));
-  const all=mk2('',+st.target||0,i=>i.total);
+  const all=mk2('',tgtFor(mk),i=>i.total);
   return{total,target:all.target,left,today:all.today,daily:all.daily,people:[mk2((st.tailor||'الخياط')+' – الخياطة',+st.tTailor||0,tl),...staff,...(oth.sales?[oth]:[])]};
 }
 const pctOf=(a,b)=>b?Math.round(a/b*100):0;
@@ -3562,7 +3565,7 @@ function renderHome(){
   const t=dayStats(dayKey(new Date())),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
   if(me.role!=='admin')return;
   // a big entry to the owner dashboard, with today's headline numbers
-  const now=new Date(),mk=dayKey(now).slice(0,7),mtd=SI().filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=+db.settings.target||0;
+  const now=new Date(),mk=dayKey(now).slice(0,7),mtd=SI().filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span></span><span class="dtGo">‹</span>`;
 }
 function renderDashView(){const t=dayStats(dayKey(new Date()));renderDash(t,t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0)}
@@ -3582,7 +3585,7 @@ function renderDash(t,conv){
   const mk=tk.slice(0,7),mInv=SI().filter(i=>dayKey(i.date).startsWith(mk)),mtd=sumI(mInv);
   const per=(yy,mm)=>{const k=dayKey(new Date(yy,mm,1)).slice(0,7);return sumI(SI().filter(i=>{const d=dayKey(i.date);return d.startsWith(k)&&+d.slice(8,10)<=day}))};
   const lm=per(y,mo-1),ly=per(y-1,mo),hasLy=SI().some(i=>dayKey(i.date)<=dayKey(new Date(y-1,mo,day)));
-  const tgt=+st.target||0,elapsed=Math.max(.5,day-1+now.getHours()/24),proj=mtd/elapsed*days;
+  const tgt=tgtFor(mk),elapsed=Math.max(.5,day-1+now.getHours()/24),proj=mtd/elapsed*days;
   const done=tgt?mtd/tgt*100:0,should=day/days*100,gap=mtd-tgt*day/days;
   const left=Math.max(0,tgt-mtd),needDay=left/(days-day+1);
   const d14=[...Array(14)].map((_,k)=>{const d=dayKey(addDays(now,k-13));return{d,v:sumI(SI().filter(i=>dayKey(i.date)===d))}});
@@ -3618,7 +3621,7 @@ function renderDash(t,conv){
     <div class="dHead"><h3>آخر ١٤ يوم</h3><span class="muted" id="d14v">اضغط على أي يوم</span></div>
     <div class="d14">${d14.map(x=>`<button class="${x.d===tk?'now':''}" data-d14="${x.d}" data-v="${x.v}" aria-label="${x.d}: ${money(x.v)} ريال"><i style="height:${Math.max(2,x.v/max14*100)}%"></i><span>${+x.d.slice(8,10)}</span></button>`).join('')}</div>
   </div>
-  <div id="mRep">${monthReport()}</div>`;
+  <button class="pri" data-go="sdet" style="width:100%;margin-top:12px;min-height:54px">📋 التقارير: تقرير الشهر، صافي الربح، المنتجات، الأقسام، الأيام، الساعات، الدفع</button>`;
 }
 /* ---------- monthly report (owner dashboard) ---------- */
 // every invoice counts as one customer; footfall is what staff enter when closing the day
@@ -3684,13 +3687,7 @@ function monthReport(part){
     </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
   </div>
 `;
-  if(part==='det')return H.replace('id="dashM"','id="detM"')+PR+`<div class="dGrid">
-    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-    <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
-    <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
-    <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-</div>`;
-  return H+`  <div class="mkGrid">
+  const SUM=`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
@@ -3709,8 +3706,13 @@ function monthReport(part){
       ${A.K||A.ex?`<div class="muted" style="margin-top:6px">هامش الربح: ${A.sales?Math.round((A.sales-A.ex-A.K)/A.sales*100):0}%</div>`:''}
       <button class="line-btn" data-go="cost" style="width:100%;margin-top:10px">💰 ${A.K?'مصاريف المحل':'سجّل الإيجار والرواتب والرسوم'}</button>
     </div>
-</div>
-  <button class="pri" data-go="sdet" style="width:100%;margin-top:12px;min-height:54px">📊 تفاصيل المبيعات: المنتجات، الأقسام، الأيام، الساعات، الدفع</button>`;
+</div>`;
+  return H.replace('id="dashM"','id="detM"')+SUM+PR+`<div class="dGrid">
+    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
+    <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
+    <div class="card dCard"><h3>الفواتير حسب الساعة</h3><div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
+    <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
+</div>`;
 }
 $('#todayK').addEventListener('click',e=>{
   const b=e.target.closest('[data-d14]');
