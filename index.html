@@ -654,7 +654,7 @@ html.night select option{background:#202024;color:#ececec}
               <div><label for="sTStaff">هدف كل موظف (عدا الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
               <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
               <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
-              <div><label for="sFloat">عهدة الصندوق (الفكة الثابتة في الدرج)</label><input id="sFloat" type="number" min="0"></div>
+              <div><label for="sFloat">الكاش في الدرج الآن (عُدّه واكتبه هنا)</label><input id="sFloat" type="number" min="0" step="0.01"><small class="muted" id="sFloatAt"></small></div>
             </div>
             <div><label for="sOwner">جوال المالك لطلبات الموافقة على الخصم (اختياري)</label><input id="sOwner" inputmode="tel" placeholder="05xxxxxxxx"></div>
             <div><label for="sSellers">أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
@@ -3092,6 +3092,13 @@ const arabD=s=>String(s).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 const digits=s=>String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+// Running cash-drawer balance: the counted amount (settings.float at settings.floatAt) plus cash sales minus cash expenses since then.
+function drawerAt(d){
+  const a=db.settings.floatAt,end=d===dayKey(new Date())?new Date().toISOString():new Date(d+'T23:59:59.999').toISOString();
+  if(!a||end<a)return null;
+  const inR=x=>x.date>a&&x.date<=end;
+  return (+db.settings.float||0)+db.invoices.filter(i=>i.pay==='كاش'&&inR(i)).reduce((s,i)=>s+i.total,0)-db.expenses.filter(x=>x.method==='كاش'&&inR(x)).reduce((s,x)=>s+x.amount,0);
+}
 const fmtDate=d=>{d=new Date(d);return dayKey(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const fmtDay=k=>{if(!k)return'';const[y,m,d]=k.split('-').map(Number);const dt=new Date(y,m-1,d);return dt.toLocaleDateString(LANG==='en'?'en-GB':'ar-SA-u-ca-gregory-nu-latn',{weekday:'long'})+' '+k};
 /* ---------- language (formal Arabic / formal English) ---------- */
@@ -3174,7 +3181,7 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
 let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[]};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
@@ -3480,7 +3487,7 @@ function dayStats(d){
   const pieces=inv.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0);
   const delivered=db.invoices.filter(i=>i.deliveredAt&&dayKey(i.deliveredAt)===d);
   const tailor=inv.reduce((s,i)=>s+(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0),0);
-  return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:(+db.settings.float||0)+by['كاش']-cashOut,float:+db.settings.float||0,disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
+  return{inv,ex,total:sum(inv),by,cashOut,cardOut,drawer:drawerAt(d)??(by['كاش']-cashOut),disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
     visitors:+db.visits[d]||0,buyers,newCust,pieces,delivered:delivered.length,dPieces:delivered.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0),tailor};
 }
 
@@ -3702,7 +3709,6 @@ function eodText(d,t){
   L.push('✅ طلبات تم تسليمها: '+t.delivered+' ('+t.dPieces+' قطعة)');
   const m=monthStats();
   L.push(line,'💰 *النقد في الصندوق: '+money(t.drawer)+' ريال*');
-  if(t.float)L.push('   (منها عهدة الفكة: '+money(t.float)+' ريال)');
   if(m.target){
     L.push('','🎯 *هدف اليوم: '+money(m.daily)+' ريال، المحقق: '+money(m.today)+' '+(m.today>=m.daily?'✅*':'❌*'));
     m.people.filter(p=>p.target).forEach(p=>L.push(`▫️ ${p.name}: ${money(p.today)} / ${money(p.daily)} ${p.today>=p.daily?'✅':'❌'}`));
@@ -3935,7 +3941,7 @@ function renderOut(){
   const inv=db.invoices.filter(i=>dayKey(i.date)===d),ex=db.expenses.filter(x=>dayKey(x.date)===d);
   const cashIn=sum(inv.filter(i=>i.pay==='كاش')),cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
   const lbl=d===today?'اليوم':d;
-  $('#outK').innerHTML=[['المبيعات النقدية '+lbl,money(cashIn)],['مصروفات نقدية',money(cashOut)],['النقد المتوقع في الصندوق'+(+db.settings.float?' (مع العهدة '+money(+db.settings.float)+')':''),money((+db.settings.float||0)+cashIn-cashOut),1],['مصروفات بالبطاقة',money(cardOut)]]
+  $('#outK').innerHTML=[['المبيعات النقدية '+lbl,money(cashIn)],['مصروفات نقدية',money(cashOut)],['النقد المتوقع في الصندوق',money(drawerAt(d)??(cashIn-cashOut)),1],['مصروفات بالبطاقة',money(cardOut)]]
     .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
   const rows=ex.slice().reverse();renderXCat();renderXSum();
   $('#xT').innerHTML=rows.length?rows.map(x=>`<tr><td>${fmtDate(x.date).slice(11)}</td><td>${esc(xLabel(x))}</td><td>${x.method==='كاش'?'نقد المحل':'بطاقة'}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.user)}</td><td>${me.role==='admin'?`<button class="del" data-xd="${x.id}">حذف</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:30px">لا توجد مصروفات ${esc(lbl)}</td></tr>`;
@@ -4535,13 +4541,13 @@ function renderQEdit(){
     <div class="scroll"><table><tbody>${db.quick.map((q,i)=>q.sec===sc&&q.g===g?`<tr><td>${esc(q.type)}</td><td>${esc(q.name)}</td><td><input type="number" min="0" step="0.01" value="${q.price}" data-qp="${i}" style="width:100px;min-height:38px;padding:6px 8px" aria-label="السعر"></td><td><button class="del" data-qd="${i}">حذف</button></td></tr>`:'').join('')}</tbody></table></div></div>`}).join(''):'<div class="empty">لا توجد منتجات</div>';
 }
 function renderSet(){
-  for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];
+  for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];$('#sFloatAt').textContent=db.settings.floatAt?'آخر عدّ: '+fmtDate(db.settings.floatAt):'';
   $('#sVatOn').checked=!!db.settings.vatOn;
   brand();
 }
 function renderCat(){$('#qT').innerHTML=TYPES.map(t=>`<option>${t.k}</option>`).join('');renderQEdit()}
 function renderStaff(){
-  for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];
+  for(const[id,k]of Object.entries(SF))$('#'+id).value=db.settings[k];$('#sFloatAt').textContent=db.settings.floatAt?'آخر عدّ: '+fmtDate(db.settings.floatAt):'';
   $('#sVatOn').checked=!!db.settings.vatOn;renderUsers();
 }
 $('#stSave').addEventListener('click',()=>$('#sSave').click());
@@ -4551,7 +4557,8 @@ function renderUsers(){
   $('#uT').innerHTML=list.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.u)}</td><td>${u.role==='admin'?'مدير':'كاشير'}</td><td>${u.active?'<span class="tag ok">مفعّل</span>':'<span class="tag">موقوف</span>'}</td><td class="uAct"><button data-upw="${esc(u.uid)}" title="تغيير كلمة المرور">🔑</button>${u.uid===me.uid?'<span class="muted">أنت</span>':`<button class="${u.active?'del':''}" data-ut="${esc(u.uid)}">${u.active?'إيقاف':'تفعيل'}</button>${u.active?'':`<button class="del" data-udel="${esc(u.uid)}">حذف</button>`}`}</td></tr>`).join('');
 }
 $('#sSave').addEventListener('click',()=>{
-  for(const[id,k]of Object.entries(SF)){const v=$('#'+id).value.trim();db.settings[k]=NUM.includes(k)?(+v||0):v}
+  const oldF=+db.settings.float||0;for(const[id,k]of Object.entries(SF)){const v=$('#'+id).value.trim();db.settings[k]=NUM.includes(k)?(+v||0):v}
+  if((+db.settings.float||0)!==oldF)db.settings.floatAt=new Date().toISOString();
   if(db.settings.block<1)db.settings.block=1000;
   if(db.settings.qDays<1)db.settings.qDays=7;
   db.settings.vatOn=$('#sVatOn').checked;
