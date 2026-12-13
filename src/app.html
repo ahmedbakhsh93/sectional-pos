@@ -750,7 +750,7 @@ html.night select option{background:#202024;color:#ececec}
           </div>
         </div>
         <div class="stack">
-          <div class="card stack">
+          <div class="card stack" id="lgCard">
             <h2>مبيعات قبل النظام</h2>
             <div class="muted">للأيام اللي انسجلت في الشيت قبل ما نبدأ النظام. كل سطر: التاريخ ثم كاش، شبكة، تحويل، عدد الفواتير، عدد القطع. مثال: 2026-12-01 240 315 45 8 16. اليوم اللي له سطر هنا تنحسب أرقامه من الشيت بدل فواتير النظام.</div>
             <textarea id="lgTxt" rows="6" dir="ltr" placeholder="2026-12-01 240 315 45 8 16"></textarea>
@@ -2309,6 +2309,8 @@ function renderStaff(){
 }
 $('#stSave').addEventListener('click',()=>$('#sSave').click());
 function renderLegacy(){
+  // from 1 Jan 2027 the system records every sale itself: the card goes away, the saved days stay in the database and in the reports
+  if(dayKey(new Date())>='2027-01-01'){$('#lgCard').classList.add('hide');return}
   const L=db.legacy||{},ks=Object.keys(L).sort();
   if(document.activeElement!==$('#lgTxt'))$('#lgTxt').value=ks.map(d=>[d,L[d].cash,L[d].card,L[d].bank,L[d].tx,L[d].qty].join(' ')).join('\n');
   const t=ks.reduce((s,d)=>s+(+L[d].cash||0)+(+L[d].card||0)+(+L[d].bank||0),0),tx=ks.reduce((s,d)=>s+(+L[d].tx||0),0);
