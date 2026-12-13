@@ -1353,6 +1353,24 @@ function monthData(mk,upTo){
   const K=costsOf(mk),kTot=K.reduce((s,x)=>s+x.v,0),kG={};K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
   return{legV,K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
 }
+// orders: how many had a pickup date, how fast and how on time they were delivered, what is waiting now; plus a small busy-hours strip
+function ordersCard(A,mk){
+  const tk=dayKey(new Date()),days=(a,b)=>Math.round((new Date(dayKey(b)+'T12:00')-new Date(dayKey(a)+'T12:00'))/864e5);
+  const ord=A.inv.filter(i=>!i.legacy&&i.due),del=ord.filter(i=>i.delivered&&i.deliveredAt);
+  const onT=del.filter(i=>dayKey(i.deliveredAt)<=dayKey(i.due)).length,avgD=del.length?del.reduce((s,i)=>s+days(i.date,i.deliveredAt),0)/del.length:null;
+  const wait=db.invoices.filter(i=>!i.delivered),late=wait.filter(i=>i.due&&dayKey(i.due)<tk),waitV=wait.reduce((s,i)=>s+i.total,0);
+  const hrs=[...Array(24)].map((_,h)=>h).filter(h=>A.hr[h]||(h>=9&&h<=23)),hrMax=Math.max(1,...A.hr),pk=A.hr.indexOf(Math.max(...A.hr));
+  const row=(l,v)=>`<div class="dRow"><span>${l}</span><b>${v}</b></div>`;
+  return`<div class="card dCard"><h3>🧵 الطلبات والتسليم</h3>
+    ${row('طلبات الشهر (لها موعد تسليم)',ord.length)}
+    ${row('انسلّمت في موعدها',del.length?`${onT} من ${del.length} (${Math.round(onT/del.length*100)}%)`:'—')}
+    ${row('متوسط أيام التجهيز',avgD==null?'—':avgD.toFixed(1)+' يوم')}
+    ${row('بانتظار الاستلام الحين',`${wait.length} طلب · ${money(waitV)} ريال`)}
+    ${late.length?`<div class="dRow"><span>⚠️ متأخرة عن موعدها</span><b style="color:var(--bad,#c0392b)">${late.length}</b></div>`:''}
+    ${A.hr[pk]?`<div style="margin-top:12px"><div class="dRow"><span>⏰ وقت الذروة</span><b>${pk%12||12}–${(pk+1)%12||12} ${pk<12?'ص':'م'}</b></div>
+    <div class="hrs" style="height:44px;margin-top:4px" aria-hidden="true">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(4,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div></div>`:''}
+  </div>`;
+}
 function weekYears(){
   const day={};SI().forEach(i=>{const d=dayKey(i.date);day[d]=(day[d]||0)+i.total});
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
@@ -1433,7 +1451,7 @@ function monthReport(part){
   return H.replace('id="dashM"','id="detM"')+SUM+PR+`<div class="dGrid">
     <div class="card dCard"><h3>المبيعات حسب القسم</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
     <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
-    <div class="card dCard"><h3>الفواتير حسب الساعة</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}<div class="hrs">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(3,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div><div class="muted" style="margin-top:6px">العدد فوق كل عمود = فواتير تلك الساعة طوال الشهر</div></div>
+    ${ordersCard(A,mk)}
     <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
 </div>`;
 }
