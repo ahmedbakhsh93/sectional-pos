@@ -64,7 +64,7 @@ header .brand span{color:#fff;font-weight:800;font-size:18px}
 header .hs button,header .he button{background:#ffffff1a;color:#fff;min-height:40px;padding:0 12px}
 header .pt{font-weight:700;color:#fff}
 header button{white-space:nowrap}
-@media(max-width:600px){header{padding:calc(8px + env(safe-area-inset-top)) 10px 8px;gap:6px}header .brand img{max-width:34vw;padding:5px 8px}header .hs button,header .he button{padding:0 10px}}
+@media(max-width:600px){header{padding:calc(8px + env(safe-area-inset-top)) 10px 8px;gap:6px}header .brand img{max-width:28vw;padding:5px 8px}header .hs button,header .he button{padding:0 10px}}
 header .who{font-size:14px;color:#cfcfcf}
 input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%}
 @media(max-width:600px){header .pt,header .who{display:none}}
@@ -416,7 +416,7 @@ html.night select option{background:#202024;color:#ececec}
 
 <section id="app" class="hide">
   <header>
-    <div class="hs"><button id="homeBtn" data-go="home">الرئيسية</button><span class="pt" id="pageT"></span></div>
+    <div class="hs"><button id="backBtn" class="hide" aria-label="رجوع" title="رجوع" style="font-size:20px;min-width:44px">→</button><button id="homeBtn" data-go="home">الرئيسية</button><span class="pt" id="pageT"></span></div>
     <button class="brand" id="hBrand" data-go="home" aria-label="الرئيسية"></button>
     <div class="he"><span class="who" id="who"></span><button class="lang" data-lang="short" aria-label="English">EN</button><button id="logout">خروج</button></div>
   </header>
@@ -1116,11 +1116,16 @@ $('#setupForm').addEventListener('submit',async e=>{
 $('#logout').addEventListener('click',()=>auth.signOut());
 
 const TITLES={home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'تفاصيل المبيعات',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
-function go(v){
+let navStack=[];
+function go(v,back){
   if(['set','cont','staff','cat','dash','posh','cost','sdet'].includes(v)&&me.role!=='admin')v='home';
+  if(!back&&curView&&curView!==v)navStack.push(curView);
+  if(v==='home')navStack=[];
+  {const ix=navStack.lastIndexOf(v);if(ix>=0)navStack=navStack.slice(0,ix)}navStack=navStack.slice(-20);
   curView=v;
   $$('.view').forEach(x=>x.classList.toggle('hide',x.id!=='v-'+v));
   $('#homeBtn').classList.toggle('hide',v==='home');
+  $('#backBtn').classList.toggle('hide',v==='home'||!navStack.length||navStack[navStack.length-1]==='home');
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
@@ -1128,6 +1133,7 @@ function go(v){
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
+$('#backBtn').addEventListener('click',()=>{let p=navStack.pop();while(p===curView&&navStack.length)p=navStack.pop();go(p||'home',true)});
 
 /* ---------- POS ---------- */
 const blank=()=>({type:'منتج',lines:[],pay:'شبكة',fromQuote:null,seller:'',approval:null});
