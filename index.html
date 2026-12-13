@@ -669,10 +669,11 @@ html.night select option{background:#202024;color:#ececec}
         <div class="card stack">
           <h2>إضافة مصروف</h2>
           <div><label>النوع</label><div class="meth cats" id="koCat"></div></div>
-          <div><label for="koNote">ملاحظة</label><input id="koNote" placeholder="مثال: إقامة خالد، إيجار المحل"></div>
+          <div id="koSubW" class="hide"><label>البند</label><div class="meth cats" id="koSub"></div></div>
+          <div><label for="koNote">ملاحظة</label><input id="koNote" placeholder="مثال: اسم الموظف، رقم الرخصة"></div>
           <div><label for="koAmt">المبلغ (ريال)</label><input id="koAmt" inputmode="decimal" autocomplete="off" placeholder="0"></div>
           <div><label>طريقة الدفع</label><div class="meth m3" id="koMeth"><button data-m="بطاقة" class="on">بطاقة</button><button data-m="تحويل">تحويل</button><button data-m="كاش">كاش</button></div></div>
-          <div><label>يتكرر؟</label><div class="meth m3" id="koRep"><button data-r="once" class="on">مرة وحدة</button><button data-r="monthly">كل شهر</button><button data-r="yearly">سنوي</button></div>
+          <div><label>يتكرر؟</label><div class="meth cats" id="koRep"><button data-r="once" class="on">مرة وحدة</button><button data-r="monthly">كل شهر</button><button data-r="quarterly">كل ٣ شهور</button><button data-r="half">كل ٦ شهور</button><button data-r="yearly">كل سنة</button></div>
             <div class="muted" id="koRepH" style="margin-top:6px"></div></div>
           <div><label for="koDate">تاريخ الدفع</label><input id="koDate" type="date"></div>
           <button class="pri" id="koSave" style="min-height:56px;font-size:18px">حفظ المصروف</button>
@@ -3988,15 +3989,21 @@ function renderOut(){
 }
 
 /* ---------- owner costs (rent, salaries, renewals…) — owner only ---------- */
-const KO_CATS=['إيجار','رواتب','تجديد إقامة','رسوم حكومية','كهرباء وماء','إنترنت وجوال','اشتراكات وبرامج','بضاعة ومواد خام','صيانة','تسويق وإعلانات','أخرى'];
-const KO_REP={once:'مرة وحدة',monthly:'كل شهر',yearly:'سنوي'};
-let koCat='',koMeth='بطاقة',koRep='once',koMonth='';
+const KO_CATS=['إيجار','رواتب','رسوم المحل','الموظفين','كهرباء وماء','إنترنت وجوال','اشتراكات وبرامج','بضاعة ومواد خام','صيانة','تسويق وإعلانات','أخرى'];
+const KO_SUB={'رسوم المحل':['رخصة البلدية','السجل التجاري','الغرفة التجارية','الدفاع المدني','رخصة اللوحة','الزكاة والضريبة','أخرى'],
+  'الموظفين':['تجديد إقامة','التأمين الطبي','رخصة العمل','رسوم قوى','تجديد الجواز','خروج وعودة','التأمينات الاجتماعية','أخرى']};
+const KO_REP={once:'مرة وحدة',monthly:'كل شهر',quarterly:'كل ٣ شهور',half:'كل ٦ شهور',yearly:'كل سنة'},KO_N={quarterly:3,half:6,yearly:12};
+const KO_DEF={'تجديد إقامة':'yearly','التأمين الطبي':'yearly','رخصة العمل':'yearly','رخصة البلدية':'yearly','السجل التجاري':'yearly','الغرفة التجارية':'yearly','الدفاع المدني':'yearly','رخصة اللوحة':'yearly','الزكاة والضريبة':'yearly','تجديد الجواز':'once','رسوم قوى':'yearly','خروج وعودة':'once','التأمينات الاجتماعية':'monthly'};
+let koCat='',koSub='',koMeth='بطاقة',koRep='once',koMonth='';
+const koName=c=>c.sub?c.sub:c.cat;
+// next renewal date for a cost paid every 3/6/12 months
+const koNext=c=>{const n=KO_N[c.rep];if(!n)return'';const d=new Date(c.date+'T12:00');d.setMonth(d.getMonth()+n);return dayKey(d)};
 const mDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
 // how much of one cost belongs to month mk: monthly = full amount each month, yearly = spread over 12 months
 function costIn(c,mk){
   const m0=c.date.slice(0,7),d=mDiff(m0,mk);
   if(c.rep==='monthly')return d>=0&&(!c.until||c.until>=mk)?c.amount:0;
-  if(c.rep==='yearly')return d>=0&&d<12?c.amount/12:0;
+  const n=KO_N[c.rep];if(n)return d>=0&&d<n?c.amount/n:0; // paid once, spread over the period
   return d===0?c.amount:0;
 }
 const costsOf=mk=>db.costs.map(c=>({c,v:costIn(c,mk)})).filter(x=>x.v>0);
@@ -4004,25 +4011,33 @@ function renderCost(){
   const now=new Date(),cur=dayKey(now).slice(0,7);if(!koMonth)koMonth=cur;
   if(!$('#koDate').value)$('#koDate').value=dayKey(now);
   $('#koCat').innerHTML=KO_CATS.map(c=>`<button type="button" data-c="${c}" class="${c===koCat?'on':''}">${c}</button>`).join('');
-  $('#koRepH').textContent=koRep==='monthly'?'ينحسب كل شهر تلقائياً لين توقفه (مثل الإيجار الشهري والرواتب)':koRep==='yearly'?'المبلغ يتوزع على ١٢ شهر من تاريخ الدفع (مثل الإقامة أو الإيجار السنوي)':'ينحسب في شهر الدفع بس';
+  $('#koSubW').classList.toggle('hide',!KO_SUB[koCat]);$('#koSub').innerHTML=(KO_SUB[koCat]||[]).map(c=>`<button type="button" data-s="${c}" class="${c===koSub?'on':''}">${c}</button>`).join('');
+  $$('#koRep button').forEach(x=>x.classList.toggle('on',x.dataset.r===koRep));
+  $('#koRepH').textContent=koRep==='monthly'?'ينحسب كل شهر تلقائياً لين توقفه (مثل الإيجار الشهري والرواتب)':KO_N[koRep]?'تدفعه مرة، والمبلغ يتوزع على '+KO_N[koRep]+' شهر من تاريخ الدفع، ويذكّرك قبل موعد التجديد بشهر':'ينحسب في شهر الدفع بس';
   const ms=[...Array(13)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k+1,1)).slice(0,7));
   $('#koMonth').innerHTML=ms.map(m=>`<option value="${m}"${m===koMonth?' selected':''}>${MONTHS_AR[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
   const L=costsOf(koMonth),tot=L.reduce((s,x)=>s+x.v,0),g={};L.forEach(x=>g[x.c.cat]=(g[x.c.cat]||0)+x.v);
   const rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);
-  $('#koSum').innerHTML=L.length?`<div class="koTot"><span>إجمالي مصاريف الشهر</span><b>${money(tot)} <small>ريال</small></b></div>`+rows.map(([k,v])=>`<div class="hb"><div class="hbT"><span>${esc(k)}</span><b>${money(v)} <span class="muted">${pctOf(v,tot)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/rows[0][1]*100)}%"></i></div></div>`).join(''):'<div class="empty">ما فيه مصاريف لهذا الشهر</div>';
-  $('#koList').innerHTML=L.length?'<h3 style="margin:16px 0 6px">التفاصيل</h3>'+L.map(({c,v})=>`<div class="koRow"><div><b>${esc(c.cat)}</b>${c.note?` · ${esc(c.note)}`:''}<div class="muted">${c.date} · ${esc(c.method)} · ${KO_REP[c.rep]||''}${c.rep==='yearly'?` (${money(c.amount)} ÷ ١٢)`:''}${c.rep==='monthly'&&c.until?` · متوقف بعد ${MONTHS_AR[+c.until.slice(5)-1]}`:''}</div></div><b>${money(v)}</b><div class="koB">${c.rep==='monthly'&&!c.until?`<button class="line-btn" data-kstop="${c.id}">إيقاف</button>`:''}<button class="del" data-kdel="${c.id}">حذف</button></div></div>`).join(''):'';
+  // renewals due within 30 days (or overdue) that were not paid again yet
+  const tk=dayKey(now),soon=dayKey(new Date(now.getTime()+30*864e5));
+  const due=db.costs.filter(c=>KO_N[c.rep]&&!c.until&&koNext(c)<=soon&&!db.costs.some(o=>o!==c&&o.cat===c.cat&&(o.sub||'')===(c.sub||'')&&(o.note||'')===(c.note||'')&&o.date>c.date)).sort((a,b)=>koNext(a)<koNext(b)?-1:1);
+  const dueH=due.length?`<div class="card" style="border:1.5px solid var(--gold,#d4a537);margin-bottom:12px"><h3 style="margin:0 0 6px">⏰ تجديدات قريبة</h3>${due.map(c=>`<div class="dRow"><span><b>${esc(koName(c))}</b>${c.note?' · '+esc(c.note):''}</span><span>${koNext(c)<tk?'<b style="color:var(--bad,#c0392b)">متأخر</b> ':''}${koNext(c)} · ${money(c.amount)}</span></div>`).join('')}<div class="muted" style="margin-top:6px">لما تدفعه، سجّله من جديد بنفس البند والملاحظة ويختفي من هنا</div></div>`:'';
+  $('#koSum').innerHTML=dueH+(L.length?`<div class="koTot"><span>إجمالي مصاريف الشهر</span><b>${money(tot)} <small>ريال</small></b></div>`+rows.map(([k,v])=>`<div class="hb"><div class="hbT"><span>${esc(k)}</span><b>${money(v)} <span class="muted">${pctOf(v,tot)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/rows[0][1]*100)}%"></i></div></div>`).join(''):'<div class="empty">ما فيه مصاريف لهذا الشهر</div>');
+  $('#koList').innerHTML=L.length?'<h3 style="margin:16px 0 6px">التفاصيل</h3>'+L.map(({c,v})=>`<div class="koRow"><div><b>${esc(koName(c))}</b>${c.note?` · ${esc(c.note)}`:''}<div class="muted">${c.sub?esc(c.cat)+' · ':''}${c.date} · ${esc(c.method)} · ${KO_REP[c.rep]||''}${KO_N[c.rep]?` (${money(c.amount)} ÷ ${KO_N[c.rep]}) · التجديد ${koNext(c)}`:''}${c.rep==='monthly'&&c.until?` · متوقف بعد ${MONTHS_AR[+c.until.slice(5)-1]}`:''}</div></div><b>${money(v)}</b><div class="koB">${c.rep==='monthly'&&!c.until?`<button class="line-btn" data-kstop="${c.id}">إيقاف</button>`:''}<button class="del" data-kdel="${c.id}">حذف</button></div></div>`).join(''):'';
 }
-$('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;koCat=b.dataset.c;if(['إيجار','رواتب','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='تجديد إقامة')koRep='yearly';$$('#koRep button').forEach(x=>x.classList.toggle('on',x.dataset.r===koRep));renderCost()});
+$('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(koCat!==b.dataset.c)koSub='';koCat=b.dataset.c;if(['رواتب','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='إيجار')koRep='quarterly';renderCost()});
+$('#koSub').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;koSub=b.dataset.s;if(KO_DEF[koSub])koRep=KO_DEF[koSub];renderCost()});
 $('#koMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koMeth=b.dataset.m;$$('#koMeth button').forEach(x=>x.classList.toggle('on',x===b))});
 $('#koRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koRep=b.dataset.r;$$('#koRep button').forEach(x=>x.classList.toggle('on',x===b));renderCost()});
 $('#koMonth').addEventListener('change',e=>{koMonth=e.target.value;renderCost()});
 $('#koSave').addEventListener('click',()=>{
   const amount=r2(westD($('#koAmt').value)),date=$('#koDate').value,note=$('#koNote').value.trim();
   if(!koCat){toast('اختر نوع المصروف');return}
+  if(KO_SUB[koCat]&&!koSub){toast('اختر البند');return}
   if(!(amount>0)){toast('يرجى إدخال المبلغ');$('#koAmt').focus();return}
   if(!date){toast('اختر تاريخ الدفع');return}
   const id=String(Date.now());
-  fs.doc('costs/'+id).set({cat:koCat,note,amount,method:koMeth,rep:koRep,date,until:null,at:new Date().toISOString()})
+  fs.doc('costs/'+id).set({cat:koCat,sub:KO_SUB[koCat]?koSub:'',note,amount,method:koMeth,rep:koRep,date,until:null,at:new Date().toISOString()})
     .then(()=>{toast('تم حفظ المصروف ✓');$('#koAmt').value='';$('#koNote').value='';koMonth=date.slice(0,7)}).catch(e=>toast(errMsg(e)));
 });
 $('#koList').addEventListener('click',e=>{
