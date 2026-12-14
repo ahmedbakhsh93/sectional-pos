@@ -3820,7 +3820,7 @@ function weekYears(){
   const day={};SI().forEach(i=>{if(i.monthOnly)return;const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
     const o=Y[y]=Y[y]||{s:Array(7).fill(0),n:Array(7).fill(0),best:null,tot:0,days:0};o.s[w]+=v;o.n[w]++;o.tot+=v;o.days++;if(!o.best||v>o.best[1])o.best=[d,v]});
-  const ys=Object.keys(Y).sort().slice(-3);if(!ys.length)return'';
+  const ys=Object.keys(Y).sort().slice(-4);if(!ys.length)return'';
   const avg=(y,w)=>Y[y].n[w]?Y[y].s[w]/Y[y].n[w]:0,top=y=>[0,1,2,3,4,5,6].reduce((m,w)=>Y[y].s[w]>Y[y].s[m]?w:m,0);
   const m0=v=>Math.round(v).toLocaleString('en-US');
   const rank=(y,w)=>1+[0,1,2,3,4,5,6].filter(x=>Y[y].s[x]>Y[y].s[w]).length;
@@ -3872,29 +3872,30 @@ function monthReport(part){
     </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
   </div>
 `;
-  const yk2=(yy-2)+'-'+String(mm).padStart(2,'0'),C2=monthData(yk2,isCur?now.getDate():0),has2=C2.inv.length>0||C2.sales>0;
   const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
-  const lyT=()=>{const R=[['المبيعات',A.sales,C.sales,C2.sales,money],['العملاء (الفواتير)',A.inv.length,C.inv.length,C2.inv.length,String],['القطع',A.pieces,C.pieces,C2.pieces,String],['متوسط الفاتورة',A.avg,C.avg,C2.avg,money]];
-    return`<div class="scroll"><table class="wyT lyT"><thead><tr><th></th><th>${yy}</th><th>${yy-1}</th>${has2?`<th>${yy-2}</th>`:''}</tr></thead><tbody>
-    ${R.map(([l,a,c,c2,f])=>`<tr><td>${l}</td><td><b>${f(a)}</b></td><td>${f(c)}<em>${dl(ch(a,c))}</em></td>${has2?`<td>${c2?f(c2)+`<em>${dl(ch(a,c2))}</em>`:'—'}</td>`:''}</tr>`).join('')}</tbody></table></div>`};
+  const PY=[2,3].map(n=>({y:yy-n,D:monthData((yy-n)+'-'+String(mm).padStart(2,'0'),isCur?now.getDate():0)})).filter(o=>o.D.inv.length>0||o.D.sales>0);
+  const lyT=()=>{const R=n=>Math.round(n).toLocaleString('en-US'),M=[['المبيعات',D=>D.sales,R],['الفواتير',D=>D.inv.length,String],['القطع',D=>D.pieces,String],['متوسط الفاتورة',D=>D.avg,R]];
+    const cols=[{y:yy-1,D:C},...PY];
+    return`<div class="scroll"><table class="wyT lyT"><thead><tr><th></th><th>${yy}</th>${cols.map(o=>`<th>${o.y}</th>`).join('')}</tr></thead><tbody>
+    ${M.map(([l,g,f])=>{const a=g(A);return`<tr><td>${l}</td><td><b>${f(a)}</b></td>${cols.map(o=>{const v=g(o.D);return`<td>${v?f(v)+`<em>${dl(ch(a,v))}</em>`:'—'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>`};
   const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyT()+(()=>{if(!isCur)return'';const F=monthData(yk).sales;if(!F)return'';const p=Math.round(A.sales/F*100),left=Math.max(0,F-A.sales);
     return`<div style="margin-top:10px;padding:12px;border:1.5px solid var(--acc);border-radius:12px"><div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy-1} كامل</span><b>${money(F)}</b></div>
     <div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy} لين الحين</span><b>${money(A.sales)} <span class="muted">(${p}%)</span></b></div>
     <div style="margin:8px 0;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:6px;background:${p>=100?'var(--ok)':'var(--acc)'};width:${Math.min(100,p)}%"></i></div>
     <div style="font-weight:700">${left?`باقي ${money(left)} ريال ونتعدى ${MONTHS_AR[mm-1]} السنة اللي فاتت`:`🎉 تعدينا ${MONTHS_AR[mm-1]} السنة اللي فاتت بـ ${money(A.sales-F)} ريال`}</div></div>`})():`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
-  const TG=(()=>{const tg=tgtFor(mk),F=monthData(yk),F2=monthData((yy-2)+'-'+String(mm).padStart(2,'0')),t2=(v,f)=>F2.inv.length&&v?` · ${MONTHS_AR[mm-1]} ${yy-2}: ${f(v)}`:'';
+  const TG=(()=>{const tg=tgtFor(mk),F=monthData(yk),FP=[2,3].map(n=>({y:yy-n,D:monthData((yy-n)+'-'+String(mm).padStart(2,'0'))})).filter(o=>o.D.inv.length),t2=g=>FP.map(o=>g(o.D)?` · ${MONTHS_AR[mm-1]} ${o.y}: ${g===gA?money(g(o.D)):g(o.D)}`:'').join('');const gI=D=>D.inv.length,gQ=D=>D.pieces,gA=D=>D.avg;
     const tile=(l,a,b,f,sub,wide)=>{const ok=a>=b,p=b?Math.round(a/b*100):0,col=ok?'var(--ok)':'#d64545';
       return`<div class="tgT${wide?' wide':''}"><div class="tgH"><span>${l}</span><span class="tgP" style="color:${col};border-color:${col}">${ok?'✅ ':''}${p}%</span></div>
       <b style="color:${col}">${f(a)}</b><span class="muted">من ${f(b)}</span>
       <div class="tgB"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div>${sub?`<small>${sub}</small>`:''}</div>`};
     const ref=`${MONTHS_AR[mm-1]} ${yy-1} كامل`;
     const rows=(tg?tile('المبيعات مقابل التارقت',A.sales,tg,money,isCur&&A.sales<tg?'باقي '+money(tg-A.sales)+' ريال':'',1):'')+
-      (F.inv.length?tile('العملاء (الفواتير)',A.inv.length,F.inv.length,String,t2(F2.inv.length,String).replace(' · ',''))+tile('القطع',A.pieces,F.pieces,String,t2(F2.pieces,String).replace(' · ',''))+tile('متوسط الفاتورة',A.avg,F.avg,money,t2(F2.avg,money).replace(' · ','')):'');
+      (F.inv.length?tile('العملاء (الفواتير)',A.inv.length,F.inv.length,String,t2(gI).replace(' · ',''))+tile('القطع',A.pieces,F.pieces,String,t2(gQ).replace(' · ',''))+tile('متوسط الفاتورة',A.avg,F.avg,money,t2(gA).replace(' · ','')):'');
     return rows?`<div class="card dCard"><h3>🎯 ${MONTHS_AR[mm-1]} ${yy}: التارقت</h3><div class="muted" style="margin:-4px 0 10px">أخضر = عدّينا، أحمر = لسا.${F.inv.length?` الفواتير والقطع والمتوسط مقابل ${ref}.`:''}</div><div class="tgG">${rows}</div></div>`:''})();
   // every month of every year side by side: change against the same month the year before, and against the month before
   const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
     SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
-    const ys=[...new Set(Object.keys(day).map(d=>+d.slice(0,4)))].filter(y=>y<=cy).sort().slice(-3);if(!ys.length)return'';
+    const ys=[...new Set(Object.keys(day).map(d=>+d.slice(0,4)))].filter(y=>y<=cy).sort().slice(-4);if(!ys.length)return'';
     const mt=(y,m,upTo)=>{const k=y+'-'+String(m).padStart(2,'0');let t=0;for(const d in day)if(d.startsWith(k)&&(!upTo||+d.slice(8)<=upTo))t+=day[d];return t};
     const fut=(y,m)=>y>cy||(y===cy&&m>cm),cur=(y,m)=>y===cy&&m===cm;
     const cell=(y,m)=>{if(fut(y,m))return'<td>—</td>';const v=mt(y,m);if(!v)return'<td>—</td>';
