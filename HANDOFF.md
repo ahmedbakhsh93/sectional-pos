@@ -135,3 +135,8 @@
 - القاعدة: الموظف يقرأ المخزون ويقدر بس ينقص qty (مع at). الإضافة والحذف والتعديل للمدير. **لازم المالك ينشر القواعد الجديدة في Firebase Rules.**
 - تكلفة البضاعة المباعة (بالمتوسط الحالي) تنخصم في صافي الربح بالتقارير. تنبيه "قرب يخلص" في الداش بورد.
 - نسخة احتياطية: على اللابتوب/الكمبيوتر تنزل لحالها كل 7 أيام لما المالك يفتح النظام (settings/backup {at}). الجوال/الآيباد: تذكير في الداش بورد.
+
+## Partial payment (14 Dec 2026)
+- Cart button "💵 دفع جزئي": invoice gets `paid`, `rest`, `parts:[{d,m,a,by}]`. A cashier needs an owner approval (kind `part`, or `disc` with `rest` when there is also a discount); rules check `rest` matches the approval.
+- Pickup hides the hand-over buttons until the rest is collected ("استلمت المتبقي" pushes a part, sets rest 0). Rules refuse a staff update that leaves rest > 0.
+- Sales count the full total on the invoice day; payment-method totals, cash drawer and end-of-day use `recv(i)` parts by the day the money came in. Owner published the new rules and tested it live.
