@@ -144,3 +144,7 @@
 
 ## Working day = until the end-of-day report is sent (14 Dec 2026)
 - Sending the report (WhatsApp button in "إغلاق اليوم") stores `meta/counters.closes[day] = time`. `bizDay(t)`: after that close → next day; between 00:00–06:00 while the previous day is still open → previous day. All sales/expense/payment day grouping uses `bizDay`. The screen day `todayK()` is the calendar day (a day closed before midnight stays on screen until 12am), or yesterday after midnight while it is still open. No rules change (counters are staff-writable).
+
+## Permanent history (14 Dec 2026)
+- The app loads only 400 days of invoices. The owner's client keeps a per-day summary of every closed day in `settings/history.days[YYYY-MM-DD] = {cash,card,bank,tabby,other,tx,qty}` (saveHist: on invoice/counter changes and every 10 min). SI() fills days older than the window from it, so 3-year comparisons and the "🗂️ البيانات التاريخية للمشروع" card (all years) keep working.
+- Legacy lines may also be whole months (`2026-01 5000`), spread evenly over the month, not counted as invoices. A settings button estimates 2024 as 2025 − 20% (owner's request; estimates, not records).
