@@ -3388,6 +3388,8 @@ function showApp(){
   $('#who').textContent=me.name+(me.role==='admin'?' · مدير':' · كاشير');
   $$('[data-admin]').forEach(b=>b.classList.toggle('hide',me.role!=='admin'));
   $$('[data-cashier]').forEach(b=>b.classList.toggle('hide',me.role==='admin'));
+  // shop WhatsApp: the owner and Khalid only
+  $('#waOpen').classList.toggle('hide',!(me.role==='admin'||/khalid|خالد/i.test((me.name||'')+' '+(me.u||''))));
   // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
   document.documentElement.classList.toggle('night',me.role==='admin'&&localStorage.getItem('sx_night')==='1');nightUI();
   const today=$('#v-home .today'),hub=$('#v-posh');
