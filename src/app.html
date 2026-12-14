@@ -790,7 +790,7 @@ html.night select option{background:#202024;color:#ececec}
         <div class="stack">
           <div class="card stack" id="lgCard">
             <h2>مبيعات قبل النظام</h2>
-            <div class="muted">للأيام اللي انسجلت في الشيت قبل ما نبدأ النظام. كل سطر: التاريخ ثم كاش، شبكة، تحويل، عدد الفواتير، عدد القطع. مثال: 2026-12-01 240 315 45 8 16. اليوم اللي له سطر هنا تنحسب أرقامه من الشيت بدل فواتير النظام.</div>
+            <div class="muted">للأيام اللي انسجلت في الشيت قبل ما نبدأ النظام. كل سطر: التاريخ ثم كاش، شبكة، تحويل، عدد الفواتير، عدد القطع. مثال: 2026-12-01 240 315 45 8 16. اليوم اللي له سطر هنا تنحسب أرقامه من الشيت بدل فواتير النظام.<br>لشهر كامل بدون تفاصيل الأيام: الشهر ثم المجموع، مثال: 2026-01 5000</div>
             <textarea id="lgTxt" rows="6" dir="ltr" placeholder="2026-12-01 240 315 45 8 16"></textarea>
             <div class="muted" id="lgSum"></div>
             <button class="pri" id="lgSave">حفظ</button>
@@ -859,8 +859,11 @@ const todayK=()=>{const d=new Date(),pd=new Date(d);pd.setDate(pd.getDate()-1);c
 let siKey=null,siVal=[];
 function SI(){
   if(siKey&&siKey[0]===db.invoices&&siKey[1]===db.legacy)return siVal;
-  const L=db.legacy||{},out=db.invoices.filter(i=>!L[dayKey(i.date)]);
-  for(const[d,v]of Object.entries(L)){
+  const L=db.legacy||{},M=Object.keys(L).filter(k=>k.length===7),inM=d=>M.includes(d.slice(0,7));
+  const out=db.invoices.filter(i=>!L[dayKey(i.date)]&&!inM(dayKey(i.date)));
+  for(const m of M){const v=L[m],[y,mo]=m.split('-').map(Number),n=new Date(y,mo,0).getDate();
+    for(let d=1;d<=n;d++)out.push({no:0,legacy:true,monthOnly:true,date:new Date(m+'-'+pad(d)+'T15:00:00').toISOString(),total:r2((+v.total||0)/n),pay:'غير محدد',disc:0,ptsDisc:0,items:[],delivered:true})}
+  for(const[d,v]of Object.entries(L)){if(d.length===7||inM(d))continue;
     const date=new Date(d+'T15:00:00').toISOString(),tot=(+v.cash||0)+(+v.card||0)+(+v.bank||0);
     const pays=[['كاش',+v.cash||0],['شبكة',+v.card||0],['تحويل بنكي',+v.bank||0]].filter(x=>x[1]!==0); // a refund day can be negative
     const n=Math.max(+v.tx||0,pays.length);
@@ -1439,7 +1442,7 @@ function renderDash(t,conv){
 let dashMonth='';
 function monthData(mk,upTo){
   const inM=d=>{d=bizDay(d);return d.startsWith(mk)&&(!upTo||+d.slice(8)<=upTo)};
-  const inv=SI().filter(i=>inM(i.date)),sales=inv.reduce((s,i)=>s+i.total,0);
+  const all=SI().filter(i=>inM(i.date)),sales=all.reduce((s,i)=>s+i.total,0),inv=all.filter(i=>!i.monthOnly),moV=r2(sales-inv.reduce((s,i)=>s+i.total,0));
   const items=[];inv.forEach(i=>(i.items||[]).forEach(x=>items.push({...x,inv:i})));
   const prod={},sec={};
   items.forEach(x=>{if(x.inv.legacy)return;const v=x.qty*x.price,k=(x.name||x.type)+'\u0001'+(x.type||''),sk=x.type||'أخرى';
@@ -1451,7 +1454,7 @@ function monthData(mk,upTo){
   const withPh=inv.filter(i=>i.phone),newC=new Set(withPh.filter(i=>bizDay(first[i.phone]).startsWith(mk)).map(i=>i.phone)).size;
   const retC=new Set(withPh.map(i=>i.phone)).size-newC;
   const wd=Array(7).fill(0),wdN=Array(7).fill(0),hr=Array(24).fill(0);
-  inv.forEach(i=>{const d=new Date(i.date);wd[d.getDay()]+=i.total;if(!i.legacy)hr[d.getHours()]+=1});const legV=inv.filter(i=>i.legacy).reduce((s,i)=>s+i.total,0);
+  inv.forEach(i=>{const d=new Date(i.date);wd[d.getDay()]+=i.total;if(!i.legacy)hr[d.getHours()]+=1});const legV=r2(inv.filter(i=>i.legacy).reduce((s,i)=>s+i.total,0)+moV);
   const days=new Set(inv.map(i=>bizDay(i.date)));days.forEach(d=>wdN[new Date(d+'T12:00').getDay()]++);
   const disc=inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),pieces=items.reduce((s,x)=>s+(+x.qty||0),0);
   const pays=recvBy(x=>inM(x));
@@ -1459,7 +1462,7 @@ function monthData(mk,upTo){
   const K=costsOf(mk),kG={};let kTot=K.reduce((s,x)=>s+x.v,0);K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
   const B=bonusOf(mk,sales);if(B&&B.total){kTot+=B.total;kG['🎁 مكافآت الموظفين ('+B.n+' × '+money(B.per)+')']=B.total}
   const cogs=items.reduce((s,x)=>{if(x.inv.legacy)return s;const n=skKey(x.name),it=db.stock.find(y=>y.kind!=='خامة'&&(skKey(y.name)===n||(y.alias||[]).some(a=>skKey(a)===n)));return s+(it?(+x.qty||0)*(+it.cost||0):0)},0);
-  return{cogs,legV,K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
+  return{cogs,legV,moV,K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?(sales-moV)/inv.length:0};
 }
 // orders: how many had a pickup date, how fast and how on time they were delivered, what is waiting now; plus a small busy-hours strip
 function ordersCard(A,mk){
@@ -1484,7 +1487,7 @@ const foldOpen=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fold')){d.open?foldOpen.add(d.dataset.f):foldOpen.delete(d.dataset.f)}},true);
 function fold(html,key){if(!html)return'';return html.replace(/<div class="card dCard"><h3>([\s\S]*?)<\/h3>/,(m,t)=>`<details class="card dCard fold" data-f="${key}"${foldOpen.has(key)?' open':''}><summary>${t}</summary>`).replace(/<\/div>\s*$/,'</details>')}
 function weekYears(){
-  const day={};SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
+  const day={};SI().forEach(i=>{if(i.monthOnly)return;const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
     const o=Y[y]=Y[y]||{s:Array(7).fill(0),n:Array(7).fill(0),best:null,tot:0,days:0};o.s[w]+=v;o.n[w]++;o.tot+=v;o.days++;if(!o.best||v>o.best[1])o.best=[d,v]});
   const ys=Object.keys(Y).sort().slice(-3);if(!ys.length)return'';
@@ -1545,6 +1548,12 @@ function monthReport(part){
     <div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy} لين الحين</span><b>${money(A.sales)} <span class="muted">(${p}%)</span></b></div>
     <div style="margin:8px 0;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:6px;background:${p>=100?'var(--ok)':'var(--acc)'};width:${Math.min(100,p)}%"></i></div>
     <div style="font-weight:700">${left?`باقي ${money(left)} ريال ونتعدى ${MONTHS_AR[mm-1]} السنة اللي فاتت`:`🎉 تعدينا ${MONTHS_AR[mm-1]} السنة اللي فاتت بـ ${money(A.sales-F)} ريال`}</div></div>`})():`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
+  const TG=(()=>{const tg=tgtFor(mk),F=monthData(yk);
+    const ln=(l,a,b,f,sub)=>{const ok=a>=b,p=b?Math.min(100,Math.round(a/b*100)):0;return`<div style="margin:8px 0"><div class="dRow"><span>${l}</span><span><b style="color:${ok?'var(--ok)':'#d64545'}">${f(a)}</b> <span class="muted">من ${f(b)}</span> ${ok?'✅':''}</span></div>
+      <div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${ok?'var(--ok)':'#d64545'}"></i></div>${sub?`<div class="muted" style="font-size:12px">${sub}</div>`:''}</div>`};
+    const rows=(tg?ln('المبيعات مقابل التارقت',A.sales,tg,money,isCur&&A.sales<tg?'باقي '+money(tg-A.sales)+' ريال':''):'')+
+      (F.inv.length?ln('العملاء (الفواتير)',A.inv.length,F.inv.length,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('القطع',A.pieces,F.pieces,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('متوسط الفاتورة',A.avg,F.avg,money,`${MONTHS_AR[mm-1]} ${yy-1}`):'');
+    return rows?`<div class="card dCard"><h3>🎯 ${MONTHS_AR[mm-1]} ${yy}: التارقت والسنة اللي فاتت</h3><div class="muted" style="margin:-4px 0 4px">أخضر = عدّينا، أحمر = لسا.</div>${rows}</div>`:''})();
   const LM=`<div class="card dCard"><h3>🗓️ مقارنة بالشهر الماضي</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} مقابل ${MONTHS_AR[+pk.slice(5)-1]}${isCur?` (1–${now.getDate()})`:''}</div>${B.inv.length?lyRow('المبيعات',A.sales,B.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,B.inv.length,String)+lyRow('القطع',A.pieces,B.pieces,String)+lyRow('متوسط الفاتورة',A.avg,B.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[+pk.slice(5)-1]} في النظام.</div>`}</div>`;
   // every month of every year side by side: change against the same month the year before, and against the month before
   const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
@@ -1561,7 +1570,7 @@ function monthReport(part){
     ${MONTHS_AR.map((n,k)=>`<tr><td>${n}</td>${ys.map(y=>cell(y,k+1)).join('')}</tr>`).join('')}
     <tr class="sum"><td>مجموع السنة</td>${ys.map((y,k)=>{const v=yt(y),p=k?yt(ys[k-1],y===cy):0;return`<td>${Math.round(v).toLocaleString('en-US')}<em>${y===cy?'لين اليوم ':''}${p?dl(ch(y===cy?v:v,p)):''}</em></td>`}).join('')}</tr>
     </tbody></table></div></div>`})();
-  const SUM=LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <div class="mkGrid">
+  const SUM=TG+LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
@@ -2717,14 +2726,15 @@ function renderLegacy(){
   // from 1 Jan 2027 the system records every sale itself: the card goes away, the saved days stay in the database and in the reports
   if(dayKey(new Date())>='2027-01-01'){$('#lgCard').classList.add('hide');return}
   const L=db.legacy||{},ks=Object.keys(L).sort();
-  if(document.activeElement!==$('#lgTxt'))$('#lgTxt').value=ks.map(d=>[d,L[d].cash,L[d].card,L[d].bank,L[d].tx,L[d].qty].join(' ')).join('\n');
-  const t=ks.reduce((s,d)=>s+(+L[d].cash||0)+(+L[d].card||0)+(+L[d].bank||0),0),tx=ks.reduce((s,d)=>s+(+L[d].tx||0),0);
-  $('#lgSum').textContent=ks.length?`${ks.length} يوم · ${money(t)} ريال · ${tx} فاتورة`:'';
+  if(document.activeElement!==$('#lgTxt'))$('#lgTxt').value=ks.map(d=>d.length===7?[d,L[d].total].join(' '):[d,L[d].cash,L[d].card,L[d].bank,L[d].tx,L[d].qty].join(' ')).join('\n');
+  const t=ks.reduce((s,d)=>s+(+L[d].total||0)+(+L[d].cash||0)+(+L[d].card||0)+(+L[d].bank||0),0),tx=ks.reduce((s,d)=>s+(+L[d].tx||0),0);
+  {const nm=ks.filter(d=>d.length===7).length;$('#lgSum').textContent=ks.length?`${ks.length-nm} يوم${nm?' + '+nm+' شهر':''} · ${money(t)} ريال · ${tx} فاتورة`:''}
 }
 $('#lgSave').addEventListener('click',async()=>{
   const days={},bad=[];
   westD($('#lgTxt').value).split(/\n+/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
     const m=l.split(/[\s,،]+/);const d=m[0];
+    if(/^\d{4}-\d{2}$/.test(d)&&m.length>=2&&!isNaN(+m[1])){days[d]={total:+m[1]};return}
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||m.slice(1).some(x=>isNaN(+x))){bad.push(l);return}
     const [cash,card,bank,tx,qty]=m.slice(1).map(x=>+x||0);days[d]={cash,card,bank,tx,qty}});
   if(bad.length){toast('سطر غير صحيح: '+bad[0]);return}
