@@ -459,6 +459,7 @@ html.night select option{background:#202024;color:#ececec}
       </div>
       <div class="mini">
         <button data-go="inv">الفواتير وعروض الأسعار</button>
+        <button id="waOpen">💬 واتساب المحل</button>
         <button data-go="cus">العملاء</button>
         <button data-go="req">طلبات الإجازة والعمل الإضافي</button>
         <button data-go="cat" data-admin>المنتجات والأسعار</button>
@@ -1168,6 +1169,15 @@ function go(v,back){
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
+// shop WhatsApp: on a laptop or iPad open WhatsApp Web (stays signed in as a linked device); on a phone use the WhatsApp Business app
+$('#waOpen').addEventListener('click',()=>{
+  const phone=/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
+  if(!phone){window.open('https://web.whatsapp.com/','sectional-wa');return}
+  modal(`<div class="sec-title"><h2>💬 واتساب المحل</h2><button data-close class="ghost">إغلاق</button></div>
+    <div>على الجوال افتح تطبيق <b>واتساب للأعمال</b> المربوط برقم المحل.</div>
+    <div class="muted">أول مرة بس: حمّل WhatsApp Business، وفي شاشة البداية اختر <b>ربط بحساب موجود</b>، والمالك يمسح الرمز من جواله (الإعدادات ← الأجهزة المرتبطة). ما أحد يطلع من حسابه.</div>
+    <button data-close>تمام</button>`,true);
+});
 $('#backBtn').addEventListener('click',()=>{let p=navStack.pop();while(p===curView&&navStack.length)p=navStack.pop();go(p||'home',true)});
 
 /* ---------- POS ---------- */
