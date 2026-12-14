@@ -2119,10 +2119,12 @@ function waLink(d,kind){return'https://wa.me/'+(d.phone?waPhone(d.phone):'')+'?t
 function waA(d,kind,cls){return`<a class="wa ${cls||''}" target="_blank" rel="noopener" href="${esc(waLink(d,kind))}">${WA_ICON}واتساب</a>`}
 function quoteDone(q){
   const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم حفظ عرض السعر Q-${q.no}</h2></div>
-    <div class="muted">${q.phone?'سيُفتح واتساب على رقم العميل '+esc(q.phone)+' مع رسالة جاهزة، اضغط إرسال.':'لا يوجد رقم جوال؛ سيُفتح واتساب لاختيار العميل.'}</div>
-    <a class="wa big" target="_blank" rel="noopener" href="${esc(waLink(q,'q'))}" data-close>${WA_ICON}إرسال واتساب للعميل</a>
+    <div class="muted" data-wast style="text-align:center;font-weight:600">${q.phone?'':'ما فيه رقم جوال، أرسل الـ PDF بنفسك'}</div>
+    <button class="hide" data-wrt>🔄 إعادة إرسال الواتساب</button>
     <button class="line-btn" data-qi>إرسال PDF</button>
     <div class="grid2"><button data-qp>طباعة</button><button data-close>إغلاق</button></div>`);
+  const wr=m.querySelector('[data-wrt]'),wsend=()=>{wr.classList.add('hide');waAuto('quote',q,m.querySelector('[data-wast]'),()=>{if(q.phone)wr.classList.remove('hide')})};
+  wr.addEventListener('click',wsend);if(q.phone)wsend();
   m.querySelector('[data-qp]').addEventListener('click',()=>{m.remove();printDoc(q,'q')});
   m.querySelector('[data-qi]').addEventListener('click',()=>{m.remove();shareDoc(q,'q')});
 }
@@ -2247,7 +2249,7 @@ async function shareDoc(d,kind){
 const WA_API='https://green-meadow-6eeb.sectional-store.workers.dev';
 async function waApi(kind,inv){
   const body={kind,no:inv.no};
-  if(kind==='invoice'){const b=pdfFromCanvas(await docCanvas(inv,'inv'));
+  if(kind==='invoice'||kind==='quote'){const b=pdfFromCanvas(await docCanvas(inv,kind==='quote'?'q':'inv'));
     body.pdf=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
   const tok=await firebase.auth().currentUser.getIdToken();
   const r=await fetch(WA_API,{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify(body)});
@@ -2255,7 +2257,7 @@ async function waApi(kind,inv){
   if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
-const WA_OK={invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
+const WA_OK={quote:'✅ انرسل عرض السعر للعميل بالواتساب',invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
 const waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب، اضغط إعادة الإرسال';
 function waAuto(kind,inv,el,onFail){
   if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(onFail)onFail();return}
@@ -2341,7 +2343,7 @@ function renderInv(){
     $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(i.pay)}</td><td>${esc(i.due||'—')} ${i.delivered?'<span class="tag ok">تم الاستلام</span>':'<span class="tag wait">بانتظار الاستلام</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button></div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد فواتير</td></tr>';
   }else{
     $('#invH').innerHTML='<tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الجوال</th><th>الإجمالي</th><th>صالح حتى</th><th>الحالة</th><th></th></tr>';
-    $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>Q-${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(i.until)}</td><td>${i.inv?`<span class="tag ok">فاتورة ${i.inv}</span>`:i.until<today?'<span class="tag">منتهي</span>':'<span class="tag">مفتوح</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button>${waA(i,'q')}${i.inv?'':`<button class="pri" data-cv="${i.no}">تحويل لفاتورة</button>`}</div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد عروض أسعار</td></tr>';
+    $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>Q-${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(i.until)}</td><td>${i.inv?`<span class="tag ok">فاتورة ${i.inv}</span>`:i.until<today?'<span class="tag">منتهي</span>':'<span class="tag">مفتوح</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button>${i.inv?'':`<button class="pri" data-cv="${i.no}">تحويل لفاتورة</button>`}</div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد عروض أسعار</td></tr>';
   }
 }
 $('#invQ').addEventListener('input',renderInv);$('#invD').addEventListener('change',renderInv);

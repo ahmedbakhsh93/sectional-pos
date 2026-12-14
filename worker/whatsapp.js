@@ -10,7 +10,7 @@
 //   ORIGIN      (Text)    https://ahmedbakhsh93.github.io
 
 const YC = 'https://api.ycloud.com/v2';
-const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered' };
+const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered', quote: 'quote_offer' };
 
 export default {
   async fetch(req, env) {
@@ -44,7 +44,7 @@ export default {
     // --- the invoice, read with the caller's own permissions
     const q = await fetch(`${fsBase}:runQuery`, {
       method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
-      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'invoices' }], where: { fieldFilter: { field: { fieldPath: 'no' }, op: 'EQUAL', value: { integerValue: String(no) } } }, limit: 1 } }),
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: body.kind === 'quote' ? 'quotes' : 'invoices' }], where: { fieldFilter: { field: { fieldPath: 'no' }, op: 'EQUAL', value: { integerValue: String(no) } } }, limit: 1 } }),
     });
     const rows = q.ok ? await q.json() : [];
     const doc = rows[0] && rows[0].document;
@@ -59,17 +59,18 @@ export default {
     // --- build the template
     const txt = t => ({ type: 'text', text: String(t) });
     let components;
-    if (body.kind === 'invoice') {
+    if (body.kind === 'invoice' || body.kind === 'quote') {
       if (!body.pdf || body.pdf.length > 3_000_000) return out({ error: 'pdf missing or too large' }, 400);
       const bin = Uint8Array.from(atob(body.pdf), c => c.charCodeAt(0));
       const fd = new FormData();
-      fd.append('file', new Blob([bin], { type: 'application/pdf' }), `SECTIONAL-${no}.pdf`);
+      const fname = (body.kind === 'quote' ? 'SECTIONAL-Q' : 'SECTIONAL-') + no + '.pdf';
+      fd.append('file', new Blob([bin], { type: 'application/pdf' }), fname);
       const up = await fetch(`${YC}/whatsapp/media/${encodeURIComponent(env.FROM)}/upload`, { method: 'POST', headers: { 'X-API-Key': env.YCLOUD_KEY }, body: fd });
       const media = await up.json().catch(() => ({}));
       if (!up.ok || !media.id) return out({ error: 'upload failed', detail: media }, 502);
       components = [
-        { type: 'header', parameters: [{ type: 'document', document: { id: media.id, filename: `SECTIONAL-${no}.pdf` } }] },
-        { type: 'body', parameters: [txt(name), txt(no), txt(total)] },
+        { type: 'header', parameters: [{ type: 'document', document: { id: media.id, filename: fname } }] },
+        { type: 'body', parameters: body.kind === 'quote' ? [txt(name), txt('Q-' + no), txt(total), txt(String(val('until')).slice(0, 10) || '-')] : [txt(name), txt(no), txt(total)] },
       ];
     } else if (body.kind === 'ready') {
       components = [{ type: 'body', parameters: [txt(name), txt(no)] }];
