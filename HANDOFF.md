@@ -141,3 +141,6 @@
 - Pickup hides the hand-over buttons until the rest is collected ("استلمت المتبقي" pushes a part, sets rest 0). Rules refuse a staff update that leaves rest > 0.
 - Sales count the full total on the invoice day; payment-method totals, cash drawer and end-of-day use `recv(i)` parts by the day the money came in. Owner published the new rules and tested it live.
 - Instalments (same day): "💰 استلام دفعة" (pickup and invoice details) takes any amount up to what is owed, adds a part, and opens a linked receipt `<no>-<n>` (title "إيصال دفعة · ملحق بالفاتورة"), auto-sent by WhatsApp as the invoice PDF. Invoice docs show the full payment history. Rules: staff may lower `rest` only, and deliver only at rest 0 (owner must republish rules).
+
+## Working day = until the end-of-day report is sent (14 Dec 2026)
+- Sending the report (WhatsApp button in "إغلاق اليوم") stores `meta/counters.closes[day] = time`. `bizDay(t)`: after that close → next day; between 00:00–06:00 while the previous day is still open → previous day. All sales/expense/payment day grouping uses `bizDay`, "today" is `todayK()`. No rules change (counters are staff-writable).
