@@ -3795,7 +3795,7 @@ function weekYears(){
 }
 function monthReport(part){
   const now=new Date(todayK()+'T12:00'),cur=dayKey(now).slice(0,7);if(!dashMonth)dashMonth=cur;
-  const months=[...Array(12)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||SI().some(i=>bizDay(i.date).startsWith(m)));
+  const months=[...Array(25)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k,1)).slice(0,7)).filter((m,k)=>k===0||SI().some(i=>bizDay(i.date).startsWith(m)));
   const mk=dashMonth,[yy,mm]=mk.split('-').map(Number),pk=dayKey(new Date(yy,mm-2,1)).slice(0,7);
   const isCur=mk===cur,A=monthData(mk),B=monthData(pk,isCur?now.getDate():0);
   const yk=(yy-1)+'-'+String(mm).padStart(2,'0'),C=monthData(yk,isCur?now.getDate():0),hasC=C.inv.length>0;
