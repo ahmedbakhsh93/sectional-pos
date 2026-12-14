@@ -38,7 +38,8 @@ export default {
     // --- what to send
     let body;
     try { body = await req.json(); } catch (e) { return out({ error: 'bad request' }, 400); }
-    const tpl = KINDS[body.kind], no = parseInt(body.no, 10);
+    // a template can be swapped without code: e.g. variable TPL_DELIVERED = order_delivered_v2 (the one with the Google review button)
+    const tpl = (KINDS[body.kind] && env['TPL_' + String(body.kind).toUpperCase()]) || KINDS[body.kind], no = parseInt(body.no, 10);
     if (!tpl || !(no > 0)) return out({ error: 'bad request' }, 400);
 
     // --- the invoice, read with the caller's own permissions
