@@ -3978,15 +3978,16 @@ function showPick(no,quiet){
     <dl class="kv">${[['العميل',fullName(inv)],['الجوال',inv.phone],['تاريخ التسليم',inv.due?fmtDay(inv.due):''],['الإجمالي',money(inv.total)+' ريال']].filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div>${inv.items.map(x=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.type)}: ${esc(x.name)} × ${x.qty}</span><b>${money(x.qty*x.price)}</b></div>`).join('')}</div>
     ${inv.delivered?`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم الاستلام</h2><div class="muted">${esc(fmtDate(inv.deliveredAt))} · ${esc(inv.deliveredBy||'')}${inv.deliveredTo?' · سُلّم إلى '+esc(inv.deliveredTo):''}</div></div>`
-      :`<div class="grid2"><button class="pri" data-to="العميل" style="min-height:64px;font-size:19px;background:var(--ok)">تسليم للعميل</button><button class="pri" data-to="المندوب" style="min-height:64px;font-size:19px">تسليم للمندوب</button></div>`}
+      :`<div class="grid2"><button class="pri" data-to="العميل" style="min-height:64px;font-size:19px;background:var(--ok)">تسليم للعميل</button><button class="pri" data-to="المندوب" style="min-height:64px;font-size:19px">تسليم للمندوب</button></div>${inv.phone?'<button data-rdy style="min-height:52px">📣 إبلاغ العميل إن طلبه جاهز</button>':''}`}
     ${inv.delivered?`<div class="grid2">${inv.phone?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+waPhone(inv.phone)+'?text='+encodeURIComponent(pickText(inv)))}">${WA_ICON}إبلاغ العميل بالاستلام</a>`:''}<button id="pkNext" style="min-height:56px">مسح طلب آخر</button></div>`:''}
   </div>`;
   box.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>{
     box.querySelectorAll('[data-to]').forEach(x=>x.disabled=true);
     fs.collection('invoices').doc(inv._id).update({delivered:true,deliveredAt:new Date().toISOString(),deliveredBy:me.name,deliveredTo:b.dataset.to})
-      .then(()=>toast('تم تسجيل الاستلام ✓')).catch(e=>{box.querySelectorAll('[data-to]').forEach(x=>x.disabled=false);toast(errMsg(e))});
+      .then(()=>{toast('تم تسجيل الاستلام ✓');waAuto('delivered',inv)}).catch(e=>{box.querySelectorAll('[data-to]').forEach(x=>x.disabled=false);toast(errMsg(e))});
   }));
   $('#pkNext')?.addEventListener('click',()=>{pkShown=null;box.innerHTML='';startCam()});
+  box.querySelector('[data-rdy]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto('ready',inv)});
   if(!quiet)box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function findPick(){const n=parsePick($('#pkNo').value);if(n==null){toast('يرجى إدخال رقم الفاتورة');return}$('#pkNo').value='';showPick(n)}
@@ -4538,12 +4539,33 @@ async function shareDoc(d,kind){
   m.querySelector('[data-dp]').addEventListener('click',()=>dl(purl,fPdf.name));
   m.querySelector('[data-di]')?.addEventListener('click',()=>dl(url,fPng.name));
 }
+// WhatsApp Business API (approved templates through YCloud, via the Cloudflare worker; the key never reaches the browser)
+const WA_API='https://green-meadow-6eeb.sectional-store.workers.dev';
+async function waApi(kind,inv){
+  const body={kind,no:inv.no};
+  if(kind==='invoice'){const b=pdfFromCanvas(await docCanvas(inv,'inv'));
+    body.pdf=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)})}
+  const tok=await firebase.auth().currentUser.getIdToken();
+  const r=await fetch(WA_API,{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+  return j;
+}
+const WA_OK={invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
+function waAuto(kind,inv,el){
+  if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone)))return;
+  if(el)el.textContent='📲 جاري الإرسال بالواتساب…';
+  waApi(kind,inv).then(()=>{if(el)el.textContent=WA_OK[kind];else toast(WA_OK[kind])})
+    .catch(e=>{console.warn('wa',e);const t='⚠️ ما انرسلت رسالة الواتساب تلقائي، استخدم زر الواتساب';if(el)el.textContent=t;else toast(t)});
+}
 function invDone(inv){
   const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم استلام المبلغ ✓ · فاتورة ${inv.no}</h2></div>
     <div class="rcPrev">${receipt(inv,'inv','')}</div>
     <div class="grid2"><button class="pri" data-pp>🖨️ طباعة</button><button class="pri" data-pd>إرسال PDF</button></div>
+    ${inv.phone?'<div class="muted" data-wast style="text-align:center;font-weight:600"></div>':''}
     <a class="wa" target="_blank" rel="noopener" href="${esc(waLink(inv,'inv'))}">${WA_ICON}رسالة واتساب${inv.phone?' إلى '+esc(inv.phone):''}</a>
     <button data-close>فاتورة جديدة</button>`,true);
+  waAuto('invoice',inv,m.querySelector('[data-wast]'));
   m.querySelector('[data-pd]').addEventListener('click',()=>{m.remove();shareDoc(inv,'inv')});
   m.querySelector('[data-pp]').addEventListener('click',()=>printDoc(inv,'inv'));
 }
@@ -4631,8 +4653,10 @@ async function showDetails(d,kind){
     <div class="muted">${fmtDate(d.date)}</div>
     <dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div>${d.items.map(x=>`<div class="r" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.type)}: ${esc(x.name)} × ${x.qty}</span><b>${money(x.qty*x.price)}</b></div>`).join('')}</div>
-    <div class="grid2"><button class="pri" data-im>إرسال PDF</button><button data-pr>طباعة</button></div>`,true);
+    <div class="grid2"><button class="pri" data-im>إرسال PDF</button><button data-pr>طباعة</button></div>
+    ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}`,true);
   m.querySelector('[data-im]').addEventListener('click',()=>{m.remove();shareDoc(d,kind)});
+  m.querySelector('[data-rdy]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto('ready',d)});
   m.querySelector('[data-pr]').addEventListener('click',()=>{m.remove();printDoc(d,kind)});
 }
 
