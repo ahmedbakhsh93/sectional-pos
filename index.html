@@ -3878,7 +3878,7 @@ function monthReport(part){
     const cols=[{y:yy-1,D:C},...PY];
     return`<div class="scroll"><table class="wyT lyT"><thead><tr><th></th><th>${yy}</th>${cols.map(o=>`<th>${o.y}</th>`).join('')}</tr></thead><tbody>
     ${M.map(([l,g,f])=>{const a=g(A);return`<tr><td>${l}</td><td><b>${f(a)}</b></td>${cols.map(o=>{const v=g(o.D);return`<td>${v?f(v)+`<em>${dl(ch(a,v))}</em>`:'—'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>`};
-  const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyT()+(()=>{if(!isCur)return'';const F=monthData(yk).sales;if(!F)return'';const p=Math.round(A.sales/F*100),left=Math.max(0,F-A.sales);
+  const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنين</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyT()+(()=>{if(!isCur)return'';const F=monthData(yk).sales;if(!F)return'';const p=Math.round(A.sales/F*100),left=Math.max(0,F-A.sales);
     return`<div style="margin-top:10px;padding:12px;border:1.5px solid var(--acc);border-radius:12px"><div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy-1} كامل</span><b>${money(F)}</b></div>
     <div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy} لين الحين</span><b>${money(A.sales)} <span class="muted">(${p}%)</span></b></div>
     <div style="margin:8px 0;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:6px;background:${p>=100?'var(--ok)':'var(--acc)'};width:${Math.min(100,p)}%"></i></div>
