@@ -2390,7 +2390,9 @@ async function showDetails(d,kind){
     <dl class="kv">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div>${d.items.map(x=>`<div class="r" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.type)}: ${esc(x.name)} × ${x.qty}</span><b>${money(x.qty*x.price)}</b></div>`).join('')}</div>
     <div class="grid2"><button class="pri" data-im>إرسال PDF</button><button data-pr>طباعة</button></div>
-    ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}`,true);
+    ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}
+    ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}`,true);
+  m.querySelector('[data-wsi]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto(isQ?'quote':'invoice',d,m.querySelector('[data-wst]'),()=>{e.target.disabled=false})});
   m.querySelector('[data-im]').addEventListener('click',()=>{m.remove();shareDoc(d,kind)});
   m.querySelector('[data-rdy]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto('ready',d)});
   m.querySelector('[data-pr]').addEventListener('click',()=>{m.remove();printDoc(d,kind)});
