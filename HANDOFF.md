@@ -140,3 +140,4 @@
 - Cart button "💵 دفع جزئي": invoice gets `paid`, `rest`, `parts:[{d,m,a,by}]`. A cashier needs an owner approval (kind `part`, or `disc` with `rest` when there is also a discount); rules check `rest` matches the approval.
 - Pickup hides the hand-over buttons until the rest is collected ("استلمت المتبقي" pushes a part, sets rest 0). Rules refuse a staff update that leaves rest > 0.
 - Sales count the full total on the invoice day; payment-method totals, cash drawer and end-of-day use `recv(i)` parts by the day the money came in. Owner published the new rules and tested it live.
+- Instalments (same day): "💰 استلام دفعة" (pickup and invoice details) takes any amount up to what is owed, adds a part, and opens a linked receipt `<no>-<n>` (title "إيصال دفعة · ملحق بالفاتورة"), auto-sent by WhatsApp as the invoice PDF. Invoice docs show the full payment history. Rules: staff may lower `rest` only, and deliver only at rest 0 (owner must republish rules).

@@ -58,10 +58,12 @@ service cloud.firestore {
     match /invoices/{id} {
       allow read: if isStaff();
       allow create: if isStaff() && apprOk();
-      // staff may only take the rest of a partial payment and mark an order as collected (never with money still owed)
+      // staff may only take a later payment (the owed amount can only go down) and mark an order as collected (never with money still owed)
       allow update: if isAdmin()
-        || (isStaff() && request.resource.data.get('rest', 0) == 0
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo', 'rest', 'paid', 'parts']));
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo', 'rest', 'paid', 'parts'])
+            && request.resource.data.get('rest', 0) >= 0
+            && request.resource.data.get('rest', 0) <= resource.data.get('rest', 0)
+            && (request.resource.data.get('delivered', false) != true || request.resource.data.get('rest', 0) == 0));
       allow delete: if isAdmin();
     }
     match /quotes/{id} {
