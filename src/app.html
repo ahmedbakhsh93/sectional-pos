@@ -1542,17 +1542,19 @@ function monthReport(part){
     </tbody></table></div>${prods.length>PN?`<button class="line-btn" id="ptMore" style="margin-top:10px;width:100%">عرض كل المنتجات (${prods.length})</button>`:''}`:'<div class="muted">لا توجد مبيعات</div>'}
   </div>
 `;
-  const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
+  const yk2=(yy-2)+'-'+String(mm).padStart(2,'0'),C2=monthData(yk2,isCur?now.getDate():0),has2=C2.inv.length>0||C2.sales>0;
+  const v2={'المبيعات':C2.sales,'العملاء (الفواتير)':C2.inv.length,'القطع':C2.pieces,'متوسط الفاتورة':C2.avg};
+  const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>${has2&&l in v2&&v2[l]?`<div class="muted" style="font-size:12px;text-align:left;margin:-4px 0 6px">${yy-2}: ${f(v2[l])} ${dl(ch(a,v2[l]))||''}</div>`:''}`;
   const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyRow('المبيعات',A.sales,C.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,C.inv.length,String)+lyRow('القطع',A.pieces,C.pieces,String)+lyRow('متوسط الفاتورة',A.avg,C.avg,money)+(()=>{if(!isCur)return'';const F=monthData(yk).sales;if(!F)return'';const p=Math.round(A.sales/F*100),left=Math.max(0,F-A.sales);
     return`<div style="margin-top:10px;padding:12px;border:1.5px solid var(--acc);border-radius:12px"><div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy-1} كامل</span><b>${money(F)}</b></div>
     <div class="dRow"><span>${MONTHS_AR[mm-1]} ${yy} لين الحين</span><b>${money(A.sales)} <span class="muted">(${p}%)</span></b></div>
     <div style="margin:8px 0;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:6px;background:${p>=100?'var(--ok)':'var(--acc)'};width:${Math.min(100,p)}%"></i></div>
     <div style="font-weight:700">${left?`باقي ${money(left)} ريال ونتعدى ${MONTHS_AR[mm-1]} السنة اللي فاتت`:`🎉 تعدينا ${MONTHS_AR[mm-1]} السنة اللي فاتت بـ ${money(A.sales-F)} ريال`}</div></div>`})():`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
-  const TG=(()=>{const tg=tgtFor(mk),F=monthData(yk);
+  const TG=(()=>{const tg=tgtFor(mk),F=monthData(yk),F2=monthData((yy-2)+'-'+String(mm).padStart(2,'0')),t2=(v,f)=>F2.inv.length&&v?` · ${MONTHS_AR[mm-1]} ${yy-2}: ${f(v)}`:'';
     const ln=(l,a,b,f,sub)=>{const ok=a>=b,p=b?Math.min(100,Math.round(a/b*100)):0;return`<div style="margin:8px 0"><div class="dRow"><span>${l}</span><span><b style="color:${ok?'var(--ok)':'#d64545'}">${f(a)}</b> <span class="muted">من ${f(b)}</span> ${ok?'✅':''}</span></div>
       <div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${ok?'var(--ok)':'#d64545'}"></i></div>${sub?`<div class="muted" style="font-size:12px">${sub}</div>`:''}</div>`};
     const rows=(tg?ln('المبيعات مقابل التارقت',A.sales,tg,money,isCur&&A.sales<tg?'باقي '+money(tg-A.sales)+' ريال':''):'')+
-      (F.inv.length?ln('العملاء (الفواتير)',A.inv.length,F.inv.length,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('القطع',A.pieces,F.pieces,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('متوسط الفاتورة',A.avg,F.avg,money,`${MONTHS_AR[mm-1]} ${yy-1}`):'');
+      (F.inv.length?ln('العملاء (الفواتير)',A.inv.length,F.inv.length,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`+t2(F2.inv.length,String))+ln('القطع',A.pieces,F.pieces,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`+t2(F2.pieces,String))+ln('متوسط الفاتورة',A.avg,F.avg,money,`${MONTHS_AR[mm-1]} ${yy-1}`+t2(F2.avg,money)):'');
     return rows?`<div class="card dCard"><h3>🎯 ${MONTHS_AR[mm-1]} ${yy}: التارقت</h3><div class="muted" style="margin:-4px 0 4px">أخضر = عدّينا، أحمر = لسا.</div>${rows}</div>`:''})();
   // every month of every year side by side: change against the same month the year before, and against the month before
   const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
