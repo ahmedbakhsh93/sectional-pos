@@ -852,7 +852,8 @@ function bizDay(t){
   if(d.getHours()<6&&!(C[pk]&&iso>C[pk]))return pk;
   return k;
 }
-const todayK=()=>bizDay(new Date());
+// the day shown on screen: the calendar day (a closed day stays on screen until midnight), or yesterday after midnight while it is still open
+const todayK=()=>{const d=new Date(),pd=new Date(d);pd.setDate(pd.getDate()-1);const pk=dayKey(pd),C=db.closes||{};return d.getHours()<6&&!(C[pk]&&d.toISOString()>C[pk])?pk:dayKey(d)};
 // Running cash-drawer balance: the counted amount (settings.float at settings.floatAt) plus cash sales minus cash expenses since then.
 // Sales stats include days entered from the old sheet (settings/legacy) in place of that day's POS invoices.
 let siKey=null,siVal=[];
@@ -1628,14 +1629,14 @@ $('#eodBtn').addEventListener('click',()=>{
     const t=dayStats(d),txt=eodText(d,t);
     modal(`<h3>تقرير نهاية اليوم</h3><pre class="eodPre">${esc(txt.replace(/\*/g,''))}</pre>
       <a class="wa big" data-eodsend target="_blank" rel="noopener" href="${esc('https://wa.me/?text='+encodeURIComponent(txt))}">${WA_ICON}إرسال إلى مجموعة واتساب</a>
-      <div class="muted" style="text-align:center">أول ما ترسل التقرير ينقفل يوم ${esc(d)}، وأي بيع بعده ينحسب لليوم اللي بعده.</div>
+      <div class="muted" style="text-align:center">أول ما ترسل التقرير ينقفل يوم ${esc(d)}: أرقامه تبقى ظاهرة لين 12 الليل، وأي بيع بعده ينحسب لليوم اللي بعده.</div>
       <button data-close>إغلاق</button>`).querySelector('[data-eodsend]').addEventListener('click',()=>closeDay(d));
   });
 });
 
 function closeDay(d){
   const at=new Date().toISOString();db.closes={...(db.closes||{}),[d]:at};
-  fs.doc('meta/counters').set({closes:{[d]:at}},{merge:true}).then(()=>toast('انقفل يوم '+d+' ✓ المبيعات الجاية تنحسب لليوم '+todayK())).catch(x=>toast(errMsg(x)));
+  fs.doc('meta/counters').set({closes:{[d]:at}},{merge:true}).then(()=>toast('انقفل يوم '+d+' ✓ أي بيع بعده ينحسب لليوم اللي بعده')).catch(x=>toast(errMsg(x)));
   refresh('counters');
 }
 /* ---------- discount approval ---------- */
