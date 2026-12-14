@@ -215,6 +215,9 @@ td .bt{display:flex;gap:6px}
 .visit h3{margin:0 0 2px;font-size:16px}.visit .vTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.visit .vTop>b{font-size:38px;line-height:1}.visit .vRow{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0;font-size:14px;color:var(--mut,#666)}.visit .vBtns{display:grid;grid-template-columns:1fr 64px;gap:8px}.visit .vBtns .pri{min-height:52px;font-size:18px}
 #todayK{max-width:900px;margin:0 auto}
 .dashTile{display:flex;align-items:center;gap:14px;width:100%;text-align:right;background:linear-gradient(135deg,#111,#2b2b2b);color:#fff;border-radius:22px;padding:20px 18px;min-height:96px;margin-bottom:12px;box-shadow:0 8px 24px #0002}
+.tInvBtn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:-4px 0 12px;padding:12px 16px;border-radius:14px;font-size:15px;font-weight:600}
+.tInvRow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;text-align:right;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--soft)}
+.tInvRow b.am{font-size:18px}.tInvRow small{color:var(--mute);display:block;font-size:12px}
 .dashTile .dtIc{font-size:34px;background:#ffffff14;border-radius:16px;width:58px;height:58px;display:grid;place-items:center;flex:none}
 .dashTile .dtTx{flex:1;display:grid;gap:4px}.dashTile .dtTx>b{font-size:22px}.dashTile .dtTx>span{font-size:14px;opacity:.85;font-weight:500}.dashTile .dtTx>span b{font-size:15px;opacity:1}
 .posTile{background:var(--field);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}.posTile .dtIc{background:var(--soft)}
@@ -431,6 +434,7 @@ html.night select option{background:#202024;color:#ececec}
       <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
+        <button class="tInvBtn" id="tInvBtn" data-admin></button>
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
@@ -3620,7 +3624,18 @@ function renderHome(){
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=dayKey(now).slice(0,7),mtd=SI().filter(i=>dayKey(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span></span><span class="dtGo">‹</span>`;
+  $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
+// today's invoices, one line each with its amount; tap one for its details
+function todayInvList(){
+  const d=dayKey(new Date()),list=db.invoices.filter(i=>dayKey(i.date)===d).sort((a,b)=>b.date<a.date?-1:1);
+  const m=modal(`<div class="sec-title"><h2>🧾 فواتير اليوم (${list.length})</h2><button data-close class="ghost">إغلاق</button></div>
+    ${list.length?list.map(i=>`<button class="tInvRow" data-ti="${i.no}"><span><b>${i.no}</b><small>${new Date(i.date).toTimeString().slice(0,5)}</small></span><span>${esc(fullName(i)||'بدون اسم')}<small>${esc(i.pay||'')}${i.seller?' · '+esc(i.seller):''}</small></span><b class="am">${money(i.total)}</b></button>`).join('')
+      +`<div style="display:flex;justify-content:space-between;font-size:18px;padding:8px 4px"><b>المجموع</b><b>${money(list.reduce((a,i)=>a+i.total,0))} ريال</b></div>`
+      :'<div class="empty">ما فيه فواتير اليوم للحين</div>'}`,true);
+  m.querySelectorAll('[data-ti]').forEach(b=>b.addEventListener('click',()=>{m.remove();showDetails(db.invoices.find(i=>i.no===+b.dataset.ti),'inv')}));
+}
+$('#tInvBtn').addEventListener('click',todayInvList);
 function renderDashView(){const t=dayStats(dayKey(new Date()));renderDash(t,t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0)}
 /* ---------- owner dashboard (admin home) ---------- */
 const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
