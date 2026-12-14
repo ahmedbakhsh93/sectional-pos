@@ -669,6 +669,7 @@ html.night select option{background:#202024;color:#ececec}
             </div>
             <div><label for="sOwner">جوال المالك لطلبات الموافقة على الخصم (اختياري)</label><input id="sOwner" inputmode="tel" placeholder="05xxxxxxxx"></div>
             <div><label for="sSellers">أسماء الموظفين للأهداف (نفس أسماء حساباتهم، افصل بينها بفاصلة)</label><input id="sSellers" placeholder="خالد، نصر"></div>
+            <div><label for="sBStaff">🎁 الموظفين اللي لهم المكافأة (من يناير 2027: لو المبيعات 45,000 كل واحد ياخذ 1,000، وكل 5,000 زيادة = 1,000 زيادة لكل واحد)</label><input id="sBStaff" placeholder="خالد، نصر، ميزان"></div>
             <button class="pri" id="stSave">حفظ</button>
           </div>
       </div>
@@ -3237,7 +3238,7 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',bStaff:'خالد، نصر، ميزان',bBase:45000,bStep:5000,bAmt:1000,ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
 let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],legacy:{},stock:[],lastBk:''};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
@@ -3489,6 +3490,14 @@ $('#backBtn').addEventListener('click',()=>{let p=navStack.pop();while(p===curVi
 
 /* ---------- POS ---------- */
 const blank=()=>({type:'منتج',lines:[],pay:'شبكة',fromQuote:null,seller:'',approval:null});
+// staff bonus from Jan 2027: at 45,000 a month each one gets 1,000, and another 1,000 for every further 5,000
+function bonusOf(mk,sales){
+  if(mk<'2027-01')return null;
+  const s=db.settings,base=+s.bBase||45000,step=+s.bStep||5000,amt=+s.bAmt||1000;
+  const names=String(s.bStaff||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean);
+  const lvl=sales>=base?1+Math.floor((sales-base)/step):0,next=base+lvl*step;
+  return{per:lvl*amt,n:names.length,total:lvl*amt*names.length,names,amt,next,left:Math.max(0,next-sales)};
+}
 const sellerList=()=>String(db.settings.sellers||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean);
 let cur=blank();
 
@@ -3615,7 +3624,10 @@ function renderTarget(){
   $('#tgtBox').innerHTML=dayHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
     <div class="bar" style="margin-top:8px"><i class="${m.total>=m.target?'ok':''}" style="width:${Math.min(100,pctOf(m.total,m.target))}%"></i></div>
-    ${m.people.map(row).join('')}`;
+    ${m.people.map(row).join('')}${(B=>B&&B.n?`<div class="tday" style="margin-top:12px"><h3>🎁 مكافأة الشهر</h3>
+      <div class="big"><b>${money(B.per)}</b><span>ريال لكل موظف</span></div>
+      <div class="msg">باقي <b>${money(B.left)}</b> ريال وتصير المكافأة <b>${money(B.per+B.amt)}</b> لكل واحد</div>
+      <div class="bar"><i class="${B.per?'ok':''}" style="width:${Math.min(100,pctOf(m.total-(B.next-(B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000))),B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000)))}%"></i></div></div>`:'')(bonusOf(dayKey(new Date()).slice(0,7),m.total))}`;
 }
 function renderHome(){
   const h=new Date().getHours();
@@ -3717,7 +3729,8 @@ function monthData(mk,upTo){
   const disc=inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),pieces=items.reduce((s,x)=>s+(+x.qty||0),0);
   const pays={};inv.forEach(i=>pays[i.pay]=(pays[i.pay]||0)+i.total);
   const ex=db.expenses.filter(x=>inM(x.date)).reduce((s,x)=>s+x.amount,0);
-  const K=costsOf(mk),kTot=K.reduce((s,x)=>s+x.v,0),kG={};K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
+  const K=costsOf(mk),kG={};let kTot=K.reduce((s,x)=>s+x.v,0);K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
+  const B=bonusOf(mk,sales);if(B&&B.total){kTot+=B.total;kG['🎁 مكافآت الموظفين ('+B.n+' × '+money(B.per)+')']=B.total}
   const cogs=items.reduce((s,x)=>{if(x.inv.legacy)return s;const n=skKey(x.name),it=db.stock.find(y=>y.kind!=='خامة'&&(skKey(y.name)===n||(y.alias||[]).some(a=>skKey(a)===n)));return s+(it?(+x.qty||0)*(+it.cost||0):0)},0);
   return{cogs,legV,K:kTot,kG,inv,sales,prod,sec,footN,footDays:footDays.size,invOnFoot,newC,retC,wd,wdN,hr,disc,pieces,pays,ex,avg:inv.length?sales/inv.length:0};
 }
@@ -4857,7 +4870,7 @@ $('#ctFill').addEventListener('click',()=>{
   });
 });
 
-const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags',sOwner:'owner',sFloat:'float'};
+const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags',sOwner:'owner',sFloat:'float',sBStaff:'bStaff'};
 const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tTailor','float'];
 function renderQEdit(){
   const keys=[...new Set(db.quick.map(q=>q.sec+'\u0001'+q.g))];
