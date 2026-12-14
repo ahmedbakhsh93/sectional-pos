@@ -1566,7 +1566,7 @@ function monthReport(part){
   // every month of every year side by side: change against the same month the year before, and against the month before
   const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
     SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
-    const ys=[...new Set(Object.keys(day).map(d=>+d.slice(0,4)))].filter(y=>y<=cy).sort();if(!ys.length)return'';
+    const ys=[...new Set(Object.keys(day).map(d=>+d.slice(0,4)))].filter(y=>y<=cy).sort().slice(-3);if(!ys.length)return'';
     const mt=(y,m,upTo)=>{const k=y+'-'+String(m).padStart(2,'0');let t=0;for(const d in day)if(d.startsWith(k)&&(!upTo||+d.slice(8)<=upTo))t+=day[d];return t};
     const fut=(y,m)=>y>cy||(y===cy&&m>cm),cur=(y,m)=>y===cy&&m===cm;
     const cell=(y,m)=>{if(fut(y,m))return'<td>—</td>';const v=mt(y,m);if(!v)return'<td>—</td>';
