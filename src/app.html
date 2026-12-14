@@ -1569,14 +1569,15 @@ function monthReport(part){
     ${MONTHS_AR.map((n,k)=>`<tr><td>${n}</td>${ys.map(y=>cell(y,k+1)).join('')}</tr>`).join('')}
     <tr class="sum"><td>مجموع السنة</td>${ys.map((y,k)=>{const v=yt(y),p=k?yt(ys[k-1],y===cy):0;return`<td>${Math.round(v).toLocaleString('en-US')}<em>${y===cy?'لين اليوم ':''}${p?dl(ch(y===cy?v:v,p)):''}</em></td>`}).join('')}</tr>
     </tbody></table></div></div>`})();
+  const pmN=MONTHS_AR[+pk.slice(5)-1];
   const SUM=TG+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <h3 style="margin:16px 4px 8px;font-size:16px">📈 أرقام ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''} <span class="muted" style="font-size:13px;font-weight:500">· الأسهم مقارنة بـ${isCur?'نفس الفترة من ':''}${MONTHS_AR[+pk.slice(5)-1]}</span></h3>
   <div class="mkGrid">
-    ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
-    ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
+    ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)),pmN+': '+money(B.sales))}
+    ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)),pmN+': '+B.inv.length)}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
     ${k('نسبة الشراء',conv!=null?conv+'%':'—',conv!=null&&convB!=null?`<span class="kd ${conv>=convB?'up':'dn'}">${conv>=convB?'▲':'▼'}${Math.abs(conv-convB)} نقطة</span>`:'')}
-    ${k('متوسط الفاتورة',money(A.avg),dl(ch(A.avg,B.avg)))}
-    ${k('القطع المباعة',A.pieces,dl(ch(A.pieces,B.pieces)))}
+    ${k('متوسط الفاتورة',money(A.avg),dl(ch(A.avg,B.avg)),pmN+': '+money(B.avg))}
+    ${k('القطع المباعة',A.pieces,dl(ch(A.pieces,B.pieces)),pmN+': '+B.pieces)}
     ${k('عملاء جدد · عائدون',A.newC+' جديد · '+A.retC+' عائد','','حسب رقم الجوال')}
     ${k('الخصومات',money(A.disc),'',A.sales?Math.round(A.disc/A.sales*100)+'% من المبيعات':'')}
   </div>
