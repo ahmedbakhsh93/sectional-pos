@@ -3978,8 +3978,9 @@ function showPick(no,quiet){
     <dl class="kv">${[['العميل',fullName(inv)],['الجوال',inv.phone],['تاريخ التسليم',inv.due?fmtDay(inv.due):''],['الإجمالي',money(inv.total)+' ريال']].filter(r=>r[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
     <div>${inv.items.map(x=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.type)}: ${esc(x.name)} × ${x.qty}</span><b>${money(x.qty*x.price)}</b></div>`).join('')}</div>
     ${inv.delivered?`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم الاستلام</h2><div class="muted">${esc(fmtDate(inv.deliveredAt))} · ${esc(inv.deliveredBy||'')}${inv.deliveredTo?' · سُلّم إلى '+esc(inv.deliveredTo):''}</div></div>`
-      :`<div class="grid2"><button class="pri" data-to="العميل" style="min-height:64px;font-size:19px;background:var(--ok)">تسليم للعميل</button><button class="pri" data-to="المندوب" style="min-height:64px;font-size:19px">تسليم للمندوب</button></div>${inv.phone?'<button data-rdy style="min-height:52px">📣 إبلاغ العميل إن طلبه جاهز</button>':''}`}
-    ${inv.delivered?`<div class="grid2">${inv.phone?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+waPhone(inv.phone)+'?text='+encodeURIComponent(pickText(inv)))}">${WA_ICON}إبلاغ العميل بالاستلام</a>`:''}<button id="pkNext" style="min-height:56px">مسح طلب آخر</button></div>`:''}
+      :`<div class="grid2"><button class="pri" data-to="العميل" style="min-height:64px;font-size:19px;background:var(--ok)">تسليم للعميل</button><button class="pri" data-to="المندوب" style="min-height:64px;font-size:19px">تسليم للمندوب</button></div>${inv.phone?(waSt['ready:'+inv.no]?waLine('ready:'+inv.no):'<button data-rdy style="min-height:52px">📣 إبلاغ العميل إن طلبه جاهز</button>'):''}`}
+    ${inv.delivered?waLine('delivered:'+inv.no):''}
+    ${inv.delivered?`<div class="grid2">${inv.phone&&!['ok','busy'].includes(waSt['delivered:'+inv.no])?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+waPhone(inv.phone)+'?text='+encodeURIComponent(pickText(inv)))}">${WA_ICON}إبلاغ العميل بالاستلام</a>`:''}<button id="pkNext" style="min-height:56px">مسح طلب آخر</button></div>`:''}
   </div>`;
   box.querySelectorAll('[data-to]').forEach(b=>b.addEventListener('click',()=>{
     box.querySelectorAll('[data-to]').forEach(x=>x.disabled=true);
@@ -4552,12 +4553,14 @@ async function waApi(kind,inv){
   return j;
 }
 const WA_OK={invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
+const waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب تلقائي، استخدم زر الواتساب';
 function waAuto(kind,inv,el,onFail){
   if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(onFail)onFail();return}
-  if(el)el.textContent='📲 جاري الإرسال بالواتساب…';
-  waApi(kind,inv).then(()=>{if(el)el.textContent=WA_OK[kind];else toast(WA_OK[kind])})
-    .catch(e=>{console.warn('wa',e);const t='⚠️ ما انرسلت رسالة الواتساب تلقائي، استخدم زر الواتساب';if(el)el.textContent=t;else toast(t);if(onFail)onFail()});
+  const k=kind+':'+inv.no,upd=v=>{waSt[k]=v;if(el)el.textContent=v==='ok'?WA_OK[kind]:v==='fail'?WA_FAIL:'📲 جاري الإرسال بالواتساب…';if(pkShown===inv.no&&!el)showPick(inv.no,true)};
+  upd('busy');
+  waApi(kind,inv).then(()=>upd('ok')).catch(e=>{console.warn('wa',e);upd('fail');if(onFail)onFail()});
 }
+const waLine=k=>{const v=waSt[k];return v?`<div class="muted" style="text-align:center;font-weight:600">${v==='ok'?WA_OK[k.split(':')[0]]:v==='fail'?WA_FAIL:'📲 جاري الإرسال بالواتساب…'}</div>`:''};
 function invDone(inv){
   const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم استلام المبلغ ✓ · فاتورة ${inv.no}</h2></div>
     <div class="rcPrev">${receipt(inv,'inv','')}</div>
