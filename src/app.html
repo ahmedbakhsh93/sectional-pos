@@ -953,7 +953,10 @@ function subscribe(){
   const on=(q,f)=>unsubs.push(q.onSnapshot(f,e=>console.warn('sync',e.code)));
   on(fs.doc('settings/main'),d=>{if(d.exists)db.settings={...DEF_SET,...d.data()};brand();refresh('settings')});
   on(fs.doc('settings/legacy'),d=>{db.legacy=(d.exists&&d.data().days)||{};refresh('invoices');if(curView==='set')renderLegacy()});
-  on(fs.doc('catalog/main'),d=>{if(d.exists){const x=d.data();db.quick=x.quick||[];db.hidden=x.hidden||[]}refresh('catalog')});
+  on(fs.doc('catalog/main'),d=>{if(d.exists){const x=d.data();db.quick=x.quick||[];db.hidden=x.hidden||[];
+    // one-off price change asked by the owner on 14 Dec 2026: school chest logo 50 -> 45 (only until 16 Dec, so a later change by the owner stays)
+    const q=db.quick.find(i=>i.name==='لوقو مدارس صدر'&&i.price===50);
+    if(q&&me&&me.role==='admin'&&dayKey(new Date())<'2026-12-17'){q.price=45;saveCatalog()}}refresh('catalog')});
   on(fs.collection('customers'),q=>{const c={};q.forEach(d=>c[d.id]=d.data());db.customers=c;refresh('customers')});
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices')});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
