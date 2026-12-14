@@ -1538,7 +1538,17 @@ function monthReport(part){
   const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
   const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyRow('المبيعات',A.sales,C.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,C.inv.length,String)+lyRow('القطع',A.pieces,C.pieces,String)+lyRow('متوسط الفاتورة',A.avg,C.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
   const LM=`<div class="card dCard"><h3>🗓️ مقارنة بالشهر الماضي</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} مقابل ${MONTHS_AR[+pk.slice(5)-1]}${isCur?` (1–${now.getDate()})`:''}</div>${B.inv.length?lyRow('المبيعات',A.sales,B.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,B.inv.length,String)+lyRow('القطع',A.pieces,B.pieces,String)+lyRow('متوسط الفاتورة',A.avg,B.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[+pk.slice(5)-1]} في النظام.</div>`}</div>`;
-  const SUM=LM+LY+weekYears()+`  <div class="mkGrid">
+  // every month of this year against the same month last year (the current month only up to today, on both sides)
+  const MY=(()=>{const tk=todayK(),Y=+tk.slice(0,4),td=+tk.slice(8),cm=+tk.slice(5,7),day={};
+    SI().forEach(i=>{const d=bizDay(i.date);if(d.startsWith(Y+'-')||d.startsWith((Y-1)+'-'))day[d]=(day[d]||0)+i.total});
+    const tot=(y,m,upTo)=>Object.entries(day).reduce((t,[d,v])=>d.startsWith(y+'-'+String(m).padStart(2,'0'))&&(!upTo||+d.slice(8)<=upTo)?t+v:t,0);
+    let sa=0,sb=0;const rows=[];
+    for(let m=1;m<=cm;m++){const up=m===cm?td:0,a=tot(Y,m,up),b=tot(Y-1,m,up);sa+=a;sb+=b;
+      rows.push(`<tr><td>${MONTHS_AR[m-1]}${up?`<em>1–${td}</em>`:''}</td><td>${money(a)}</td><td>${b?money(b):'—'}</td><td>${dl(ch(a,b))}</td></tr>`)}
+    return`<div class="card dCard"><h3>📊 كل شهر: ${Y} مقابل ${Y-1}</h3><div class="muted" style="margin:-4px 0 8px">الشهر الحالي محسوب لين اليوم في السنتين.</div>
+    <table class="wyT"><thead><tr><th>الشهر</th><th>${Y}</th><th>${Y-1}</th><th>الفرق</th></tr></thead><tbody>${rows.join('')}
+    <tr class="sum"><td>لين اليوم</td><td>${money(sa)}</td><td>${sb?money(sb):'—'}</td><td>${dl(ch(sa,sb))}</td></tr></tbody></table></div>`})();
+  const SUM=LM+LY+MY+weekYears()+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
