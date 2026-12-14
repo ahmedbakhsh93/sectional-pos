@@ -34,13 +34,14 @@ service cloud.firestore {
       allow read, create, update: if isStaff();
       allow delete: if isAdmin();
     }
-    // a discount by a cashier needs an approval the owner gave for exactly that amount
+    // a discount or a partial payment by a cashier needs an approval the owner gave for exactly that amount
     function apprOk() {
       let d = request.resource.data;
-      return d.get('disc', 0) == 0 || isAdmin()
+      return (d.get('disc', 0) == 0 && d.get('rest', 0) == 0) || isAdmin()
         || (d.get('approval', '') is string && d.get('approval', '') != ''
             && get(/databases/$(database)/documents/approvals/$(d.approval)).data.status == 'approved'
-            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.disc == d.disc
+            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.disc == d.get('disc', 0)
+            && get(/databases/$(database)/documents/approvals/$(d.approval)).data.get('rest', 0) == d.get('rest', 0)
             && get(/databases/$(database)/documents/approvals/$(d.approval)).data.uid == request.auth.uid);
     }
     match /approvals/{id} {
@@ -57,9 +58,10 @@ service cloud.firestore {
     match /invoices/{id} {
       allow read: if isStaff();
       allow create: if isStaff() && apprOk();
-      // staff may only mark an order as collected
+      // staff may only take the rest of a partial payment and mark an order as collected (never with money still owed)
       allow update: if isAdmin()
-        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo']));
+        || (isStaff() && request.resource.data.get('rest', 0) == 0
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['delivered', 'deliveredAt', 'deliveredBy', 'deliveredTo', 'rest', 'paid', 'parts']));
       allow delete: if isAdmin();
     }
     match /quotes/{id} {
