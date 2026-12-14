@@ -243,7 +243,7 @@ html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:
 .wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}.myT .kd{font-size:10px;padding:0 4px}.myT td em{white-space:nowrap}
 .skRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.skRow .skQ{font-size:22px;font-weight:800;text-align:center;min-width:64px}.skRow .skQ.low{color:var(--bad,#c0392b)}.skRow .skB{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.skRow .skB button{min-height:40px;padding:0 12px}
 .koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
-.dCard{margin-bottom:12px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
+.dCard{margin-bottom:12px}details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:16px;min-height:44px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:'عرض ▾';font-size:13px;font-weight:700;color:var(--main);border:1.5px solid var(--line);border-radius:99px;padding:4px 12px;white-space:nowrap}details.fold[open]>summary::after{content:'إخفاء ▴'}details.fold[open]>summary{margin-bottom:10px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
 .dMid{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 0}.dMid b{font-size:30px}.dMid span{color:var(--mute);font-size:14px}
 .pace{position:relative;height:12px;border-radius:99px;background:var(--soft);margin:8px 0 10px}.pace i{position:absolute;top:0;bottom:0;right:0;border-radius:99px;background:var(--main)}.pace i.ok{background:var(--ok)}
 .pace em{position:absolute;top:-5px;bottom:-5px;width:3px;margin-right:-1.5px;background:#c98a12;border-radius:2px}
@@ -1479,6 +1479,10 @@ function ordersCard(A,mk){
     <div class="hrs" style="height:44px;margin-top:4px" aria-hidden="true">${hrs.map(h=>`<div title="${h}:00 · ${A.hr[h]} فاتورة"><i style="height:${Math.max(4,A.hr[h]/hrMax*100)}%"></i><span>${h%12||12}</span></div>`).join('')}</div></div>`:''}
   </div>`;
 }
+// a dashboard card that opens with a button; it stays open after the page refreshes
+const foldOpen=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fold')){d.open?foldOpen.add(d.dataset.f):foldOpen.delete(d.dataset.f)}},true);
+function fold(html,key){if(!html)return'';return html.replace(/<div class="card dCard"><h3>([\s\S]*?)<\/h3>/,(m,t)=>`<details class="card dCard fold" data-f="${key}"${foldOpen.has(key)?' open':''}><summary>${t}</summary>`).replace(/<\/div>\s*$/,'</details>')}
 function weekYears(){
   const day={};SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
@@ -1557,7 +1561,7 @@ function monthReport(part){
     ${MONTHS_AR.map((n,k)=>`<tr><td>${n}</td>${ys.map(y=>cell(y,k+1)).join('')}</tr>`).join('')}
     <tr class="sum"><td>مجموع السنة</td>${ys.map((y,k)=>{const v=yt(y),p=k?yt(ys[k-1],y===cy):0;return`<td>${Math.round(v).toLocaleString('en-US')}<em>${y===cy?'لين اليوم ':''}${p?dl(ch(y===cy?v:v,p)):''}</em></td>`}).join('')}</tr>
     </tbody></table></div></div>`})();
-  const SUM=LM+LY+MY+weekYears()+`  <div class="mkGrid">
+  const SUM=LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
@@ -1578,7 +1582,7 @@ function monthReport(part){
       <button class="line-btn" data-go="cost" style="width:100%;margin-top:10px">💰 ${A.K?'مصاريف المحل':'سجّل الإيجار والرواتب والرسوم'}</button>
     </div>
 </div>`;
-  return H.replace('id="dashM"','id="detM"')+SUM+PR+`<div class="dGrid">
+  return H.replace('id="dashM"','id="detM"')+SUM+fold(PR.trim(),'pr')+`<div class="dGrid">
     <div class="card dCard"><h3>المبيعات حسب القسم</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
     <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
     ${ordersCard(A,mk)}
