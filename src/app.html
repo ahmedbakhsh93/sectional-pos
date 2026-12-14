@@ -2281,18 +2281,18 @@ async function waApi(kind,inv){
   const tok=await firebase.auth().currentUser.getIdToken();
   const r=await fetch(WA_API,{method:'POST',headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+  if(!r.ok||!j.ok){const d=j.detail||{},dm=(d.error&&(d.error.message||d.error.code))||d.message||'';throw new Error((j.error||('HTTP '+r.status))+(dm?' – '+dm:''))}
   return j;
 }
 const WA_OK={quote:'✅ انرسل عرض السعر للعميل بالواتساب',invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
-const waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب، اضغط إعادة الإرسال';
+const waWhy={},waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب، اضغط إعادة الإرسال';
 function waAuto(kind,inv,el,onFail){
   if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(onFail)onFail();return}
-  const k=kind+':'+inv.no,upd=v=>{waSt[k]=v;if(el)el.textContent=v==='ok'?WA_OK[kind]:v==='fail'?WA_FAIL:'📲 جاري الإرسال بالواتساب…';if(pkShown===inv.no&&!el)showPick(inv.no,true)};
+  const k=kind+':'+inv.no,upd=(v,why)=>{waSt[k]=v;if(why)waWhy[k]=why;if(el)el.textContent=v==='ok'?WA_OK[kind]:v==='fail'?WA_FAIL+(why?' ('+why+')':''):'📲 جاري الإرسال بالواتساب…';if(pkShown===inv.no&&!el)showPick(inv.no,true)};
   upd('busy');
-  waApi(kind,inv).then(()=>upd('ok')).catch(e=>{console.warn('wa',e);upd('fail');if(onFail)onFail()});
+  waApi(kind,inv).then(()=>upd('ok')).catch(e=>{console.warn('wa',e);upd('fail',String(e&&e.message||e).slice(0,140));if(onFail)onFail()});
 }
-const waLine=k=>{const v=waSt[k];return v?`<div class="muted" style="text-align:center;font-weight:600">${v==='ok'?WA_OK[k.split(':')[0]]:v==='fail'?WA_FAIL:'📲 جاري الإرسال بالواتساب…'}</div>`:''};
+const waLine=k=>{const v=waSt[k];return v?`<div class="muted" style="text-align:center;font-weight:600">${v==='ok'?WA_OK[k.split(':')[0]]:v==='fail'?WA_FAIL+(waWhy[k]?' ('+esc(waWhy[k])+')':''):'📲 جاري الإرسال بالواتساب…'}</div>`:''};
 function invDone(inv){
   const m=modal(`<div class="done"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M20 33l8 8 16-17"/></svg><h2>تم استلام المبلغ ✓ · فاتورة ${inv.no}</h2></div>
     <div class="rcPrev">${receipt(inv,'inv','')}</div>
