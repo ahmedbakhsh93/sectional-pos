@@ -240,7 +240,7 @@ td .bt{display:flex;gap:6px}
 html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:#4a1c1a;color:#ff9b93}html.night .hrs i{background:#e9e9ea}
 .meth.m3{grid-template-columns:repeat(3,1fr)}
 .koTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}.koTot b{font-size:24px}
-.wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}
+.wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}.myT .kd{font-size:10px;padding:0 4px}.myT td em{white-space:nowrap}
 .skRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.skRow .skQ{font-size:22px;font-weight:800;text-align:center;min-width:64px}.skRow .skQ.low{color:var(--bad,#c0392b)}.skRow .skB{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.skRow .skB button{min-height:40px;padding:0 12px}
 .koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
 .dCard{margin-bottom:12px}.dCard h3{margin:0 0 10px;font-size:16px}.dHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.dHead h3{margin:0}
@@ -3840,16 +3840,21 @@ function monthReport(part){
     <div style="margin:8px 0;height:10px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;border-radius:6px;background:${p>=100?'var(--ok)':'var(--acc)'};width:${Math.min(100,p)}%"></i></div>
     <div style="font-weight:700">${left?`باقي ${money(left)} ريال ونتعدى ${MONTHS_AR[mm-1]} السنة اللي فاتت`:`🎉 تعدينا ${MONTHS_AR[mm-1]} السنة اللي فاتت بـ ${money(A.sales-F)} ريال`}</div></div>`})():`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
   const LM=`<div class="card dCard"><h3>🗓️ مقارنة بالشهر الماضي</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} مقابل ${MONTHS_AR[+pk.slice(5)-1]}${isCur?` (1–${now.getDate()})`:''}</div>${B.inv.length?lyRow('المبيعات',A.sales,B.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,B.inv.length,String)+lyRow('القطع',A.pieces,B.pieces,String)+lyRow('متوسط الفاتورة',A.avg,B.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[+pk.slice(5)-1]} في النظام.</div>`}</div>`;
-  // every month of this year against the same month last year (the current month only up to today, on both sides)
-  const MY=(()=>{const tk=todayK(),Y=+tk.slice(0,4),td=+tk.slice(8),cm=+tk.slice(5,7),day={};
-    SI().forEach(i=>{const d=bizDay(i.date);if(d.startsWith(Y+'-')||d.startsWith((Y-1)+'-'))day[d]=(day[d]||0)+i.total});
-    const tot=(y,m,upTo)=>Object.entries(day).reduce((t,[d,v])=>d.startsWith(y+'-'+String(m).padStart(2,'0'))&&(!upTo||+d.slice(8)<=upTo)?t+v:t,0);
-    let sa=0,sb=0;const rows=[];
-    for(let m=1;m<=cm;m++){const up=m===cm?td:0,a=tot(Y,m,up),b=tot(Y-1,m,up);sa+=a;sb+=b;
-      rows.push(`<tr><td>${MONTHS_AR[m-1]}${up?`<em>1–${td}</em>`:''}</td><td>${money(a)}</td><td>${b?money(b):'—'}</td><td>${dl(ch(a,b))}</td></tr>`)}
-    return`<div class="card dCard"><h3>📊 كل شهر: ${Y} مقابل ${Y-1}</h3><div class="muted" style="margin:-4px 0 8px">الشهر الحالي محسوب لين اليوم في السنتين.</div>
-    <table class="wyT"><thead><tr><th>الشهر</th><th>${Y}</th><th>${Y-1}</th><th>الفرق</th></tr></thead><tbody>${rows.join('')}
-    <tr class="sum"><td>لين اليوم</td><td>${money(sa)}</td><td>${sb?money(sb):'—'}</td><td>${dl(ch(sa,sb))}</td></tr></tbody></table></div>`})();
+  // every month of every year side by side: change against the same month the year before, and against the month before
+  const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
+    SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
+    const ys=[...new Set(Object.keys(day).map(d=>+d.slice(0,4)))].filter(y=>y<=cy).sort();if(!ys.length)return'';
+    const mt=(y,m,upTo)=>{const k=y+'-'+String(m).padStart(2,'0');let t=0;for(const d in day)if(d.startsWith(k)&&(!upTo||+d.slice(8)<=upTo))t+=day[d];return t};
+    const fut=(y,m)=>y>cy||(y===cy&&m>cm),cur=(y,m)=>y===cy&&m===cm;
+    const cell=(y,m)=>{if(fut(y,m))return'<td>—</td>';const v=mt(y,m);if(!v)return'<td>—</td>';
+      const up=cur(y,m)?td:0,py=mt(y-1,m,up),pm=m>1?mt(y,m-1,up):mt(y-1,12,up);
+      return`<td>${Math.round(v).toLocaleString('en-US')}<em>${py?'سنة '+dl(ch(cur(y,m)?mt(y,m,td):v,py)):''}${pm?' شهر '+dl(ch(v,pm)):''}</em></td>`};
+    const yt=(y,upTo)=>{let t=0;for(let m=1;m<=12;m++)if(!fut(y,m))t+=upTo&&m>cm?0:mt(y,m,upTo&&m===cm?td:0);return t};
+    return`<div class="card dCard"><h3>📊 كل شهر، سنة بسنة</h3><div class="muted" style="margin:-4px 0 8px">تحت كل رقم: «سنة» = الفرق عن نفس الشهر السنة اللي قبلها، «شهر» = الفرق عن الشهر اللي قبله. الشهر الحالي محسوب لين اليوم.</div>
+    <div class="scroll"><table class="wyT myT"><thead><tr><th>الشهر</th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
+    ${MONTHS_AR.map((n,k)=>`<tr><td>${n}</td>${ys.map(y=>cell(y,k+1)).join('')}</tr>`).join('')}
+    <tr class="sum"><td>مجموع السنة</td>${ys.map((y,k)=>{const v=yt(y),p=k?yt(ys[k-1],y===cy):0;return`<td>${Math.round(v).toLocaleString('en-US')}<em>${y===cy?'لين اليوم ':''}${p?dl(ch(y===cy?v:v,p)):''}</em></td>`}).join('')}</tr>
+    </tbody></table></div></div>`})();
   const SUM=LM+LY+MY+weekYears()+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
