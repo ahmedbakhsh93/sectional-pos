@@ -794,6 +794,7 @@ html.night select option{background:#202024;color:#ececec}
             <textarea id="lgTxt" rows="6" dir="ltr" placeholder="2026-12-01 240 315 45 8 16"></textarea>
             <div class="muted" id="lgSum"></div>
             <button class="pri" id="lgSave">حفظ</button>
+            <button class="line-btn" id="lgCopy" type="button">📋 تقدير 2024: نسخة من 2025 ناقص 20%</button>
           </div>
           <div class="card stack">
             <h2>البيانات</h2>
@@ -2738,6 +2739,19 @@ $('#lgSave').addEventListener('click',async()=>{
     const [cash,card,bank,tx,qty]=m.slice(1).map(x=>+x||0);days[d]={cash,card,bank,tx,qty}});
   if(bad.length){toast('سطر غير صحيح: '+bad[0]);return}
   try{await fs.doc('settings/legacy').set({days});toast('تم الحفظ')}catch(e){toast('تعذر الحفظ: '+e.message)}
+});
+// 2024 has no records: estimate it as 2025 less 20% (every day and month line, amounts and counts)
+$('#lgCopy').addEventListener('click',()=>{
+  const L=db.legacy||{},src=Object.keys(L).filter(k=>k.startsWith('2025-'));
+  if(!src.length){toast('ما فيه أرقام لسنة 2025 أنسخ منها');return}
+  const had=Object.keys(L).filter(k=>k.startsWith('2024-')).length;
+  confirmBox(`أنسخ ${src.length} سطر من 2025 إلى 2024 بعد خصم 20%؟${had?` (بتنمسح ${had} سطر موجودة لسنة 2024)`:''}`,async()=>{
+    const days={};for(const k in L)if(!k.startsWith('2024-'))days[k]=L[k];
+    const f=v=>Math.round((+v||0)*0.8*100)/100,n=v=>Math.round((+v||0)*0.8);
+    for(const k of src){const v=L[k],k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;
+      days[k2]=k.length===7?{total:f(v.total)}:{cash:f(v.cash),card:f(v.card),bank:f(v.bank),tx:n(v.tx),qty:n(v.qty)}}
+    try{await fs.doc('settings/legacy').set({days});toast('تم ✓ انضافت 2024 تقديرياً')}catch(e){toast('تعذر الحفظ: '+e.message)}
+  });
 });
 $('#myPw').addEventListener('click',()=>pwModal(me.uid));
 function renderUsers(){
