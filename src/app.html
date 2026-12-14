@@ -1553,7 +1553,7 @@ function monthReport(part){
       <div style="height:8px;border-radius:6px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${ok?'var(--ok)':'#d64545'}"></i></div>${sub?`<div class="muted" style="font-size:12px">${sub}</div>`:''}</div>`};
     const rows=(tg?ln('المبيعات مقابل التارقت',A.sales,tg,money,isCur&&A.sales<tg?'باقي '+money(tg-A.sales)+' ريال':''):'')+
       (F.inv.length?ln('العملاء (الفواتير)',A.inv.length,F.inv.length,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('القطع',A.pieces,F.pieces,String,`${MONTHS_AR[mm-1]} ${yy-1} كامل`)+ln('متوسط الفاتورة',A.avg,F.avg,money,`${MONTHS_AR[mm-1]} ${yy-1}`):'');
-    return rows?`<div class="card dCard"><h3>🎯 ${MONTHS_AR[mm-1]} ${yy}: التارقت والسنة اللي فاتت</h3><div class="muted" style="margin:-4px 0 4px">أخضر = عدّينا، أحمر = لسا.</div>${rows}</div>`:''})();
+    return rows?`<div class="card dCard"><h3>🎯 ${MONTHS_AR[mm-1]} ${yy}: التارقت</h3><div class="muted" style="margin:-4px 0 4px">أخضر = عدّينا، أحمر = لسا.</div>${rows}</div>`:''})();
   // every month of every year side by side: change against the same month the year before, and against the month before
   const MY=(()=>{const tk=todayK(),cy=+tk.slice(0,4),cm=+tk.slice(5,7),td=+tk.slice(8),day={};
     SI().forEach(i=>{const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
