@@ -1537,7 +1537,8 @@ function monthReport(part){
 `;
   const lyRow=(l,a,c,f)=>`<div class="dRow"><span>${l}</span><span><b>${f(a)}</b> <span class="muted">مقابل ${f(c)}</span> ${dl(ch(a,c))||''}</span></div>`;
   const LY=`<div class="card dCard"><h3>📅 مقارنة بالسنة الماضية</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} ${yy} مقابل ${MONTHS_AR[mm-1]} ${yy-1}${isCur?` (1–${now.getDate()})`:''}</div>${hasC?lyRow('المبيعات',A.sales,C.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,C.inv.length,String)+lyRow('القطع',A.pieces,C.pieces,String)+lyRow('متوسط الفاتورة',A.avg,C.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[mm-1]} ${yy-1} في النظام.</div>`}</div>`;
-  const SUM=LY+weekYears()+`  <div class="mkGrid">
+  const LM=`<div class="card dCard"><h3>🗓️ مقارنة بالشهر الماضي</h3><div class="muted" style="margin:-4px 0 8px">${MONTHS_AR[mm-1]} مقابل ${MONTHS_AR[+pk.slice(5)-1]}${isCur?` (1–${now.getDate()})`:''}</div>${B.inv.length?lyRow('المبيعات',A.sales,B.sales,money)+lyRow('العملاء (الفواتير)',A.inv.length,B.inv.length,String)+lyRow('القطع',A.pieces,B.pieces,String)+lyRow('متوسط الفاتورة',A.avg,B.avg,money):`<div class="muted">ما فيه بيانات لـ ${MONTHS_AR[+pk.slice(5)-1]} في النظام.</div>`}</div>`;
+  const SUM=LM+LY+weekYears()+`  <div class="mkGrid">
     ${k('المبيعات',money(A.sales),dl(ch(A.sales,B.sales)))}
     ${k('العملاء (الفواتير)',A.inv.length,dl(ch(A.inv.length,B.inv.length)))}
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
