@@ -3478,8 +3478,8 @@ $('#waOpen').addEventListener('click',()=>{
   const phone=/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
   if(!phone){window.open('https://web.whatsapp.com/','sectional-wa');return}
   modal(`<div class="sec-title"><h2>💬 واتساب المحل</h2><button data-close class="ghost">إغلاق</button></div>
-    <div>على الجوال افتح تطبيق <b>واتساب للأعمال</b> المربوط برقم المحل.</div>
-    <div class="muted">أول مرة بس: حمّل WhatsApp Business، وفي شاشة البداية اختر <b>ربط بحساب موجود</b>، والمالك يمسح الرمز من جواله (الإعدادات ← الأجهزة المرتبطة). ما أحد يطلع من حسابه.</div>
+    <div>على الجوال: افتح تطبيق <b>WhatsApp Business</b> (أيقونة B الخضراء) من شاشة جوالك.</div>
+    <div class="muted">ما عندك؟ أول مرة بس:<br>١. حمّل WhatsApp Business وافتحه.<br>٢. اختر <b>Link to existing account</b>.<br>٣. المالك يمسح الرمز من جواله (الإعدادات ← الأجهزة المرتبطة ← ربط جهاز).</div>
     <button data-close>تمام</button>`,true);
 });
 $('#backBtn').addEventListener('click',()=>{let p=navStack.pop();while(p===curView&&navStack.length)p=navStack.pop();go(p||'home',true)});
