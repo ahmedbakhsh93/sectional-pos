@@ -3891,6 +3891,7 @@ $('#eodBtn').addEventListener('click',()=>{
 /* ---------- discount approval ---------- */
 function apprText(a){return a.kind==='leave'?`طلب إجازة (${a.ltype})\nمن ${a.from} إلى ${a.to} · ${a.days} ${a.days==1?'يوم':'أيام'}${a.note?'\nالسبب: '+a.note:''}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`
   :a.kind==='otreq'?`طلب عمل إضافي\nالتاريخ: ${a.date} · ${hrs(a.hours)}${a.note?'\nالسبب: '+a.note:''}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`
+  :a.kind==='del'?`طلب حذف فاتورة ${a.no}\nالمبلغ: ${money(a.total)} ريال${a.cust?'\nالعميل: '+a.cust:''}\nالسبب: ${a.note}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`
   :a.kind==='ot'?`طلب موافقة على عمل إضافي (أوفر تايم)\nالمبلغ: ${money(a.amount)} ريال${a.note?'\nالتفاصيل: '+a.note:''}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`
   :`طلب موافقة على خصم\nالخصم: ${money(a.disc)} ريال\nقبل الخصم: ${money(a.sub)} ريال، بعد الخصم: ${money(a.total)} ريال${a.cust?'\nالعميل: '+a.cust:''}\nالموظف: ${a.by}\nيرجى فتح النظام للموافقة أو الرفض.`}
 async function requestApproval(data,html,onOk,noMsg){
@@ -3911,6 +3912,50 @@ async function requestApproval(data,html,onOk,noMsg){
     else if(st==='rejected'){close();modal(`<h3>رفض المالك الطلب</h3><div class="muted">${noMsg}</div><button data-close>حسناً</button>`)}
   },()=>{});
 }
+/* ---------- deleting an invoice made by mistake: the owner deletes, a cashier asks the owner first ---------- */
+function askDelInv(inv){
+  const m=modal(`<h3>🗑️ حذف فاتورة ${inv.no}</h3>
+    <div class="muted">${esc(fullName(inv)||'بدون اسم')} · <b>${money(inv.total)}</b> ريال · ${esc(fmtDate(inv.date))}</div>
+    <div><label for="delWhy">سبب الحذف</label><input id="delWhy" placeholder="مثال: انعملت بالغلط مرتين"></div>
+    <div class="toolbar"><button class="del" data-y>${me.role==='admin'?'حذف':'إرسال طلب الحذف للمالك'}</button><button data-close>إلغاء</button></div>`);
+  m.querySelector('[data-y]').addEventListener('click',async()=>{
+    const why=$('#delWhy').value.trim();if(!why){toast('اكتب سبب الحذف');return}
+    m.remove();
+    const a={kind:'del',no:inv.no,total:inv.total,cust:fullName(inv)||'',note:why};
+    if(me.role==='admin'){
+      busy(true);
+      try{const ref=fs.collection('approvals').doc();await ref.set({status:'pending',...a,by:me.name,uid:me.uid,at:new Date().toISOString()});
+        await delInvoice(inv,ref.id);toast('انحذفت الفاتورة '+inv.no+' ✓')}catch(e){toast(errMsg(e))}
+      busy(false);return;
+    }
+    requestApproval(a,`حذف فاتورة <b>${inv.no}</b> بقيمة ${money(inv.total)} ريال.<br>السبب: ${esc(why)}`,
+      ()=>toast('وافق المالك وانحذفت الفاتورة '+inv.no+' ✓'),'الفاتورة باقية زي ما هي.');
+  });
+}
+// removes the invoice and undoes what it did: customer visits, spending and points, and the stock it took
+async function delInvoice(inv,apprId){
+  const now=new Date().toISOString();
+  const mv=await fs.collection('stockMoves').where('no','==',inv.no).get();
+  const back=mv.docs.map(d=>d.data()).filter(x=>x.why==='بيع'&&db.stock.some(s=>s.id===x.sid));
+  await fs.runTransaction(async tx=>{
+    const ref=fs.doc('invoices/'+inv._id),cur=await tx.get(ref);
+    if(!cur.exists)throw{code:'gone'};
+    let cRef=null,c=null;
+    if(inv.phone){cRef=fs.doc('customers/'+inv.phone);const cd=await tx.get(cRef);if(cd.exists)c=cd.data()}
+    if(c){
+      let lots=ptsLots(c),e=+inv.earned||0;
+      for(let k=lots.length-1;k>=0&&e>0;k--){const x=Math.min(lots[k].p,e);lots[k].p-=x;e-=x}
+      lots=lots.filter(l=>l.p>0);
+      if(+inv.ptsUsed>0){lots.push({d:dayKey(inv.date),p:+inv.ptsUsed});lots.sort((a,b)=>a.d<b.d?-1:1)}
+      tx.update(cRef,{visits:Math.max(0,(c.visits||0)-1),spent:r2(Math.max(0,(c.spent||0)-inv.total)),lots,points:lots.reduce((a,l)=>a+l.p,0)});
+    }
+    for(const x of back){tx.update(fs.doc('stock/'+x.sid),{qty:firebase.firestore.FieldValue.increment(-x.d),at:now});
+      tx.set(fs.collection('stockMoves').doc(),{sid:x.sid,name:x.name,d:-x.d,why:'حذف فاتورة',no:inv.no,at:now,user:me.name})}
+    const {_id,...snap}=cur.data();
+    tx.update(fs.doc('approvals/'+apprId),{status:'approved',decidedBy:me.name,decidedAt:now,snap});
+    tx.delete(ref);
+  });
+}
 function askApproval(t,cu,print){
   requestApproval({kind:'disc',disc:t.disc,sub:t.sub,total:t.total,cust:fullName(cu),phone:cu.phone||'',items:cur.lines.map(x=>`${x.type}: ${x.name} × ${x.qty}`).slice(0,12)},
     `خصم <b>${money(t.disc)}</b> ريال على فاتورة بقيمة ${money(t.sub)} ريال.<br>ستُحفظ الفاتورة تلقائياً بعد الموافقة.`,
@@ -3929,6 +3974,8 @@ function fillAppr(m){
     <div>${esc(a.ltype)} · من ${esc(a.from)} إلى ${esc(a.to)}</div>${a.note?`<div>${esc(a.note)}</div>`:''}<div class="muted">الموظف: ${esc(a.by)}</div>`
     :a.kind==='otreq'?`<div class="sec-title"><span class="amt">عمل إضافي ${hrs(a.hours)}</span><span class="muted">${esc(fmtDate(a.at))}</span></div>
     <div>بتاريخ ${esc(a.date)}</div>${a.note?`<div>${esc(a.note)}</div>`:''}<div class="muted">الموظف: ${esc(a.by)}</div>`
+    :a.kind==='del'?`<div class="sec-title"><span class="amt">🗑️ حذف فاتورة ${a.no}</span><span class="muted">${esc(fmtDate(a.at))}</span></div>
+    <div>المبلغ <b>${money(a.total)}</b> ريال${a.cust?' · العميل: '+esc(a.cust):''}</div><div>السبب: ${esc(a.note||'')}</div><div class="muted">الموظف: ${esc(a.by)}</div>`
     :a.kind==='ot'?`<div class="sec-title"><span class="amt">عمل إضافي ${money(a.amount)} ريال</span><span class="muted">${esc(fmtDate(a.at))}</span></div>
     ${a.note?`<div>${esc(a.note)}</div>`:''}<div class="muted">الموظف: ${esc(a.by)}</div>`:`<div class="sec-title"><span class="amt">خصم ${money(a.disc)} ريال</span><span class="muted">${esc(fmtDate(a.at))}</span></div>
     <div>الفاتورة: ${money(a.sub)} ← <b>${money(a.total)}</b> ريال · نسبة الخصم ${a.sub?Math.round(a.disc/a.sub*100):0}%</div>
@@ -3943,6 +3990,13 @@ $('#apprBar').addEventListener('click',()=>{
   m.addEventListener('click',e=>{
     const b=e.target.closest('[data-ok],[data-no]');if(!b)return;
     const id=b.dataset.ok||b.dataset.no;b.disabled=true;
+    const ap=db.appr.find(x=>x.id===id);
+    if(b.dataset.ok&&ap&&ap.kind==='del'){
+      const inv=db.invoices.find(i=>i.no===ap.no);
+      (inv?delInvoice(inv,id):fs.doc('approvals/'+id).update({status:'rejected',decidedBy:me.name,decidedAt:new Date().toISOString(),note2:'الفاتورة غير موجودة'}))
+        .then(()=>toast(inv?'تمت الموافقة وانحذفت الفاتورة '+ap.no+' ✓':'الفاتورة مو موجودة')).catch(e=>{b.disabled=false;toast(e.code==='gone'?'الفاتورة انحذفت من قبل':errMsg(e))});
+      return;
+    }
     fs.doc('approvals/'+id).update({status:b.dataset.ok?'approved':'rejected',decidedBy:me.name,decidedAt:new Date().toISOString()})
       .then(()=>toast(b.dataset.ok?'تمت الموافقة ✓':'تم الرفض')).catch(e=>{b.disabled=false;toast(errMsg(e))});
   });
@@ -4689,7 +4743,9 @@ async function showDetails(d,kind){
     <div>${d.items.map(x=>`<div class="r" style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.type)}: ${esc(x.name)} × ${x.qty}</span><b>${money(x.qty*x.price)}</b></div>`).join('')}</div>
     <div class="grid2"><button class="pri" data-im>إرسال PDF</button><button data-pr>طباعة</button></div>
     ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}
-    ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}`,true);
+    ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}
+    ${isQ||d.legacy?'':'<button class="del" data-idel>🗑️ حذف الفاتورة</button>'}`,true);
+  m.querySelector('[data-idel]')?.addEventListener('click',()=>{m.remove();askDelInv(d)});
   m.querySelector('[data-wsi]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto(isQ?'quote':'invoice',d,m.querySelector('[data-wst]'),()=>{e.target.disabled=false})});
   m.querySelector('[data-im]').addEventListener('click',()=>{m.remove();shareDoc(d,kind)});
   m.querySelector('[data-rdy]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto('ready',d)});
