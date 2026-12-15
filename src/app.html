@@ -241,6 +241,7 @@ td .bt{display:flex;gap:6px}
 html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:#4a1c1a;color:#ff9b93}html.night .hrs i{background:#e9e9ea}
 .meth.m3{grid-template-columns:repeat(3,1fr)}
 .koTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}.koTot b{font-size:24px}
+.depNote{display:block;width:100%;text-align:right;margin:0 0 12px;padding:14px 16px;border-radius:14px;border:2px solid #d4a537;background:#d4a53722;color:inherit;font-size:16px;font-weight:700;line-height:1.6}.depNote small{display:block;font-weight:500;font-size:13px;opacity:.85}
 .wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}.myT .kd{font-size:10px;padding:0 4px}.myT td em{white-space:nowrap;line-height:1.7}.myT{font-size:13px}.myT th,.myT td{padding:7px 2px}
 .skRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.skRow .skQ{font-size:22px;font-weight:800;text-align:center;min-width:64px}.skRow .skQ.low{color:var(--bad,#c0392b)}.skRow .skB{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.skRow .skB button{min-height:40px;padding:0 12px}
 .koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
@@ -436,6 +437,7 @@ html.night select option{background:#202024;color:#ececec}
   <main>
     <!-- HOME -->
     <div class="view" id="v-home">
+      <button class="depNote hide" id="depNote" data-go="out"></button>
       <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
@@ -485,6 +487,7 @@ html.night select option{background:#202024;color:#ececec}
 
     <!-- CASH OUT -->
     <div class="view hide" id="v-out">
+      <div class="depNote hide" id="depNote2"></div>
       <div class="kpis" id="outK"></div>
       <div class="grid2" style="align-items:start">
         <div class="card stack">
@@ -910,6 +913,13 @@ const multiPay=i=>!!(i.parts&&(i.parts.length>1||owed(i)));
 const payRows=i=>recv(i).map((p,k)=>['دفعة '+(k+1)+' · '+dayKey(p.d)+' · '+p.m,money(p.a)]);
 const payTxt=i=>[...new Set(recv(i).map(p=>p.m).filter(Boolean))].join(' + ');
 function recvBy(test,src){const o={};for(const i of src||SI())for(const p of recv(i))if(test(p.d))o[p.m]=r2((o[p.m]||0)+(+p.a||0));return o}
+const DEP='🏦 إيداع بالبنك',DEP_AT=500,isDep=x=>x.cat===DEP,noDep=a=>a.filter(x=>!isDep(x));
+// remind whoever is on shift to bank 500 once the drawer holds 500 or more
+function renderDep(){
+  const v=dayStats(todayK()).drawer,on=v>=DEP_AT;
+  const h=on?`💰 الصندوق فيه ${money(v)} ريال: أودع ${DEP_AT} ريال في البنك<small>بعد الإيداع: Cash out ← «${DEP}» ← اكتب المبلغ واحفظ</small>`:'';
+  ['#depNote','#depNote2'].forEach(s=>{const e=$(s);if(e){e.innerHTML=h;e.classList.toggle('hide',!on)}});
+}
 function drawerAt(d){
   const a=db.settings.floatAt,end=d===todayK()?new Date().toISOString():((db.closes||{})[d]||new Date(d+'T23:59:59.999').toISOString());
   if(!a||end<a)return null;
@@ -1344,7 +1354,7 @@ $('#prodBody').addEventListener('click',e=>{
 /* ---------- today + end of day ---------- */
 function dayStats(d){
   const sum=a=>a.reduce((s,i)=>s+(i.total??i.amount),0);
-  const inv=SI().filter(i=>bizDay(i.date)===d),ex=db.expenses.filter(x=>bizDay(x.date)===d);
+  const inv=SI().filter(i=>bizDay(i.date)===d),exAll=db.expenses.filter(x=>bizDay(x.date)===d),ex=noDep(exAll),dep=exAll.filter(isDep).reduce((s,x)=>s+x.amount,0);
   const R=recvBy(x=>bizDay(x)===d),by=Object.fromEntries(PAYS.map(p=>[p,R[p]||0]));
   const rest=r2(inv.reduce((s,i)=>s+owed(i),0)),late=r2(db.invoices.filter(i=>bizDay(i.date)!==d).reduce((s,i)=>s+recv(i).filter(p=>bizDay(p.d)===d).reduce((a,p)=>a+(+p.a||0),0),0));
   const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
@@ -1353,7 +1363,7 @@ function dayStats(d){
   const pieces=inv.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0);
   const delivered=db.invoices.filter(i=>i.deliveredAt&&bizDay(i.deliveredAt)===d);
   const tailor=inv.reduce((s,i)=>s+(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0),0);
-  return{inv,ex,total:sum(inv),by,rest,late,cashOut,cardOut,drawer:drawerAt(d)??(by['كاش']-cashOut),disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
+  return{inv,ex,dep,total:sum(inv),by,rest,late,cashOut,cardOut,drawer:drawerAt(d)??(by['كاش']-cashOut-dep),disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
     visitors:+db.visits[d]||0,buyers,newCust,pieces,delivered:delivered.length,dPieces:delivered.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0),tailor};
 }
 
@@ -1397,6 +1407,7 @@ function renderHome(){
   $('#helloD').textContent=(h<12?'صباح الخير':'مساء الخير')+' · '+fmtDay(todayK());
   renderTarget();
   const t=dayStats(todayK()),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
+  renderDep();
   if(me.role!=='admin')return;
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
@@ -1442,7 +1453,7 @@ function renderDash(t,conv){
   const secs=Object.entries(by).sort((a,b)=>b[1]-a[1]),secT=secs.reduce((s,x)=>s+x[1],0)||1;
   const top=Object.entries(prod).sort((a,b)=>b[1].v-a[1].v).slice(0,5);
   const mR=recvBy(x=>bizDay(x).startsWith(mk)),pays=PAYS.map(p=>[p,mR[p]||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
-  const mEx=db.expenses.filter(x=>bizDay(x.date).startsWith(mk)).reduce((s,x)=>s+x.amount,0);
+  const mEx=noDep(db.expenses).filter(x=>bizDay(x.date).startsWith(mk)).reduce((s,x)=>s+x.amount,0);
   const wait=db.invoices.filter(i=>!i.delivered),dueT=wait.filter(i=>i.due&&dayKey(i.due)<=tk);
   const hb=(rows,mx)=>rows.map(([n,v,sub])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)}${sub?` <span class="muted">${sub}</span>`:''}</b></div><div class="hbB"><i style="width:${Math.max(2,v/mx*100)}%"></i></div></div>`).join('');
   const none='<div class="muted">لا توجد مبيعات بعد</div>';
@@ -1490,7 +1501,7 @@ function monthData(mk,upTo){
   const days=new Set(inv.map(i=>bizDay(i.date)));days.forEach(d=>wdN[new Date(d+'T12:00').getDay()]++);
   const disc=inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),pieces=items.reduce((s,x)=>s+(+x.qty||0),0);
   const pays=recvBy(x=>inM(x));
-  const ex=db.expenses.filter(x=>inM(x.date)).reduce((s,x)=>s+x.amount,0);
+  const ex=noDep(db.expenses).filter(x=>inM(x.date)).reduce((s,x)=>s+x.amount,0);
   const K=costsOf(mk),kG={};let kTot=K.reduce((s,x)=>s+x.v,0);K.forEach(x=>kG[x.c.cat]=(kG[x.c.cat]||0)+x.v);
   const B=bonusOf(mk,sales);if(B&&B.total){kTot+=B.total;kG['🎁 مكافآت الموظفين ('+B.n+' × '+money(B.per)+')']=B.total}
   const cogs=items.reduce((s,x)=>{if(x.inv.legacy)return s;const n=skKey(x.name),it=db.stock.find(y=>y.kind!=='خامة'&&(skKey(y.name)===n||(y.alias||[]).some(a=>skKey(a)===n)));return s+(it?(+x.qty||0)*(+it.cost||0):0)},0);
@@ -1685,6 +1696,7 @@ function eodText(d,t){
   L.push('📦 قطع جديدة اليوم: '+t.pieces);
   L.push('✅ طلبات تم تسليمها: '+t.delivered+' ('+t.dPieces+' قطعة)');
   const m=monthStats();
+  if(t.dep)L.push(line,'🏦 إيداع بالبنك: '+money(t.dep)+' ريال');
   L.push(line,'💰 *النقد في الصندوق: '+money(t.drawer)+' ريال*');
   if(m.target){
     L.push('','🎯 *هدف اليوم: '+money(m.daily)+' ريال، المحقق: '+money(m.today)+' '+(m.today>=m.daily?'✅*':'❌*'));
@@ -1996,7 +2008,7 @@ document.addEventListener('click',e=>{if(e.target.closest('.tile[data-go=pick]')
 /* ---------- cash out ---------- */
 let xMeth='كاش',xCat='',xSub='';
 const OT='عمل إضافي (أوفر تايم)',SUP='مستلزمات المحل';
-const XCATS=['مياه للمحل','طعام وضيافة',SUP,OT,'تنظيف المحل','صيانة','أخرى'],XSUBS=['خيوط','فازلين','أقمشة','إبر خياطة','معطرات','أكياس','أخرى'];
+const XCATS=[DEP,'مياه للمحل','طعام وضيافة',SUP,OT,'تنظيف المحل','صيانة','أخرى'],XSUBS=['خيوط','فازلين','أقمشة','إبر خياطة','معطرات','أكياس','أخرى'];
 const xLabel=x=>x.cat?[x.cat,x.sub,x.desc].filter(Boolean).join(' · '):x.desc;
 function renderXCat(){
   $('#xCat').innerHTML=XCATS.map(c=>`<button type="button" data-c="${c}" class="${c===xCat?'on':''}">${c}</button>`).join('');
@@ -2005,12 +2017,16 @@ function renderXCat(){
   const need=xCat==='أخرى'||(xCat===SUP&&xSub==='أخرى');
   $('#xDescL').textContent=xCat===OT?'اسم الموظف وعدد الساعات':need?'وصف المصروف':'ملاحظة (اختيارية)';
   $('#xDesc').placeholder=xCat===OT?'مثال: نصر، ٣ ساعات':'تفاصيل إضافية';
+  if(xCat===DEP){xMeth='كاش';$$('#xMeth button').forEach(x=>x.classList.toggle('on',x.dataset.m==='كاش'))}
+  $('#xMeth').parentElement.classList.toggle('hide',xCat===DEP);
+  $('#xSave').textContent=xCat===DEP?'حفظ الإيداع':'حفظ المصروف';
+  if(xCat===DEP&&!$('#xAmt').value)$('#xAmt').value=DEP_AT;
 }
 $('#xCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;xCat=b.dataset.c;if(xCat!==SUP)xSub='';renderXCat()});
 $('#xSub').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;xSub=b.dataset.c;renderXCat()});
 function renderXSum(){
   if(me.role!=='admin')return;
-  const mk=todayK().slice(0,7),ex=db.expenses.filter(x=>bizDay(x.date).startsWith(mk)),tot=ex.reduce((s,x)=>s+x.amount,0);
+  const mk=todayK().slice(0,7),ex=noDep(db.expenses).filter(x=>bizDay(x.date).startsWith(mk)),tot=ex.reduce((s,x)=>s+x.amount,0);
   const g={};ex.forEach(x=>{const k=x.cat||'غير مصنف';(g[k]=g[k]||{v:0,sub:{}}).v+=x.amount;if(x.sub)g[k].sub[x.sub]=(g[k].sub[x.sub]||0)+x.amount});
   const rows=Object.entries(g).sort((a,b)=>b[1].v-a[1].v);
   $('#xSum').innerHTML=rows.length?`<div class="muted">الإجمالي: <b>${money(tot)}</b> ريال</div>`+rows.map(([k,o])=>`<div class="xs"><span>${esc(k)}</span><b>${money(o.v)} <span class="muted">· ${pctOf(o.v,tot)}%</span></b><div class="bar"><i style="width:${pctOf(o.v,tot)}%"></i></div>${Object.keys(o.sub).length?`<small>${Object.entries(o.sub).sort((a,b)=>b[1]-a[1]).map(([s,v])=>esc(s)+' '+money(v)).join(' · ')}</small>`:''}</div>`).join(''):'<div class="empty">لا توجد مصروفات هذا الشهر</div>';
@@ -2019,12 +2035,12 @@ $('#xMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function renderOut(){
   const today=todayK(),d=$('#xD').value||today;
   const sum=a=>a.reduce((s,i)=>s+(i.total??i.amount),0);
-  const inv=db.invoices.filter(i=>bizDay(i.date)===d),ex=db.expenses.filter(x=>bizDay(x.date)===d);
+  const exAll=db.expenses.filter(x=>bizDay(x.date)===d),ex=noDep(exAll),dep=sum(exAll.filter(isDep));
   const cashIn=recvBy(x=>bizDay(x)===d,db.invoices)['كاش']||0,cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
   const lbl=d===today?'اليوم':d;
-  $('#outK').innerHTML=[['المبيعات النقدية '+lbl,money(cashIn)],['مصروفات نقدية',money(cashOut)],['النقد المتوقع في الصندوق',money(drawerAt(d)??(cashIn-cashOut)),1],['مصروفات بالبطاقة',money(cardOut)]]
+  $('#outK').innerHTML=[['المبيعات النقدية '+lbl,money(cashIn)],['مصروفات نقدية',money(cashOut)],['النقد المتوقع في الصندوق',money(drawerAt(d)??(cashIn-cashOut-dep)),1],['مصروفات بالبطاقة',money(cardOut)],...(dep?[['إيداع بالبنك',money(dep)]]:[])]
     .map(([l,v,h])=>`<div${h?' class="hl"':''}><b>${v}</b><span>${l}</span></div>`).join('');
-  const rows=ex.slice().reverse();renderXCat();renderXSum();
+  const rows=exAll.slice().reverse();renderXCat();renderXSum();renderDep();
   $('#xT').innerHTML=rows.length?rows.map(x=>`<tr><td>${fmtDate(x.date).slice(11)}</td><td>${esc(xLabel(x))}</td><td>${x.method==='كاش'?'نقد المحل':'بطاقة'}</td><td><b>${money(x.amount)}</b></td><td>${esc(x.user)}</td><td>${me.role==='admin'?`<button class="del" data-xd="${x.id}">حذف</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6" style="text-align:center;color:var(--mute);padding:30px">لا توجد مصروفات ${esc(lbl)}</td></tr>`;
 }
 
@@ -2169,7 +2185,7 @@ $('#xSave').addEventListener('click',()=>{
     return;
   }
   fs.doc('expenses/'+id).set(x).catch(e=>toast(errMsg(e)));
-  clear();toast(navigator.onLine?'تم حفظ المصروف':'تم الحفظ، وستتم المزامنة عند عودة الاتصال');
+  const wasDep=xCat===DEP;clear();toast(wasDep?'تم تسجيل الإيداع ✓':navigator.onLine?'تم حفظ المصروف':'تم الحفظ، وستتم المزامنة عند عودة الاتصال');
 });
 $('#xT').addEventListener('click',e=>{const b=e.target.closest('[data-xd]');if(!b)return;const x=db.expenses.find(y=>y.id==b.dataset.xd);confirmBox('حذف مصروف "'+xLabel(x)+'"؟',()=>fs.doc('expenses/'+x.id).delete().catch(e=>toast(errMsg(e))))});
 
