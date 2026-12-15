@@ -4563,8 +4563,8 @@ function resetInv(){
 $('#clearInv').addEventListener('click',()=>cur.lines.length?confirmBox('هل تريد مسح الفاتورة الحالية؟',resetInv):resetInv());
 
 function readCustomer(){
-  const phone=digits($('#cPhone').value),name=$('#cName').value.trim(),city=$('#cCity').value.trim();
-  if(phone&&phone.length<9){toast('رقم الجوال غير مكتمل');$('#cPhone').focus();return null}
+  let phone=digits($('#cPhone').value);if(/^5\d{8}$/.test(phone))phone='0'+phone;const name=$('#cName').value.trim(),city=$('#cCity').value.trim();
+  if(phone&&(phone.length<9||(phone.startsWith('05')&&phone.length!==10)||(phone.startsWith('5')&&phone.length!==9))){toast('رقم الجوال غلط: لازم 10 أرقام ويبدأ بـ 05');$('#cPhone').focus();return null}
   if(phone&&!name){toast('يرجى إدخال اسم العميل');$('#cName').focus();return null}
   return{phone,name,city,ttl:name?curTtl:''};
 }
@@ -4829,7 +4829,7 @@ async function waApi(kind,inv){
 const WA_OK={quote:'✅ انرسل عرض السعر للعميل بالواتساب',invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
 const waWhy={},waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب، اضغط إعادة الإرسال';
 function waAuto(kind,inv,el,onFail){
-  if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(onFail)onFail();return}
+  if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(el&&inv.phone)el.textContent='⚠️ ما انرسل واتساب: رقم الجوال غلط ('+digits(inv.phone)+')، لازم 10 أرقام ويبدأ بـ 05';if(onFail)onFail();return}
   const k=kind+':'+inv.no+(inv._rc?'-'+inv._rc:''),upd=(v,why)=>{waSt[k]=v;if(why)waWhy[k]=why;if(el)el.textContent=v==='ok'?(inv._rc?WA_OK[kind].replace('انرسلت الفاتورة','انرسل إيصال الدفعة'):WA_OK[kind]):v==='fail'?WA_FAIL+(why?' ('+why+')':''):'📲 جاري الإرسال بالواتساب…';if(pkShown===inv.no&&!el)showPick(inv.no,true)};
   upd('busy');
   waApi(kind,inv).then(()=>upd('ok')).catch(e=>{console.warn('wa',e);upd('fail',String(e&&e.message||e).slice(0,140));if(onFail)onFail()});
