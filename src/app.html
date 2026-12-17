@@ -241,7 +241,7 @@ td .bt{display:flex;gap:6px}
 html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:#4a1c1a;color:#ff9b93}html.night .hrs i{background:#e9e9ea}
 .meth.m3{grid-template-columns:repeat(3,1fr)}
 .koTot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:12px}.koTot b{font-size:24px}
-.depNote{display:block;width:100%;text-align:right;margin:0 0 12px;padding:14px 16px;border-radius:14px;border:2px solid #d4a537;background:#d4a53722;color:inherit;font-size:16px;font-weight:700;line-height:1.6}.depNote small{display:block;font-weight:500;font-size:13px;opacity:.85}
+.depNote{display:block;width:100%;text-align:right;margin:0 0 12px;padding:14px 16px;border-radius:14px;border:2px solid #d4a537;background:#d4a53722;color:inherit;font-size:16px;font-weight:700;line-height:1.6}.depNote.okNote{border:1px solid #4cc38a66;background:#4cc38a18;font-size:13px;font-weight:600;padding:8px 14px;color:inherit}.depNote small{display:block;font-weight:500;font-size:13px;opacity:.85}
 .wyT{width:100%;border-collapse:collapse;font-size:14px}.wyT th,.wyT td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:center}.wyT td:first-child,.wyT th:first-child{text-align:right;font-weight:700}.wyT td em{display:block;font-style:normal;font-size:11px;color:var(--muted,#888)}.wyT td.top{font-weight:800;background:#d4a53722;border-radius:8px}.wyT tr.sum td{font-weight:700}.myT .kd{font-size:10px;padding:0 4px}.myT td em{white-space:nowrap;line-height:1.7}.myT{font-size:13px}.myT th,.myT td{padding:7px 2px}
 .skRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.skRow .skQ{font-size:22px;font-weight:800;text-align:center;min-width:64px}.skRow .skQ.low{color:var(--bad,#c0392b)}.skRow .skB{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.skRow .skB button{min-height:40px;padding:0 12px}
 .koRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.koRow .koB{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}.koRow .koB button{min-height:36px;padding:0 12px}
@@ -930,7 +930,7 @@ function recvBy(test,src){const o={};for(const i of src||SI())for(const p of rec
 const DEP='🏦 إيداع بالبنك',DEP_AT=500,isDep=x=>x.cat===DEP,noDep=a=>a.filter(x=>!isDep(x));
 // remind whoever is on shift to bank 500 once the drawer holds 500 or more
 // owner checks: rules published? 2024 estimate up to date?
-const RULES_V='2026-12-17';let rulesOld=false;
+const RULES_V='2026-12-17';let rulesOld=false,rulesChecked=false;
 function est24Gap(){const L=db.legacy||{},f=v=>Math.round((+v||0)*0.8*100)/100;let n=0;
   if(!Object.keys(L).some(k=>k.startsWith('2024-')))return 0;
   for(const k of Object.keys(L)){if(!k.startsWith('2025-'))continue;const k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;const a=L[k],b=L[k2];
@@ -940,8 +940,10 @@ function renderOwn(){const e=$('#ownNote');if(!e)return;const L=[];
   if(me&&me.role==='admin'){
     if(rulesOld)L.push(`⚠️ قواعد Firebase الجديدة ما انتشرت<small>من اللابتوب: انسخ <a href="https://raw.githubusercontent.com/ahmedbakhsh93/sectional-pos/main/firestore.rules" target="_blank" rel="noopener">القواعد</a> والصقها في <a href="https://console.firebase.google.com/project/sectional-pos/firestore/rules" target="_blank" rel="noopener">Firebase</a> واضغط Publish</small>`);
     const g=est24Gap();if(g)L.push(`📋 تقدير 2024 ناقص ${g} سطر من 2025<small>الإعدادات ← مبيعات قبل النظام ← اضغط «تقدير 2024» مرة ثانية</small>`)}
-  e.innerHTML=L.join('<hr style="border:0;border-top:1px solid #d4a53755;margin:10px 0">');e.classList.toggle('hide',!L.length)}
-function checkRules(){fs.doc('rulecheck/'+RULES_V).get().then(()=>{rulesOld=false}).catch(e=>{rulesOld=e.code==='permission-denied'}).finally(renderOwn)}
+  const ok=me&&me.role==='admin'&&rulesChecked&&!L.length;
+  e.classList.toggle('okNote',!!ok);
+  e.innerHTML=ok?'✅ النظام سليم: القواعد منشورة وتقدير 2024 مضبوط':L.join('<hr style="border:0;border-top:1px solid #d4a53755;margin:10px 0">');e.classList.toggle('hide',!L.length&&!ok)}
+function checkRules(){fs.doc('rulecheck/'+RULES_V).get().then(()=>{rulesOld=false}).catch(e=>{rulesOld=e.code==='permission-denied'}).finally(()=>{rulesChecked=true;renderOwn()})}
 function renderDep(){
   const v=dayStats(todayK()).drawer,on=v>=DEP_AT;
   const h=on?`💰 الصندوق فيه ${money(v)} ريال: أودع ${DEP_AT} ريال في البنك<small>بعد الإيداع: Cash out ← «${DEP}» ← اكتب المبلغ واحفظ</small>`:'';
