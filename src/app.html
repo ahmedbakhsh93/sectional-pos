@@ -438,6 +438,7 @@ html.night select option{background:#202024;color:#ececec}
     <!-- HOME -->
     <div class="view" id="v-home">
       <button class="depNote hide" id="depNote" data-go="out"></button>
+      <div class="depNote hide" id="ownNote"></div>
       <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
@@ -928,6 +929,19 @@ const payTxt=i=>[...new Set(recv(i).map(p=>p.m).filter(Boolean))].join(' + ');
 function recvBy(test,src){const o={};for(const i of src||SI())for(const p of recv(i))if(test(p.d))o[p.m]=r2((o[p.m]||0)+(+p.a||0));return o}
 const DEP='🏦 إيداع بالبنك',DEP_AT=500,isDep=x=>x.cat===DEP,noDep=a=>a.filter(x=>!isDep(x));
 // remind whoever is on shift to bank 500 once the drawer holds 500 or more
+// owner checks: rules published? 2024 estimate up to date?
+const RULES_V='2026-12-17';let rulesOld=false;
+function est24Gap(){const L=db.legacy||{},f=v=>Math.round((+v||0)*0.8*100)/100;let n=0;
+  if(!Object.keys(L).some(k=>k.startsWith('2024-')))return 0;
+  for(const k of Object.keys(L)){if(!k.startsWith('2025-'))continue;const k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;const a=L[k],b=L[k2];
+    if(!b||(k.length===7?f(a.total)!==+b.total:f(a.cash)!==+b.cash||f(a.card)!==+b.card||f(a.bank)!==+b.bank))n++}
+  return n}
+function renderOwn(){const e=$('#ownNote');if(!e)return;const L=[];
+  if(me&&me.role==='admin'){
+    if(rulesOld)L.push(`⚠️ قواعد Firebase الجديدة ما انتشرت<small>من اللابتوب: انسخ <a href="https://raw.githubusercontent.com/ahmedbakhsh93/sectional-pos/main/firestore.rules" target="_blank" rel="noopener">القواعد</a> والصقها في <a href="https://console.firebase.google.com/project/sectional-pos/firestore/rules" target="_blank" rel="noopener">Firebase</a> واضغط Publish</small>`);
+    const g=est24Gap();if(g)L.push(`📋 تقدير 2024 ناقص ${g} سطر من 2025<small>الإعدادات ← مبيعات قبل النظام ← اضغط «تقدير 2024» مرة ثانية</small>`)}
+  e.innerHTML=L.join('<hr style="border:0;border-top:1px solid #d4a53755;margin:10px 0">');e.classList.toggle('hide',!L.length)}
+function checkRules(){fs.doc('rulecheck/'+RULES_V).get().then(()=>{rulesOld=false}).catch(e=>{rulesOld=e.code==='permission-denied'}).finally(renderOwn)}
 function renderDep(){
   const v=dayStats(todayK()).drawer,on=v>=DEP_AT;
   const h=on?`💰 الصندوق فيه ${money(v)} ريال: أودع ${DEP_AT} ريال في البنك<small>بعد الإيداع: Cash out ← «${DEP}» ← اكتب المبلغ واحفظ</small>`:'';
@@ -1034,7 +1048,7 @@ function subscribe(){
   const cutoff=new Date(Date.now()-400*864e5).toISOString();
   const on=(q,f)=>unsubs.push(q.onSnapshot(f,e=>console.warn('sync',e.code)));
   on(fs.doc('settings/main'),d=>{if(d.exists)db.settings={...DEF_SET,...d.data()};brand();refresh('settings')});
-  on(fs.doc('settings/legacy'),d=>{db.legacy=(d.exists&&d.data().days)||{};refresh('invoices');if(curView==='set')renderLegacy()});
+  on(fs.doc('settings/legacy'),d=>{db.legacy=(d.exists&&d.data().days)||{};refresh('invoices');renderOwn();if(curView==='set')renderLegacy()});
   on(fs.doc('settings/history'),d=>{db.hist=(d.exists&&d.data().days)||{};refresh('invoices')});
   on(fs.doc('catalog/main'),d=>{if(d.exists){const x=d.data();db.quick=x.quick||[];db.hidden=x.hidden||[];
     // one-off price change asked by the owner on 14 Dec 2026: school chest logo 50 -> 45 (only until 16 Dec, so a later change by the owner stays)
@@ -1048,6 +1062,7 @@ function subscribe(){
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
   on(me.role==='admin'?fs.collection('approvals').where('kind','in',['leave','otreq']):fs.collection('approvals').where('uid','==',me.uid),q=>{db.reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(a=>['leave','otreq'].includes(a.kind)).sort((a,b)=>b.at.localeCompare(a.at));refresh('reqs')});
+  if(me.role==='admin')checkRules();
   if(me.role==='admin'){on(fs.doc('settings/backup'),d=>{db.lastBk=(d.exists&&d.data().at)||'';const h=$('#bkWhen');if(h)h.textContent=db.lastBk?'آخر نسخة: '+fmtDate(db.lastBk)+(bkAge()?' (قبل '+bkAge()+' يوم)':''):'ما انحفظت نسخة للحين';refresh('settings')});setTimeout(autoBackup,20000)}
   on(fs.collection('stock'),q=>{db.stock=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));refresh('stock')});
   if(me.role==='admin')on(fs.collection('costs'),q=>{db.costs=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date));refresh('costs')});
@@ -1420,7 +1435,7 @@ function renderHome(){
   $('#helloD').textContent=(h<12?'صباح الخير':'مساء الخير')+' · '+fmtDay(todayK());
   renderTarget();
   const t=dayStats(todayK()),conv=t.visitors?Math.round(Math.min(t.buyers,t.visitors)/t.visitors*100):0;
-  renderDep();
+  renderDep();renderOwn();
   if(me.role!=='admin')return;
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);

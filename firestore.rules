@@ -100,6 +100,10 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/approvals/$(d.approval)).data.amount == d.amount
             && get(/databases/$(database)/documents/approvals/$(d.approval)).data.uid == request.auth.uid);
     }
+    // version marker: the app reads rulecheck/<version>; a denied read means these rules are not published yet
+    match /rulecheck/{v} {
+      allow get: if isStaff() && v == '2026-12-17';
+    }
     match /expenses/{id} {
       allow read: if isStaff();
       allow create: if isStaff() && otOk();
