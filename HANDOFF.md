@@ -149,3 +149,5 @@
 ## Permanent history (14 Dec 2026)
 - The app loads only 400 days of invoices. The owner's client keeps a per-day summary of every closed day in `settings/history.days[YYYY-MM-DD] = {cash,card,bank,tabby,other,tx,qty}` (saveHist: on invoice/counter changes and every 10 min). SI() fills days older than the window from it, so 3-year comparisons and the "🗂️ البيانات التاريخية للمشروع" card (all years) keep working.
 - Legacy lines may also be whole months (`2026-01 5000`), spread evenly over the month, not counted as invoices. A settings button estimates 2024 as 2025 − 20% (owner's request; estimates, not records).
+
+- (17 ديسمبر) **فحص القواعد:** `firestore.rules` فيها `match /rulecheck/{v}` بنسخة (`2026-12-17`)، والتطبيق (`RULES_V`) يقرأها للمالك. إذا انرفضت القراءة يطلع تنبيه «قواعد Firebase الجديدة ما انتشرت». **كل ما تتعدل القواعد، غيّر النسخة في المكانين.** ونفس التنبيه يطلع إذا تقدير 2024 ناقص عن 2025.
