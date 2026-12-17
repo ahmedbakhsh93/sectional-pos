@@ -870,7 +870,7 @@ function histOf(list){
   for(const i of list){const d=bizDay(i.date),o=out[d]=out[d]||{cash:0,card:0,bank:0,tabby:0,other:0,tx:0,qty:0};
     o.tx++;o.qty+=(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0);
     const parts=recv(i),paid=parts.reduce((a,p)=>a+(+p.a||0),0),add=(m,v)=>{const k={'كاش':'cash','شبكة':'card','تحويل بنكي':'bank','تابي':'tabby'}[m]||'other';o[k]=r2(o[k]+v)};
-    parts.forEach(p=>add(p.m,+p.a||0));if(i.total-paid>0.001)add(i.pay,r2(i.total-paid))}
+    parts.forEach(p=>{const pd=bizDay(p.d),q=out[pd]=out[pd]||{cash:0,card:0,bank:0,tabby:0,other:0,tx:0,qty:0},k={'كاش':'cash','شبكة':'card','تحويل بنكي':'bank','تابي':'tabby'}[p.m]||'other';q[k]=r2(q[k]+(+p.a||0))});if(!(i.parts&&i.parts.length)&&i.total-paid>0.001)add(i.pay,r2(i.total-paid))}
   return out;
 }
 let histBusy=false;setInterval(()=>saveHist(),10*60*1000);
@@ -880,15 +880,28 @@ function saveHist(){
   const C=db.closes||{},done=d=>d<today||!!C[d];
   const fresh=histOf(db.invoices.filter(i=>{const d=bizDay(i.date);return d>=cut&&done(d)&&!L[d]}));
   const ch={},same=(a,b)=>a&&b&&['cash','card','bank','tabby','other','tx','qty'].every(k=>Math.abs((+a[k]||0)-(+b[k]||0))<0.005);
-  for(const d in fresh)if(!same(fresh[d],H[d]))ch[d]=fresh[d];
+  for(const d in fresh)if(d>=cut&&done(d)&&!L[d]&&!same(fresh[d],H[d]))ch[d]=fresh[d];
   for(const d in H)if(d>=cut&&done(d)&&!fresh[d]&&!L[d])ch[d]=firebase.firestore.FieldValue.delete();
   if(!Object.keys(ch).length)return;
   histBusy=true;fs.doc('settings/history').set({days:ch},{merge:true}).catch(e=>console.warn('hist',e)).finally(()=>{histBusy=false});
 }
+const tailorOf=i=>i._tl!=null?i._tl:(i.items||[]).filter(x=>x.type==='خياطة').reduce((s,x)=>s+x.qty*x.price,0)*(i._f??1);
+// everything customers still owe on invoices (rest to pay at pickup)
+const owedAll=()=>{const l=db.invoices.filter(owed);return{n:l.length,v:r2(l.reduce((a,i)=>a+owed(i),0))}};
 function SI(){
   if(siKey&&siKey[0]===db.invoices&&siKey[1]===db.legacy&&siKey[2]===db.hist)return siVal;
   const L=db.legacy||{},M=Object.keys(L).filter(k=>k.length===7),inM=d=>M.includes(d.slice(0,7));
-  const out=db.invoices.filter(i=>!L[dayKey(i.date)]&&!inM(dayKey(i.date)));
+  const out=[];
+  // sales are the money actually received: an invoice counts what was paid on its day, a later payment counts on the day it came in (as an extra line, not a new invoice), and what is still owed is not counted until paid
+  for(const i of db.invoices){if(L[dayKey(i.date)]||inM(dayKey(i.date)))continue;
+    if(!(i.parts&&i.parts.length)||!i.total){out.push(i);continue}
+    const d0=bizDay(i.date),same=i.parts.filter(p=>bizDay(p.d)===d0),later=i.parts.filter(p=>bizDay(p.d)!==d0),a0=r2(same.reduce((a,p)=>a+(+p.a||0),0));
+    if(!later.length&&Math.abs(a0-i.total)<0.005){out.push(i);continue}
+    const tl=(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0);
+    out.push({...i,parts:same,total:a0,_full:i.total,_f:a0/i.total});
+    for(const p of later){if(L[bizDay(p.d)])continue;const f=(+p.a||0)/i.total;
+      out.push({no:0,xp:true,monthOnly:true,of:i.no,date:p.d,total:+p.a||0,pay:p.m,parts:[p],seller:i.seller,user:i.user,disc:0,ptsDisc:0,items:[],_tl:tl*f,delivered:true})}
+  }
   for(const m of M){const v=L[m],[y,mo]=m.split('-').map(Number),n=new Date(y,mo,0).getDate();
     for(let d=1;d<=n;d++)out.push({no:0,legacy:true,monthOnly:true,date:new Date(m+'-'+pad(d)+'T15:00:00').toISOString(),total:r2((+v.total||0)/n),pay:'غير محدد',disc:0,ptsDisc:0,items:[],delivered:true})}
   for(const[d,v]of Object.entries(L)){if(d.length===7||inM(d))continue;
@@ -1354,7 +1367,7 @@ $('#prodBody').addEventListener('click',e=>{
 /* ---------- today + end of day ---------- */
 function dayStats(d){
   const sum=a=>a.reduce((s,i)=>s+(i.total??i.amount),0);
-  const inv=SI().filter(i=>bizDay(i.date)===d),exAll=db.expenses.filter(x=>bizDay(x.date)===d),ex=noDep(exAll),dep=exAll.filter(isDep).reduce((s,x)=>s+x.amount,0);
+  const dAll=SI().filter(i=>bizDay(i.date)===d),inv=dAll.filter(i=>!i.xp),exAll=db.expenses.filter(x=>bizDay(x.date)===d),ex=noDep(exAll),dep=exAll.filter(isDep).reduce((s,x)=>s+x.amount,0);
   const R=recvBy(x=>bizDay(x)===d),by=Object.fromEntries(PAYS.map(p=>[p,R[p]||0]));
   const rest=r2(inv.reduce((s,i)=>s+owed(i),0)),late=r2(db.invoices.filter(i=>bizDay(i.date)!==d).reduce((s,i)=>s+recv(i).filter(p=>bizDay(p.d)===d).reduce((a,p)=>a+(+p.a||0),0),0));
   const cashOut=sum(ex.filter(x=>x.method==='كاش')),cardOut=sum(ex.filter(x=>x.method==='بطاقة'));
@@ -1362,15 +1375,15 @@ function dayStats(d){
   const newCust=Object.values(db.customers).filter(c=>c.created&&bizDay(c.created)===d).length;
   const pieces=inv.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0);
   const delivered=db.invoices.filter(i=>i.deliveredAt&&bizDay(i.deliveredAt)===d);
-  const tailor=inv.reduce((s,i)=>s+(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0),0);
-  return{inv,ex,dep,total:sum(inv),by,rest,late,cashOut,cardOut,drawer:drawerAt(d)??(by['كاش']-cashOut-dep),disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
+  const tailor=dAll.reduce((s,i)=>s+tailorOf(i),0);
+  return{inv,ex,dep,total:sum(dAll),owedAll:owedAll(),by,rest,late,cashOut,cardOut,drawer:drawerAt(d)??(by['كاش']-cashOut-dep),disc:inv.reduce((s,i)=>s+(i.disc||0)+(i.ptsDisc||0),0),
     visitors:+db.visits[d]||0,buyers,newCust,pieces,delivered:delivered.length,dPieces:delivered.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0),tailor};
 }
 
 function monthStats(){
   const now=new Date(),mk=todayK().slice(0,7),st=db.settings;
   const inv=SI().filter(i=>bizDay(i.date).startsWith(mk));
-  const tl=i=>(i.items||[]).filter(x=>x.type==='خياطة').reduce((s,x)=>s+x.qty*x.price,0);
+  const tl=tailorOf;
   const total=inv.reduce((s,i)=>s+i.total,0),tailor=inv.reduce((s,i)=>s+tl(i),0);
   const bd=new Date(todayK()+'T12:00'),days=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),left=days-bd.getDate()+1;
   const names=sellerList(),net=i=>i.total-tl(i),tk=todayK(),isT=i=>bizDay(i.date)===tk;
@@ -1463,7 +1476,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
-    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span></div>
+    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span>${t.owedAll.v?`<span><b>${money(t.owedAll.v)}</b>باقي عند العملاء (${t.owedAll.n} فاتورة)</span>`:''}</div>
   </div>
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
   <div class="card dCard">
@@ -1530,7 +1543,7 @@ const foldOpen=new Set();
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('fold')){d.open?foldOpen.add(d.dataset.f):foldOpen.delete(d.dataset.f)}},true);
 function fold(html,key){if(!html)return'';return html.replace(/<div class="card dCard"><h3>([\s\S]*?)<\/h3>/,(m,t)=>`<details class="card dCard fold" data-f="${key}"${foldOpen.has(key)?' open':''}><summary>${t}</summary>`).replace(/<\/div>\s*$/,'</details>')}
 function weekYears(){
-  const day={};SI().forEach(i=>{if(i.monthOnly)return;const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
+  const day={};SI().forEach(i=>{if(i.monthOnly&&!i.xp)return;const d=bizDay(i.date);day[d]=(day[d]||0)+i.total});
   const Y={};Object.entries(day).forEach(([d,v])=>{if(v<=0)return;const y=d.slice(0,4),w=new Date(d+'T12:00').getDay();
     const o=Y[y]=Y[y]||{s:Array(7).fill(0),n:Array(7).fill(0),best:null,tot:0,days:0};o.s[w]+=v;o.n[w]++;o.tot+=v;o.days++;if(!o.best||v>o.best[1])o.best=[d,v]});
   const ys=Object.keys(Y).sort().slice(-4);if(!ys.length)return'';
@@ -1634,7 +1647,8 @@ function monthReport(part){
     <div class="scroll" style="margin-top:12px"><table class="wyT"><thead><tr><th>الشهر</th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
     ${MONTHS_AR.map((n,m)=>`<tr><td>${n}</td>${ys.map(y=>`<td>${m0(Y[y].m[m])}</td>`).join('')}</tr>`).join('')}
     <tr class="sum"><td>المجموع</td>${ys.map(y=>`<td>${m0(Y[y].s)}</td>`).join('')}</tr></tbody></table></div></div>`})();
-  const SUM=TG+LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <h3 style="margin:16px 4px 8px;font-size:16px">👥 الزوار والعملاء · ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''}</h3>
+  const OW=(()=>{const o=owedAll();return isCur&&o.v?`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 مبالغ باقية عند العملاء</h3><div class="dRow"><span>${o.n} فاتورة دفعوا جزء ويكملون عند الاستلام</span><b>${money(o.v)}</b></div><div class="muted" style="margin-top:6px">المبيعات في التقرير = الفلوس اللي دخلت فعلاً. هذا المبلغ ينحسب في يوم ما يندفع.</div></div>`:''})();
+  const SUM=OW+TG+LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <h3 style="margin:16px 4px 8px;font-size:16px">👥 الزوار والعملاء · ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''}</h3>
   <div class="mkGrid">
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
     ${k('نسبة الشراء',conv!=null?conv+'%':'—',conv!=null&&convB!=null?`<span class="kd ${conv>=convB?'up':'dn'}">${conv>=convB?'▲':'▼'}${Math.abs(conv-convB)} نقطة</span>`:'')}
@@ -1679,7 +1693,8 @@ function eodText(d,t){
   L.push('🏦 تحويل بنكي: '+money(t.by['تحويل بنكي'])+' ريال');
   PAYS.filter(p=>!['كاش','شبكة','تحويل بنكي'].includes(p)).forEach(p=>L.push('▫️ '+p+': '+money(t.by[p])+' ريال'));
   if(t.late)L.push('💰 منها تحصيل متبقي فواتير سابقة: '+money(t.late)+' ريال');
-  if(t.rest)L.push('⏳ متبقي على العملاء (يندفع عند الاستلام): '+money(t.rest)+' ريال');
+  if(t.rest)L.push('⏳ متبقي على عملاء اليوم (يندفع عند الاستلام): '+money(t.rest)+' ريال');
+  if(t.owedAll.v)L.push('📌 كل المبالغ الباقية عند العملاء: '+money(t.owedAll.v)+' ريال ('+t.owedAll.n+' فاتورة، مو محسوبة في المبيعات)');
   L.push('🧵 منها الخياطة: '+money(t.tailor)+' ريال');
   if(t.disc)L.push('🏷️ الخصومات والنقاط: −'+money(t.disc)+' ريال');
   L.push('📊 *إجمالي المبيعات: '+money(t.total)+' ريال*');
@@ -2620,9 +2635,9 @@ let tab='inv';
 $('#invTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$$('#invTabs button').forEach(x=>x.classList.toggle('on',x===b));renderInv()});
 function renderInv(){
   const q=$('#invQ').value.trim().toLowerCase(),d=$('#invD').value,today=todayK();
-  const tInv=SI().filter(i=>bizDay(i.date)===today),sum=a=>a.reduce((s,i)=>s+i.total,0);
+  const tAll=SI().filter(i=>bizDay(i.date)===today),tInv=tAll.filter(i=>!i.xp),sum=a=>a.reduce((s,i)=>s+i.total,0);
   const dueToday=db.invoices.filter(i=>i.due===today).length;
-  $('#invK').innerHTML=[['مبيعات اليوم',money(sum(tInv))],['فواتير اليوم',tInv.length],...(R=>PAYS.map(p=>[p,money(R[p]||0)]))(recvBy(x=>bizDay(x)===today)),...(tInv.some(owed)?[['متبقي على العملاء',money(tInv.reduce((s,i)=>s+owed(i),0))]]:[]),['تسليم اليوم',dueToday]]
+  $('#invK').innerHTML=[['مبيعات اليوم',money(sum(tAll))],['فواتير اليوم',tInv.length],...(R=>PAYS.map(p=>[p,money(R[p]||0)]))(recvBy(x=>bizDay(x)===today)),...(tInv.some(owed)?[['متبقي على العملاء',money(tInv.reduce((s,i)=>s+owed(i),0))]]:[]),['تسليم اليوم',dueToday]]
     .map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   const src=tab==='inv'?db.invoices:db.quotes;
   const list=src.filter(i=>(!d||bizDay(i.date)===d)&&(!q||String(i.no).includes(q)||(i.phone||'').includes(q)||(i.name||'').toLowerCase().includes(q))).slice().reverse().slice(0,300);
