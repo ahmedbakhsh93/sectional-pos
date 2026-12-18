@@ -940,7 +940,7 @@ function renderOwn(){const e=$('#ownNote');if(!e)return;const L=[];
   if(me&&me.role==='admin'){
     if(rulesOld)L.push(`⚠️ قواعد Firebase الجديدة ما انتشرت<small>من اللابتوب: انسخ <a href="https://raw.githubusercontent.com/ahmedbakhsh93/sectional-pos/main/firestore.rules" target="_blank" rel="noopener">القواعد</a> والصقها في <a href="https://console.firebase.google.com/project/sectional-pos/firestore/rules" target="_blank" rel="noopener">Firebase</a> واضغط Publish</small>`);
     const g=est24Gap();if(g)L.push(`📋 تقدير 2024 ناقص ${g} سطر من 2025<small>الإعدادات ← مبيعات قبل النظام ← اضغط «تقدير 2024» مرة ثانية</small>`)}
-  const ok=me&&me.role==='admin'&&rulesChecked&&!L.length;
+  const ok=false; // green all-good line removed at the owner's request: show problems only
   e.classList.toggle('okNote',!!ok);
   e.innerHTML=ok?'✅ النظام سليم: القواعد منشورة وتقدير 2024 مضبوط':L.join('<hr style="border:0;border-top:1px solid #d4a53755;margin:10px 0">');e.classList.toggle('hide',!L.length&&!ok)}
 function checkRules(){fs.doc('rulecheck/'+RULES_V).get().then(()=>{rulesOld=false}).catch(e=>{rulesOld=e.code==='permission-denied'}).finally(()=>{rulesChecked=true;renderOwn()})}
