@@ -1878,6 +1878,8 @@ async function refundInvoice(inv,apprId,a){
     tx.update(ref,upd);
     tx.update(fs.doc('approvals/'+apprId),{status:'approved',decidedBy:me.name,decidedAt:now});
   });
+  // tell the customer (template refund_done): name, invoice no, amount, method
+  if(inv.phone&&amount>0)waAuto('refund',inv,null,()=>toast('⚠️ ما انرسلت للعميل رسالة الاسترجاع بالواتساب'));
 }
 /* ---------- deleting an invoice made by mistake: the owner deletes, a cashier asks the owner first ---------- */
 function askDelInv(inv){
@@ -2672,7 +2674,7 @@ async function waApi(kind,inv){
   if(!r.ok||!j.ok){const d=j.detail||{},dm=(d.error&&(d.error.message||d.error.code))||d.message||'';throw new Error((j.error||('HTTP '+r.status))+(dm?' – '+dm:''))}
   return j;
 }
-const WA_OK={quote:'✅ انرسل عرض السعر للعميل بالواتساب',invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام'};
+const WA_OK={quote:'✅ انرسل عرض السعر للعميل بالواتساب',invoice:'✅ انرسلت الفاتورة للعميل بالواتساب',ready:'✅ انرسل للعميل إن طلبه جاهز',delivered:'✅ انرسل للعميل تأكيد الاستلام',refund:'✅ انرسل للعميل إن المبلغ استرجع'};
 const waWhy={},waSt={},WA_FAIL='⚠️ ما انرسلت رسالة الواتساب، اضغط إعادة الإرسال';
 function waAuto(kind,inv,el,onFail){
   if(!inv.phone||!/^05\d{8}$/.test(digits(inv.phone))){if(el&&inv.phone)el.textContent='⚠️ ما انرسل واتساب: رقم الجوال غلط ('+digits(inv.phone)+')، لازم 10 أرقام ويبدأ بـ 05';if(onFail)onFail();return}

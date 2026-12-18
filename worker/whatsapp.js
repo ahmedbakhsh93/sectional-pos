@@ -10,7 +10,7 @@
 //   ORIGIN      (Text)    https://ahmedbakhsh93.github.io
 
 const YC = 'https://api.ycloud.com/v2';
-const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered', quote: 'quote_offer' };
+const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered', quote: 'quote_offer', refund: 'refund_done' };
 
 export default {
   async fetch(req, env) {
@@ -73,6 +73,13 @@ export default {
         { type: 'header', parameters: [{ type: 'document', document: { id: media.id, filename: fname } }] },
         { type: 'body', parameters: body.kind === 'quote' ? [txt(name), txt('Q-' + no), txt(total), txt(String(val('until')).slice(0, 10) || '-')] : [txt(name), txt(no), txt(total)] },
       ];
+    } else if (body.kind === 'refund') {
+      // the latest refund on the invoice, read from Firestore (never from the browser)
+      const rs = ((f.refunds || {}).arrayValue || {}).values || [];
+      const last = rs.length && rs[rs.length - 1].mapValue ? rs[rs.length - 1].mapValue.fields || {} : null;
+      if (!last) return out({ error: 'no refund on this invoice' }, 422);
+      const amt = Number((last.a || {}).integerValue ?? (last.a || {}).doubleValue ?? 0).toFixed(2);
+      components = [{ type: 'body', parameters: [txt(name), txt(no), txt(amt), txt((last.m || {}).stringValue || '-')] }];
     } else if (body.kind === 'ready') {
       components = [{ type: 'body', parameters: [txt(name), txt(no)] }];
     } else {
