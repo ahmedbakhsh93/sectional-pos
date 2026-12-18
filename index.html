@@ -3252,9 +3252,11 @@ function renderDep(){
 // receipts and cash deposited since, minus shop expenses paid by card and fixed costs paid by card or transfer.
 // Card and Tabby fees are not known, so the owner re-types the real balance now and then.
 const BANK_IN=['شبكة','تحويل بنكي','تابي'],BANK_OUT=['بطاقة','تحويل'];
-function bankNow(){
-  const a=db.settings.bankAt;if(!a||db.settings.bank===''||db.settings.bank==null)return null;
-  const now=new Date().toISOString(),inR=t=>t>a&&t<=now;let v=+db.settings.bank||0;
+function bankNow(){const a=db.settings.bankAt;return!a||db.settings.bank===''||db.settings.bank==null?null:bankCalc(+db.settings.bank||0,a)}
+// net bank movement since the first invoice in the system (older fixed costs are left out) (used until the owner types a real balance)
+const bankFlow=()=>{const f=db.invoices.reduce((m,i)=>!m||i.date<m?i.date:m,'');return f?bankCalc(0,new Date(new Date(f).getTime()-1).toISOString()):0};
+function bankCalc(base,a){
+  const now=new Date().toISOString(),inR=t=>t>a&&t<=now;let v=base;
   for(const i of db.invoices)for(const p of recv(i))if(BANK_IN.includes(p.m)&&inR(p.d))v+=+p.a||0;
   for(const x of db.expenses)if(inR(x.date)){if(isDep(x))v+=x.amount;else if(x.method==='بطاقة')v-=x.amount}
   const aD=dayKey(new Date(a)),nD=dayKey(new Date()),after=(dk,c)=>dk>aD||(dk===aD&&(c.at||'')>a);
@@ -3757,7 +3759,7 @@ function renderHome(){
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   const bk=bankNow();
-  $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?'اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف':`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
+  $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
 // today's invoices, one line each with its amount; tap one for its details
