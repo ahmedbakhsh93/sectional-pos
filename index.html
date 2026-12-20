@@ -3261,6 +3261,7 @@ function bankCalc(base,a){
   const now=new Date().toISOString(),inR=t=>t>a&&t<=now;let v=base;
   for(const i of db.invoices)for(const p of recv(i))if(BANK_IN.includes(p.m)&&inR(p.d))v+=+p.a||0;
   for(const x of db.expenses)if(inR(x.date)){if(isDep(x))v+=x.amount;else if(x.method==='بطاقة')v-=x.amount}
+  for(const d of db.debts||[])for(const p of d.pays||[])if(p.m===D_BANK&&inR(p.d))v-=+p.a||0;
   const aD=dayKey(new Date(a)),nD=dayKey(new Date()),after=(dk,c)=>dk>aD||(dk===aD&&(c.at||'')>a);
   for(const c of db.costs||[]){if(!BANK_OUT.includes(c.method))continue;
     if(c.rep==='monthly'){const d=new Date(c.date+'T12:00'),day=d.getDate();
@@ -3773,7 +3774,7 @@ function debtRows(n){const l=debtList(),L=n?l.slice(0,n):l;return L.map(i=>`<but
 // money the shop owes (to the owner or to others): each entry has a name, an amount and the repayments made
 const dOwed=d=>r2((+d.amount||0)-(d.pays||[]).reduce((a,p)=>a+(+p.a||0),0));
 const shopDebt=()=>{const l=db.debts.filter(d=>dOwed(d)>0);return{n:l.length,v:r2(l.reduce((a,d)=>a+dOwed(d),0))}};
-const D_METH=['كاش','تحويل','بطاقة'];
+const D_BANK='من حساب المحل (البنك)',D_METH=[D_BANK,'كاش من الصندوق','من برّا المحل'];
 function showDebts(tab){
   tab=tab==='shop'?'shop':'cus';document.querySelectorAll('.modal[data-dm]').forEach(x=>x.remove());
   const l=debtList(),tot=r2(l.reduce((a,i)=>a+owed(i),0)),sd=shopDebt();
@@ -3792,7 +3793,7 @@ function showDebts(tab){
         <input id="dAmt" inputmode="decimal" placeholder="المبلغ"><input id="dNote" placeholder="ملاحظة (اختياري): وش السبب"><input id="dDate" type="date" value="${dayKey(new Date())}">
         <button class="pri" data-dadd>إضافة</button></div></div>
       ${done.length?`<details style="margin-top:10px"><summary class="muted">ديون مسدّدة (${done.length})</summary>${done.map(row).join('')}</details>`:''}
-      <div class="muted" style="margin-top:8px">هذي الديون ما تدخل في المبيعات ولا الأرباح. لو سدّدت من البنك، حدّث رصيد البنك بالإعدادات.</div>`}`,true);
+      <div class="muted" style="margin-top:8px">هذي الديون ما تدخل في المبيعات ولا الأرباح. السداد «من حساب المحل» ينخصم لحاله من رصيد البنك.</div>`}`,true);
   m.dataset.dm=tab;
   m.addEventListener('click',e=>{
     const t=e.target.closest('[data-dtab]');if(t){showDebts(t.dataset.dtab);return}
@@ -3803,9 +3804,10 @@ function showDebts(tab){
     const db_=e.target.closest('[data-ddel]');if(db_){const d=db.debts.find(x=>x.id===db_.dataset.ddel);confirmBox(`حذف دين "${d.name}" ${money(d.amount)} ريال؟`,()=>fs.doc('debts/'+d.id).delete().catch(er=>toast(errMsg(er))))}
   });
 }
-function payDebt(d){if(!d)return;const o=dOwed(d);let meth='كاش';
+function payDebt(d){if(!d)return;const o=dOwed(d);let meth=D_BANK;
   const m=modal(`<h3>سداد لـ ${esc(d.name)}</h3><div class="muted">الباقي ${money(o)} ريال</div>
-    <input id="dpAmt" inputmode="decimal" value="${o}"><div class="pays" data-dpm>${D_METH.map(p=>`<button data-p="${p}"${p===meth?' class="on"':''}>${p}</button>`).join('')}</div>
+    <label>المبلغ</label><input id="dpAmt" inputmode="decimal" value="${o}"><label>تسدّد من فين؟</label><div class="pays" data-dpm>${D_METH.map(p=>`<button data-p="${p}"${p===meth?' class="on"':''}>${p}</button>`).join('')}</div>
+    <div class="muted">«${D_BANK}» ينخصم لحاله من رصيد البنك اللي في التطبيق.</div>
     <div class="toolbar"><button class="pri" data-y>تسجيل السداد</button><button data-close>إلغاء</button></div>`);
   m.querySelector('[data-dpm]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meth=b.dataset.p;m.querySelectorAll('[data-dpm] button').forEach(x=>x.classList.toggle('on',x===b))});
   m.querySelector('[data-y]').addEventListener('click',()=>{const a=r2(westD(m.querySelector('#dpAmt').value));
