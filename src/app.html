@@ -448,7 +448,7 @@ html.night select option{background:#202024;color:#ececec}
         <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="debtTile" data-debts data-admin></button>
         <button class="dashTile posTile" id="pdebtTile" data-debts="shop" data-admin></button>
-        <a class="dashTile posTile" id="hrTile" data-admin href="https://claude.ai/artifact/WrxgW268ZRc9chBX8aQSNM" target="_blank" rel="noopener" style="text-decoration:none"><span class="dtIc">👥</span><span class="dtTx"><b>ملف الموظفين</b><span>الرواتب، الإقامات، الجوازات، التأمين والتجديدات (صفحتك الخاصة في Claude)</span></span><span class="dtGo">‹</span></a>
+        <button class="dashTile posTile" id="hrTile" data-go="hr" data-admin><span class="dtIc">👥</span><span class="dtTx"><b>ملف الموظفين</b><span>الرواتب، الإجازات، السلف، الإقامات، التأمين، والمصاريف الإلزامية</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="stkTile" data-go="stk" data-admin><span class="dtIc">📦</span><span class="dtTx"><b>المخزون</b><span id="stkTileS">المنتجات والخامات: كم باقي، وتنبيه لما يقرب يخلص</span></span></button>
         <button class="dashTile posTile" id="contTile" data-go="cont" data-admin><span class="dtIc">📱</span><span class="dtTx"><b>السوشال ميديا</b><span>جدول المحتوى، البوستات، الهاشتاقات</span></span><span class="dtGo">‹</span></button>
         <div class="card tgt" id="tgtBox"></div>
@@ -711,6 +711,7 @@ html.night select option{background:#202024;color:#ececec}
         </div>
       </div>
     </div>
+    <div class="view hide" id="v-hr"><div id="hrK" class="stack"></div></div>
     <div class="view hide" id="v-stk">
       <div class="grid2" style="align-items:start">
         <div class="card stack" id="skForm">
@@ -936,7 +937,7 @@ function recvBy(test,src){const o={};for(const i of src||SI())for(const p of rec
 const DEP='🏦 إيداع بالبنك',DEP_AT=500,isDep=x=>x.cat===DEP,noDep=a=>a.filter(x=>!isDep(x));
 // remind whoever is on shift to bank 500 once the drawer holds 500 or more
 // owner checks: rules published? 2024 estimate up to date?
-const RULES_V='2026-12-20';let rulesOld=false,rulesChecked=false;
+const RULES_V='2026-12-21';let rulesOld=false,rulesChecked=false;
 function est24Gap(){const L=db.legacy||{},f=v=>Math.round((+v||0)*0.8*100)/100;let n=0;
   if(!Object.keys(L).some(k=>k.startsWith('2024-')))return 0;
   for(const k of Object.keys(L)){if(!k.startsWith('2025-'))continue;const k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;const a=L[k],b=L[k2];
@@ -1063,7 +1064,7 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
 const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',bStaff:'خالد، نصر، ميزان',bBase:45000,bStep:5000,bAmt:1000,ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],debts:[],legacy:{},stock:[],lastBk:''};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],debts:[],hr:null,legacy:{},stock:[],lastBk:''};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -1095,6 +1096,7 @@ function subscribe(){
   if(me.role==='admin'){on(fs.doc('settings/backup'),d=>{db.lastBk=(d.exists&&d.data().at)||'';const h=$('#bkWhen');if(h)h.textContent=db.lastBk?'آخر نسخة: '+fmtDate(db.lastBk)+(bkAge()?' (قبل '+bkAge()+' يوم)':''):'ما انحفظت نسخة للحين';refresh('settings')});setTimeout(autoBackup,20000)}
   on(fs.collection('stock'),q=>{db.stock=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));refresh('stock')});
   if(me.role==='admin')on(fs.collection('costs'),q=>{db.costs=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date));refresh('costs')});
+  if(me.role==='admin')on(fs.collection('hr'),q=>{const st=[];let mn={};q.forEach(d=>d.id==='main'?mn=d.data():st.push({...d.data(),id:d.id}));db.hr={staff:st.sort((a,b)=>String(a.empNo||'999').localeCompare(String(b.empNo||'999'))),main:{...HR_DEF,...mn}};refresh('hr')});
   if(me.role==='admin')on(fs.collection('debts'),q=>{db.debts=q.docs.map(d=>({...d.data(),id:d.id}));refresh('debts');const dm=document.querySelector('.modal[data-dm]');if(dm)showDebts(dm.dataset.dm)});
   if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
@@ -1113,6 +1115,7 @@ function refresh(k){
   else if(v==='staff'&&k==='staff')renderUsers();
   else if(v==='posh'&&['invoices','settings','staff'].includes(k))renderTarget();
   else if(v==='cost'&&k==='costs')renderCost();
+  else if(v==='hr'&&k==='hr')renderHR();
   else if(v==='stk'&&k==='stock')renderStk();
   if(v==='home'&&k==='stock')renderHome();
   else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs','debts'].includes(k))renderDashView();
@@ -1288,10 +1291,10 @@ $('#setupForm').addEventListener('submit',async e=>{
 });
 $('#logout').addEventListener('click',()=>auth.signOut());
 
-const TITLES={stk:'المخزون',home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'التقارير',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
+const TITLES={hr:'ملف الموظفين',stk:'المخزون',home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'التقارير',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 let navStack=[];
 function go(v,back){
-  if(['set','cont','staff','cat','dash','posh','cost','sdet','stk'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash','posh','cost','sdet','stk','hr'].includes(v)&&me.role!=='admin')v='home';
   if(!back&&curView&&curView!==v)navStack.push(curView);
   if(v==='home')navStack=[];
   {const ix=navStack.lastIndexOf(v);if(ix>=0)navStack=navStack.slice(0,ix)}navStack=navStack.slice(-20);
@@ -1302,7 +1305,7 @@ function go(v,back){
   $('#pageT').textContent=TITLES[v];
   if(v==='prod')openSec=null;
   if(curView!=='pick')stopCam();
-  ({stk:renderStk,home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,sdet:renderSdet,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq,cost:renderCost})[v]();
+  ({hr:renderHR,stk:renderStk,home:renderHome,pick:renderPick,pos:renderPos,prod:renderProd,out:renderOut,inv:renderInv,cus:renderCus,set:renderSet,dash:renderDashView,sdet:renderSdet,posh:renderTarget,staff:renderStaff,cat:renderCat,cont:renderCont,req:renderReq,cost:renderCost})[v]();
   $('main').scrollTop=0;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&me)go(b.dataset.go)});
@@ -1475,6 +1478,61 @@ function renderHome(){
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
+// ===== employee file (owner only, collection hr: doc "main" for shop costs, one doc per employee) =====
+const HR_DEF={rent:33000,target:45000,gosi:0,govY:0};
+const HR_F=[['empNo','الرقم الوظيفي'],['name','الاسم'],['nat','الجنسية'],['role','الوظيفة'],['start','تاريخ المباشرة','date'],['basic','الراتب الأساسي','n'],['allow','البدلات (سكن ومواصلات)','n'],
+ ['gosiEr','اشتراك التأمينات على المحل (شهري)','n'],['gosiEe','يُخصم من راتبه للتأمينات (شهري)','n'],['back','مبلغ يعيده للمحل (شهري)','n'],['loan','سلفة باقية عليه للمحل','n'],['loanNote','تفاصيل السلفة'],
+ ['ltype','نظام الإجازة','lt'],['ldays','أيام الإجازة المستحقة','n'],['lfrom','بداية حساب الرصيد','date'],['lused','أيام أخذها من الرصيد','n'],['flight','بدل التذاكر في الدورة','n'],
+ ['full','الاسم في الإقامة'],['iqNo','رقم الإقامة'],['iqJob','المهنة في الإقامة'],['iqExp','انتهاء الإقامة','date'],['wpExp','انتهاء رخصة العمل','date'],['dob','تاريخ الميلاد','date'],['passNo','رقم الجواز'],['passExp','انتهاء الجواز','date'],
+ ['iqFee','رسوم العمالة السنوية (مقابل مالي، رخصة، إقامة)','n'],['insExp','انتهاء التأمين الطبي','date'],['insFee','التأمين الطبي السنوي','n'],['notes','ملاحظات']];
+const hrD=k=>{if(!k)return null;const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d||1)},hrMo=(a,b)=>a&&b?(b-a)/(30.4375*864e5):0,m0=n=>Math.round(+n||0).toLocaleString('en-US');
+function hrCalc(e){const now=new Date(),mo=Math.max(0,hrMo(hrD(e.start),now)),yrs=mo/12,w=(+e.basic||0)+(+e.allow||0),day=w/30,cyc=e.ltype==='biennial'?24:12,lm=Math.max(0,hrMo(hrD(e.lfrom||e.start),now));
+  const earned=(+e.ldays||0)*lm/cyc,bal=earned-(+e.lused||0),eos=yrs<=5?w/2*yrs:w/2*5+w*(yrs-5),eosQuit=yrs<2?0:yrs<5?eos/3:yrs<10?eos*2/3:eos;
+  const pay=w-(+e.gosiEe||0)+(+e.gosiEr||0)-(+e.back||0),gov=(+e.iqFee||0)/12,ins=(+e.insFee||0)/12,acc=(day*(+e.ldays||0)+(+e.flight||0))/cyc+(yrs<5?w/24:w/12);
+  return{mo,yrs,w,bal,eos,eosQuit,pay,gov,ins,acc,cash:pay+gov+ins,monthly:pay+gov+ins+acc}}
+const hrSvc=mo=>{const y=Math.floor(mo/12),m=Math.floor(mo%12);return[y?y+' سنة':'',m?m+' شهر':''].filter(Boolean).join(' و')||'أقل من شهر'};
+function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
+  const M=h.main,tg=+M.target||45000,rows=h.staff.map(e=>[e,hrCalc(e)]),T=f=>rows.reduce((s,[,c])=>s+c[f],0);
+  const L=[['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12]],must=L.reduce((s,x)=>s+x[1],0),wa=must+T('acc');
+  const ev=[];h.staff.forEach(e=>[['الإقامة',e.iqExp],['رخصة العمل',e.wpExp],['التأمين الطبي',e.insExp],['الجواز',e.passExp]].forEach(([n,d])=>{if(d)ev.push({e:e.name,n,d,left:Math.ceil((hrD(d)-new Date())/864e5)})}));ev.sort((a,b)=>a.left-b.left);
+  k.innerHTML=`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 المصاريف الإلزامية كل شهر</h3>${L.map(([a,v])=>`<div class="dRow"><span>${a}</span><b>${m0(v)}</b></div>`).join('')}
+    <div class="dRow" style="font-size:18px"><span><b>الإلزامي شهرياً</b></span><b>${m0(must)} ريال</b></div>
+    <div class="dRow"><span>من هدف المبيعات (${m0(tg)})</span><b>${Math.round(must/tg*100)}%</b></div>
+    <div class="dRow"><span>مع المستحقات (إجازات، تذاكر، نهاية خدمة)</span><b>${m0(wa)} · ${Math.round(wa/tg*100)}%</b></div>
+    <div class="dRow"><span>الإلزامي بالسنة</span><b>${m0(must*12)}</b></div>
+    <details style="margin-top:8px"><summary class="muted">تعديل الإيجار والتأمينات والمستندات والهدف</summary><div class="grid2" style="margin-top:8px">
+    ${[['rent','الإيجار السنوي'],['gosi','التأمينات الاجتماعية (شهري للمحل)'],['govY','تجديد مستندات المحل (سنوي)'],['target','هدف المبيعات الشهري']].map(([f,l])=>`<div><label>${l}</label><input type="number" min="0" data-hm="${f}" value="${M[f]??''}"></div>`).join('')}</div></details></div>
+  <div class="card dCard"><h3>💼 كم يكلّفك كل موظف</h3><div class="scroll"><table><thead><tr><th>الموظف</th><th>الراتب عليك</th><th>رسوم حكومية</th><th>تأمين</th><th>مستحقات</th><th>شهرياً</th><th>سنوياً</th></tr></thead><tbody>
+    ${rows.map(([e,c])=>`<tr><td>${esc(e.name)}</td><td>${m0(c.pay)}</td><td>${m0(c.gov)}</td><td>${m0(c.ins)}</td><td>${m0(c.acc)}</td><td><b>${m0(c.monthly)}</b></td><td><b>${m0(c.monthly*12)}</b></td></tr>`).join('')}
+    <tr><td><b>المجموع</b></td><td>${m0(T('pay'))}</td><td>${m0(T('gov'))}</td><td>${m0(T('ins'))}</td><td>${m0(T('acc'))}</td><td><b>${m0(T('monthly'))}</b></td><td><b>${m0(T('monthly')*12)}</b></td></tr></tbody></table></div>
+    <div class="muted">المستحقات ما تطلع كل شهر، تتجمع وتدفعها وقت الإجازة أو نهاية الخدمة.</div></div>
+  <div class="card dCard"><h3>📅 التجديدات القادمة</h3>${ev.length?`<div class="scroll"><table><thead><tr><th>الموظف</th><th>البند</th><th>التاريخ</th><th>باقي</th></tr></thead><tbody>${ev.map(x=>`<tr><td>${esc(x.e)}</td><td>${x.n}</td><td>${esc(x.d)}</td><td style="${x.left<=30?'color:#b4530f;font-weight:800':''}">${x.left<0?'منتهي من '+(-x.left)+' يوم':x.left+' يوم'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">ما فيه تواريخ</div>'}</div>
+  <div class="sec-title"><h2>👥 الموظفين</h2><span style="display:flex;gap:8px"><button data-hadd>+ موظف</button><button class="ghost" data-himp>📥 استيراد</button></span></div>
+  ${rows.map(([e,c])=>`<div class="card dCard"><div class="sec-title"><h3 style="margin:0">${esc(e.name)} <small class="muted">${esc([e.empNo,e.role,e.nat].filter(Boolean).join(' · '))}</small></h3><button data-hed="${esc(e.id)}">تعديل</button></div>
+    ${[['المباشرة',e.start?esc(e.start)+' ('+hrSvc(c.mo)+')':''],['الراتب',m0(e.basic)+' + '+m0(e.allow)+' = '+m0(c.w)],['رصيد الإجازة',c.bal.toFixed(1)+' يوم من '+m0(e.ldays)+(e.ltype==='biennial'?' كل سنتين':' بالسنة')],
+      [+e.loan?'⚠️ سلفة باقية عليه':'',+e.loan?m0(e.loan)+(e.loanNote?' · '+esc(e.loanNote):''):''],['نهاية الخدمة (إنهاء / استقالة)',m0(c.eos)+' / '+m0(c.eosQuit)],['التكلفة الشهرية',m0(c.monthly)],
+      ['الاسم في الإقامة',esc(e.full||'')],['رقم الإقامة',esc(e.iqNo||'')],['المهنة في الإقامة',esc(e.iqJob||'')],['انتهاء الإقامة',esc(e.iqExp||'')],['انتهاء رخصة العمل',esc(e.wpExp||'')],['الجواز',esc([e.passNo,e.passExp&&'ينتهي '+e.passExp].filter(Boolean).join(' · '))],['تاريخ الميلاد',esc(e.dob||'')],['انتهاء التأمين',esc(e.insExp||'')]]
+      .filter(r=>r[0]&&r[1]).map(([a,b])=>`<div class="dRow"><span>${a}</span><b>${b}</b></div>`).join('')}${e.notes?`<div class="muted" style="margin-top:6px">${esc(e.notes)}</div>`:''}</div>`).join('')||'<div class="empty">ما فيه موظفين. اضغط 📥 استيراد عشان تنقل بياناتك.</div>'}`;
+}
+function hrEdit(e){const isNew=!e;e=e||{id:'e'+Date.now(),ltype:'annual',ldays:21,lused:0};
+  const m=modal(`<div class="sec-title"><h2>${isNew?'موظف جديد':esc(e.name)}</h2><button data-close class="ghost">إغلاق</button></div><div class="grid2">${HR_F.map(([f,l,t])=>`<div><label>${l}</label>${t==='lt'?`<select data-hf="${f}"><option value="annual"${e[f]!=='biennial'?' selected':''}>سنوية</option><option value="biennial"${e[f]==='biennial'?' selected':''}>كل سنتين</option></select>`:`<input data-hf="${f}" type="${t==='n'?'number':t==='date'?'date':'text'}" value="${esc(e[f]??'')}">`}</div>`).join('')}</div>
+    <div class="toolbar"><button class="pri" data-y>حفظ</button>${isNew?'':'<button class="del" data-hdel>حذف</button>'}<button data-close>إلغاء</button></div>`,true);
+  m.querySelector('[data-y]').addEventListener('click',()=>{const o={...e};m.querySelectorAll('[data-hf]').forEach(i=>{const t=HR_F.find(x=>x[0]===i.dataset.hf)[2];o[i.dataset.hf]=t==='n'?(+westD(i.value)||0):i.value.trim()});
+    if(!o.name){toast('اكتب الاسم');return}const id=o.id;delete o.id;fs.doc('hr/'+id).set(o).then(()=>{m.remove();toast('✅ انحفظ')}).catch(er=>toast(errMsg(er)))});
+  const d=m.querySelector('[data-hdel]');if(d)d.addEventListener('click',()=>confirmBox('حذف ملف '+e.name+'؟',()=>{fs.doc('hr/'+e.id).delete().then(()=>m.remove()).catch(er=>toast(errMsg(er)))}));
+}
+function hrImport(){const m=modal(`<div class="sec-title"><h2>📥 استيراد بيانات الموظفين</h2><button data-close class="ghost">إغلاق</button></div>
+  <div class="muted">افتح صفحتك الخاصة "تكاليف المحل والموظفين"، اضغط <b>📤 نسخ للتطبيق</b>، والصق النص هنا.</div><textarea id="hrJ" rows="8" style="width:100%;direction:ltr" placeholder="{ ... }"></textarea>
+  <div class="toolbar"><button class="pri" data-y>استيراد</button><button data-close>إلغاء</button></div>`,true);
+  m.querySelector('[data-y]').addEventListener('click',()=>{let j;try{j=JSON.parse(m.querySelector('#hrJ').value)}catch(x){toast('النص مو صحيح، انسخه من جديد');return}
+    if(!j||!Array.isArray(j.staff)){toast('النص مو صحيح، انسخه من جديد');return}
+    const b=fs.batch();j.staff.forEach(e=>{const o={...e},id=String(o.id||('e'+Date.now()+Math.random().toString(36).slice(2,6))).replace(/\//g,'_');delete o.id;b.set(fs.doc('hr/'+id),o)});
+    const c=j.costs||{};b.set(fs.doc('hr/main'),{rent:+c.rent||0,gosi:+c.gosi||0,govY:+c.govY||0,target:+c.target||45000},{merge:true});
+    b.commit().then(()=>{m.remove();toast('✅ انقلت '+j.staff.length+' موظف')}).catch(er=>toast(errMsg(er)))});
+}
+$('#hrK').addEventListener('click',e=>{const b=e.target.closest('[data-hed]');if(b){hrEdit(db.hr.staff.find(x=>x.id===b.dataset.hed));return}
+  if(e.target.closest('[data-hadd]'))hrEdit(null);if(e.target.closest('[data-himp]'))hrImport()});
+$('#hrK').addEventListener('change',e=>{const i=e.target.closest('[data-hm]');if(i)fs.doc('hr/main').set({[i.dataset.hm]:+westD(i.value)||0},{merge:true}).then(()=>toast('✅ انحفظ')).catch(er=>toast(errMsg(er)))});
 // customer debts: every invoice with an amount still owed, biggest first, with name and phone
 const debtList=()=>db.invoices.filter(i=>owed(i)>0&&!i.cancelled).sort((a,b)=>owed(b)-owed(a));
 function debtRows(n){const l=debtList(),L=n?l.slice(0,n):l;return L.map(i=>`<button class="tInvRow" data-debt="${i.no}"><span><b>${i.no}</b><small>${esc(fmtDay(bizDay(i.date)))}</small></span><span>${esc(fullName(i)||'بدون اسم')}<small>${esc(i.phone||'بدون جوال')} · الفاتورة ${money(i.total)} · دفع ${money(r2(i.total-owed(i)))}${i.delivered?' · ⚠️ استلم الطلب':''}</small></span><b class="am" style="color:#b4530f">${money(owed(i))}</b></button>`).join('')}
