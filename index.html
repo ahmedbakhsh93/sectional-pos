@@ -3763,6 +3763,20 @@ function renderHome(){
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
+// customer debts: every invoice with an amount still owed, biggest first, with name and phone
+const debtList=()=>db.invoices.filter(i=>owed(i)>0&&!i.cancelled).sort((a,b)=>owed(b)-owed(a));
+function debtRows(n){const l=debtList(),L=n?l.slice(0,n):l;return L.map(i=>`<button class="tInvRow" data-debt="${i.no}"><span><b>${i.no}</b><small>${esc(fmtDay(bizDay(i.date)))}</small></span><span>${esc(fullName(i)||'بدون اسم')}<small>${esc(i.phone||'بدون جوال')} · الفاتورة ${money(i.total)} · دفع ${money(r2(i.total-owed(i)))}${i.delivered?' · ⚠️ استلم الطلب':''}</small></span><b class="am" style="color:#b4530f">${money(owed(i))}</b></button>`).join('')}
+function showDebts(){
+  const l=debtList(),tot=r2(l.reduce((a,i)=>a+owed(i),0));
+  const m=modal(`<div class="sec-title"><h2>💳 الديون على العملاء (${l.length})</h2><button data-close class="ghost">إغلاق</button></div>
+    ${l.length?`<div style="display:flex;justify-content:space-between;font-size:18px;padding:4px 4px 10px"><b>المجموع</b><b style="color:#b4530f">${money(tot)} ريال</b></div>${debtRows()}<div class="muted">اضغط على أي اسم عشان تفتح الفاتورة وتستلم الدفعة.</div>`
+    :'<div class="empty">ما فيه ديون، كل العملاء دافعين ✅</div>'}`,true);
+}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-debt]');
+  if(r){const inv=db.invoices.find(i=>i.no===+r.dataset.debt),md=r.closest('.modal');if(md)md.remove();if(inv)showDetails(inv,'inv');return}
+  if(e.target.closest('[data-debts]'))showDebts();
+});
 // today's invoices, one line each with its amount; tap one for its details
 function todayInvList(){
   const d=todayK(),list=db.invoices.filter(i=>bizDay(i.date)===d).sort((a,b)=>b.date<a.date?-1:1);
@@ -3812,7 +3826,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
-    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span>${t.owedAll.v?`<span><b>${money(t.owedAll.v)}</b>باقي عند العملاء (${t.owedAll.n} فاتورة)</span>`:''}${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
+    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
   </div>
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
   <div class="card dCard">
@@ -3983,7 +3997,7 @@ function monthReport(part){
     <div class="scroll" style="margin-top:12px"><table class="wyT"><thead><tr><th>الشهر</th>${ys.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>
     ${MONTHS_AR.map((n,m)=>`<tr><td>${n}</td>${ys.map(y=>`<td>${m0(Y[y].m[m])}</td>`).join('')}</tr>`).join('')}
     <tr class="sum"><td>المجموع</td>${ys.map(y=>`<td>${m0(Y[y].s)}</td>`).join('')}</tr></tbody></table></div></div>`})();
-  const OW=(()=>{const o=owedAll();return isCur&&o.v?`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 مبالغ باقية عند العملاء</h3><div class="dRow"><span>${o.n} فاتورة دفعوا جزء ويكملون عند الاستلام</span><b>${money(o.v)}</b></div><div class="muted" style="margin-top:6px">المبيعات في التقرير = الفلوس اللي دخلت فعلاً. هذا المبلغ ينحسب في يوم ما يندفع.</div></div>`:''})();
+  const OW=(()=>{const o=owedAll();return isCur&&o.v?`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 مبالغ باقية عند العملاء</h3><div class="dRow"><span>${o.n} فاتورة دفعوا جزء ويكملون عند الاستلام</span><b>${money(o.v)}</b></div>${debtRows(5)}<button class="ghost" data-debts style="margin-top:6px;width:100%">عرض كل الديون (${o.n}) ‹</button><div class="muted" style="margin-top:6px">المبيعات في التقرير = الفلوس اللي دخلت فعلاً. هذا المبلغ ينحسب في يوم ما يندفع.</div></div>`:''})();
   const SUM=OW+TG+LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <h3 style="margin:16px 4px 8px;font-size:16px">👥 الزوار والعملاء · ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''}</h3>
   <div class="mkGrid">
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
