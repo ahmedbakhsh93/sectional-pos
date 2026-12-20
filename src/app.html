@@ -1141,13 +1141,20 @@ function localData(){
 }
 
 function toast(m){$$('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+// a soft three-note chime, played twice. iPad/iPhone only allow sound after a tap, so the audio is unlocked on the first touch
+let AC=null;const acGet=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}return AC};
+['touchend','click'].forEach(ev=>document.addEventListener(ev,acGet,{once:true,passive:true}));
+function chime(){const A=acGet();if(!A)return;const t0=A.currentTime+.05;
+  [0,1.1].forEach(r=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),t=t0+r+i*.18;
+    o.type='sine';o.frequency.value=f;o2.type='triangle';o2.frequency.value=f*2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
+    const g2=A.createGain();g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(A.destination);o.start(t);o2.start(t);o.stop(t+1.25);o2.stop(t+1.25)}))}
 // Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
 const PROMO_H=[14,16,18,20,22];let promoT=null;
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
   const chk=()=>{const d=new Date(),h=d.getHours(),slot=[...PROMO_H].reverse().find(x=>h>=x&&h<23);if(slot==null)return;
     const k='sx_promo_'+todayK()+'_'+slot;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
     try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
-    try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.4)}catch(e){}
+    chime();
     const m=modal(`<div style="text-align:center;padding:8px 0"><div style="font-size:54px">🖨️🎬</div><h2 style="margin:8px 0">تذكير يا خالد</h2>
       <div style="font-size:18px;font-weight:700;line-height:1.9">اشتغل على <b>الطابعة</b> ونزّل <b>مقاطع</b> للحسابات<br>عشان نجيب عملاء أكثر 💪</div>
       <div class="muted" style="margin-top:6px">التذكير الجاي بعد ساعتين</div></div>
