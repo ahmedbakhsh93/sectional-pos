@@ -386,6 +386,7 @@ html.night{color-scheme:dark;--bg:#0e0e10;--card:#18181b;--ink:#ececec;--mute:#a
 html.night header{background:#000}html.night button.acc{color:#06232d}
 html.night button.del{background:#3a1c1a}
 html.night .tday{border-color:#4a3b1f}
+html.night .tday.bad{background:#3a1d1d;border-color:#6b2c2c}html.night .tday.bad .msg,html.night .tday.bad .big b{color:#ff8a80}html.night .tday .catch{background:#2a2a2a;border-color:#6b2c2c}html.night .tday .catch b{color:#ff8a80}
 html.night .d14 i{background:#4a4a4f}html.night .d14 .now i{background:var(--main)}html.night .d14 .sel i{background:var(--acc)}
 html.night .dHero,html.night .dashTile:not(.posTile){background:linear-gradient(135deg,#1d1d21,#2c2c31);box-shadow:none}
 html.night .modal>.card{background:var(--card)}
@@ -445,7 +446,6 @@ html.night select option{background:#202024;color:#ececec}
       <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
-        <div class="tgt hide" id="mustHome" style="margin:12px 0"></div>
         <button class="tInvBtn" id="tInvBtn" data-admin></button>
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
@@ -3420,7 +3420,7 @@ function refresh(k){
   else if(['home','posh'].includes(v)&&k==='hr')renderTarget();
   else if(v==='stk'&&k==='stock')renderStk();
   if(v==='home'&&k==='stock')renderHome();
-  else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs','debts'].includes(k))renderDashView();
+  else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs','debts','hr'].includes(k))renderDashView();
   else if(v==='sdet'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderSdet();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
@@ -3747,6 +3747,15 @@ function monthStats(){
   return{total,target:all.target,left,today:all.today,daily:all.daily,people:[mk2((st.tailor||'الخياط')+' – الخياطة',+st.tTailor||0,tl),...staff,...(oth.sales?[oth]:[])]};
 }
 const pctOf=(a,b)=>b?Math.round(a/b*100):0;
+// owner only: the day's share of the mandatory monthly costs, reached today or not, and the month so far
+function mustBlock(m){const HM=me.role==='admin'&&db.hr?hrMust():null;m=m||monthStats();
+  const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate();
+  return HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':' bad'}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف اليوم)</h3>
+    <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
+    <div class="msg">${ok?'✅ وصلنا الحد الإلزامي اليوم':`❌ باقي ${money(dm-m.today)} ريال عشان نغطي مصاريف اليوم`}</div>
+    <div class="bar"><i class="${ok?'ok':''}" style="width:${Math.min(100,pctOf(m.today,dm))}%"></i></div>
+    <div class="msg">${by>0?`⚠️ متأخرين عن الإلزامي <b>${money(by)}</b> ريال من بداية الشهر`:`✅ متقدمين على الإلزامي بـ <b>${money(-by)}</b> ريال`} · الإلزامي للشهر ${money(HM.must)} (${pctOf(m.total,HM.must)}% مغطّى)</div></div>`})():'';
+}
 function renderTarget(){
   const m=monthStats(),rem=Math.max(0,m.target-m.total);
   const dRow=p=>{const ok=p.today>=p.daily;return`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.today)} <span class="muted">/ ${money(p.daily)}</span> ${ok?'<span class="tag ok">✓ تم</span>':`<span class="tag wait" style="background:#fdecec;color:#c0392b">باقي ${money(p.daily-p.today)}</span>`}</b><div class="bar"><i class="${ok?'ok':''}" style="width:${p.daily?Math.min(100,pctOf(p.today,p.daily)):100}%"></i></div></div>`};
@@ -3761,13 +3770,7 @@ function renderTarget(){
     <div class="bar"><i class="${dOk?'ok':''}" style="width:${m.daily?Math.min(100,pctOf(m.today,m.daily)):100}%"></i></div>
     ${catchHtml}${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
   const row=p=>`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
-  const HM=me.role==='admin'&&db.hr?hrMust():null;
-  const mustHtml=HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':''}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف اليوم)</h3>
-    <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
-    <div class="msg">${ok?'✅ وصلنا الحد الإلزامي اليوم':`❌ باقي ${money(dm-m.today)} ريال عشان نغطي مصاريف اليوم`}</div>
-    <div class="bar"><i class="${ok?'ok':''}" style="width:${Math.min(100,pctOf(m.today,dm))}%"></i></div>
-    <div class="msg">${by>0?`⚠️ متأخرين عن الإلزامي <b>${money(by)}</b> ريال من بداية الشهر`:`✅ متقدمين على الإلزامي بـ <b>${money(-by)}</b> ريال`} · الإلزامي للشهر ${money(HM.must)} (${pctOf(m.total,HM.must)}% مغطّى)</div></div>`})():'';
-  const mh=$('#mustHome');if(mh){mh.innerHTML=mustHtml;mh.classList.toggle('hide',!mustHtml)}
+  const mustHtml=mustBlock(m);
   $('#tgtBox').innerHTML=dayHtml+mustHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
     ${m.target&&rem?`<div class="muted">${pace>0?`⚠️ متأخرين عن الهدف <b>${money(pace)}</b> ريال لين اليوم`:`✅ متقدمين على الهدف بـ <b>${money(-pace)}</b> ريال`}</div>`:''}
@@ -3959,6 +3962,7 @@ function renderDash(t,conv){
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
     <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
   </div>
+  ${mustBlock()}
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
   <div class="card dCard">
     <div class="dHead"><h3>حتى اليوم · ${MONTHS_AR[mo]}</h3>${tgt?`<span class="tag ${gap>=0?'ok':'wait'}">${gap>=0?'✓ متقدم '+money(gap):'⚠️ متأخر '+money(-gap)}</span>`:''}</div>
