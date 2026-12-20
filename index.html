@@ -3439,6 +3439,18 @@ function localData(){
 }
 
 function toast(m){$$('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+// Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
+const PROMO_H=[14,16,18,20,22];let promoT=null;
+function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
+  const chk=()=>{const d=new Date(),h=d.getHours(),slot=[...PROMO_H].reverse().find(x=>h>=x&&h<23);if(slot==null)return;
+    const k='sx_promo_'+todayK()+'_'+slot;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+    try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+    try{const A=new(window.AudioContext||window.webkitAudioContext)(),o=A.createOscillator(),g=A.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(A.destination);o.start();o.stop(A.currentTime+.4)}catch(e){}
+    const m=modal(`<div style="text-align:center;padding:8px 0"><div style="font-size:54px">🖨️🎬</div><h2 style="margin:8px 0">تذكير يا خالد</h2>
+      <div style="font-size:18px;font-weight:700;line-height:1.9">اشتغل على <b>الطابعة</b> ونزّل <b>مقاطع</b> للحسابات<br>عشان نجيب عملاء أكثر 💪</div>
+      <div class="muted" style="margin-top:6px">التذكير الجاي بعد ساعتين</div></div>
+      <div class="toolbar" style="justify-content:center"><button class="pri" data-close>تمام ✅</button></div>`,false,true)};
+  chk();promoT=setInterval(chk,60000)}
 function modal(html,wide,sticky){
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="card stack${wide?' wide':''}">${html}</div>`;
@@ -3532,6 +3544,7 @@ function showApp(){
   $$('[data-cashier]').forEach(b=>b.classList.toggle('hide',me.role==='admin'));
   // shop WhatsApp: the owner and Khalid only
   $('#waOpen').classList.toggle('hide',!(me.role==='admin'||/khalid|خالد/i.test((me.name||'')+' '+(me.u||''))));
+  promoNudge();
   // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
   document.documentElement.classList.toggle('night',me.role==='admin'&&localStorage.getItem('sx_night')==='1');nightUI();
   const today=$('#v-home .today'),hub=$('#v-posh');
