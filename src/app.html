@@ -82,6 +82,7 @@ input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appe
 .tgt .muted{color:var(--mute);font-size:13px}
 .tday{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--warm);border:1px solid #f0dcb4}
 .tday.ok{background:#e9f6ee;border-color:#bfe3cc}
+.tday.bad{background:#fdecec;border-color:#f3c2c2}.tday.bad .msg,.tday.bad .big b{color:#c0392b}.tday.bad .bar i{background:#d9534f}.tday .catch{margin:8px 0 4px;padding:8px 10px;border-radius:10px;background:#fff;border:1px dashed #e0a0a0;font-weight:700;line-height:1.7}.tday .catch b{color:#c0392b}
 .tday .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .tday .big b{font-size:28px}
 .tday .msg{font-weight:800;margin:2px 0 8px;color:var(--warmink)}
@@ -1450,15 +1451,18 @@ function monthStats(){
 const pctOf=(a,b)=>b?Math.round(a/b*100):0;
 function renderTarget(){
   const m=monthStats(),rem=Math.max(0,m.target-m.total);
-  const dRow=p=>{const ok=p.today>=p.daily;return`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.today)} <span class="muted">/ ${money(p.daily)}</span> ${ok?'<span class="tag ok">✓ تم</span>':`<span class="tag wait">باقي ${money(p.daily-p.today)}</span>`}</b><div class="bar"><i class="${ok?'ok':''}" style="width:${p.daily?Math.min(100,pctOf(p.today,p.daily)):100}%"></i></div></div>`};
+  const dRow=p=>{const ok=p.today>=p.daily;return`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.today)} <span class="muted">/ ${money(p.daily)}</span> ${ok?'<span class="tag ok">✓ تم</span>':`<span class="tag wait" style="background:#fdecec;color:#c0392b">باقي ${money(p.daily-p.today)}</span>`}</b><div class="bar"><i class="${ok?'ok':''}" style="width:${p.daily?Math.min(100,pctOf(p.today,p.daily)):100}%"></i></div></div>`};
   const dOk=m.today>=m.daily;
-  const dayHtml=m.target?`<div class="tday${dOk?' ok':''}"><h3>هدف اليوم</h3>
+  const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate(),pace=m.target?m.target*dn/dim-m.total:0;
+  // behind the pace: how much to make up, and what each remaining day now needs instead of the plain daily share
+  const base=m.target/dim,lag=m.target?m.target*(dn-1)/dim-(m.total-m.today):0;
+  const catchHtml=m.target&&lag>1&&m.daily>0?`<div class="catch">⚠️ متأخرين عن التارقيت <b>${money(lag)}</b> ريال من بداية الشهر.<br>عشان نعوّضها لازم نبيع كل يوم <b>${money(m.daily)}</b> ريال بدل ${money(base)}، لين آخر الشهر (${m.left} يوم).</div>`:'';
+  const dayHtml=m.target?`<div class="tday${dOk?' ok':' bad'}"><h3>هدف اليوم</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(m.daily)} ريال</span></div>
     <div class="msg">${m.daily<=0?'تم تحقيق هدف الشهر 🎉':dOk?'تم تحقيق هدف اليوم 🎉':`باقي ${money(m.daily-m.today)} ريال لتحقيق هدف اليوم`}</div>
     <div class="bar"><i class="${dOk?'ok':''}" style="width:${m.daily?Math.min(100,pctOf(m.today,m.daily)):100}%"></i></div>
-    ${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
+    ${catchHtml}${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
   const row=p=>`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
-  const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate(),pace=m.target?m.target*dn/dim-m.total:0;
   const HM=me.role==='admin'&&db.hr?hrMust():null;
   const mustHtml=HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':''}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف اليوم)</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
