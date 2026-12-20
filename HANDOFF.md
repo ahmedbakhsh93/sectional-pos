@@ -154,3 +154,8 @@
 
 - (18 ديسمبر) **إلغاء / استرجاع:** زر «↩️ إلغاء / استرجاع» في تفاصيل الفاتورة. الكاشير يطلب (approval kind `ref`) والمالك يوافق، والمالك يقدر يسويه مباشرة. ينضاف للفاتورة دفعة سالبة `{a:-x,m,d,ref:true}` و`refunds[]`، فينخصم المبلغ من مبيعات يوم الاسترجاع ومن الصندوق (كاش) أو البنك (شبكة/تحويل/تابي). الإلغاء الكامل: `cancelled:true`, rest 0, delivered مع deliveredTo «إلغاء»، ويرجّع المخزون ونقاط العميل وزياراته. الجزئي: ينقص spent والنقاط بالنسبة. الملغاة ما تنحسب في عدد العملاء. ما يحتاج تعديل في القواعد.
 - (18 ديسمبر) **رصيد البنك:** `settings.bank`/`bankAt` (صفحة الموظفين والأهداف). `bankCalc` يضيف شبكة/تحويل/تابي وإيداع الكاش، ويخصم مصروف البطاقة والمصاريف الثابتة بالبطاقة أو التحويل. يطلع في خانة الداش بورد في الرئيسية ومربع في الداش بورد اليومي.
+
+## Debts (2026-12-20)
+- "لك عند العملاء": invoices with `rest>0`, from `debtList()`. Opened from the home tile `#debtTile`, the dashboard chips and the monthly card.
+- "على المحل": collection `debts` (admin only), docs `{name, amount, note, date, pays:[{a,m,d}], at, by}`. Not counted in sales, profit or the bank estimate.
+- Rules version bumped to 2026-12-20 (RULES_V and rulecheck) for the new `debts` match.

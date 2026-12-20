@@ -446,6 +446,7 @@ html.night select option{background:#202024;color:#ececec}
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
+        <button class="dashTile posTile" id="debtTile" data-debts data-admin></button>
         <button class="dashTile posTile" id="stkTile" data-go="stk" data-admin><span class="dtIc">📦</span><span class="dtTx"><b>المخزون</b><span id="stkTileS">المنتجات والخامات: كم باقي، وتنبيه لما يقرب يخلص</span></span></button>
         <button class="dashTile posTile" id="contTile" data-go="cont" data-admin><span class="dtIc">📱</span><span class="dtTx"><b>السوشال ميديا</b><span>جدول المحتوى، البوستات، الهاشتاقات</span></span><span class="dtGo">‹</span></button>
         <div class="card tgt" id="tgtBox"></div>
@@ -3229,7 +3230,7 @@ function recvBy(test,src){const o={};for(const i of src||SI())for(const p of rec
 const DEP='🏦 إيداع بالبنك',DEP_AT=500,isDep=x=>x.cat===DEP,noDep=a=>a.filter(x=>!isDep(x));
 // remind whoever is on shift to bank 500 once the drawer holds 500 or more
 // owner checks: rules published? 2024 estimate up to date?
-const RULES_V='2026-12-17';let rulesOld=false,rulesChecked=false;
+const RULES_V='2026-12-20';let rulesOld=false,rulesChecked=false;
 function est24Gap(){const L=db.legacy||{},f=v=>Math.round((+v||0)*0.8*100)/100;let n=0;
   if(!Object.keys(L).some(k=>k.startsWith('2024-')))return 0;
   for(const k of Object.keys(L)){if(!k.startsWith('2025-'))continue;const k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;const a=L[k],b=L[k2];
@@ -3355,7 +3356,7 @@ try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
 const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',bStaff:'خالد، نصر، ميزان',bBase:45000,bStep:5000,bAmt:1000,ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
-let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],legacy:{},stock:[],lastBk:''};
+let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],debts:[],legacy:{},stock:[],lastBk:''};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
@@ -3385,6 +3386,7 @@ function subscribe(){
   if(me.role==='admin'){on(fs.doc('settings/backup'),d=>{db.lastBk=(d.exists&&d.data().at)||'';const h=$('#bkWhen');if(h)h.textContent=db.lastBk?'آخر نسخة: '+fmtDate(db.lastBk)+(bkAge()?' (قبل '+bkAge()+' يوم)':''):'ما انحفظت نسخة للحين';refresh('settings')});setTimeout(autoBackup,20000)}
   on(fs.collection('stock'),q=>{db.stock=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));refresh('stock')});
   if(me.role==='admin')on(fs.collection('costs'),q=>{db.costs=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date));refresh('costs')});
+  if(me.role==='admin')on(fs.collection('debts'),q=>{db.debts=q.docs.map(d=>({...d.data(),id:d.id}));refresh('debts');const dm=document.querySelector('.modal[data-dm]');if(dm)showDebts(dm.dataset.dm)});
   if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
 function refresh(k){
@@ -3394,7 +3396,7 @@ function refresh(k){
   else if(v==='cus'&&k==='customers')renderCus();
   else if(v==='out'&&['invoices','expenses'].includes(k))renderOut();
   else if(v==='pick'&&k==='invoices')renderPick();
-  else if(v==='home'&&['invoices','expenses','staff','settings','counters','customers','costs'].includes(k))renderHome();
+  else if(v==='home'&&['invoices','expenses','staff','settings','counters','customers','costs','debts'].includes(k))renderHome();
   else if(v==='prod'&&k==='catalog')renderProd();
   else if(v==='cont'&&['posts','settings'].includes(k))renderCont();
   else if(v==='req'&&k==='reqs')renderReq();
@@ -3404,7 +3406,7 @@ function refresh(k){
   else if(v==='cost'&&k==='costs')renderCost();
   else if(v==='stk'&&k==='stock')renderStk();
   if(v==='home'&&k==='stock')renderHome();
-  else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderDashView();
+  else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs','debts'].includes(k))renderDashView();
   else if(v==='sdet'&&['invoices','expenses','counters','customers','settings','costs'].includes(k))renderSdet();
   else if(v==='cat'&&k==='catalog')renderQEdit();
   if(v==='pos'&&k==='settings')renderSellers();
@@ -3760,22 +3762,60 @@ function renderHome(){
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   const bk=bankNow();
+  {const o=owedAll(),sd=shopDebt();$('#debtTile').innerHTML=`<span class="dtIc">💳</span><span class="dtTx"><b>الديون</b><span>لك عند العملاء <b>${money(o.v)}</b> ريال (${o.n})</span><span>على المحل <b>${money(sd.v)}</b> ريال${sd.n?' ('+sd.n+')':''}</span></span><span class="dtGo">‹</span>`}
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
 // customer debts: every invoice with an amount still owed, biggest first, with name and phone
 const debtList=()=>db.invoices.filter(i=>owed(i)>0&&!i.cancelled).sort((a,b)=>owed(b)-owed(a));
 function debtRows(n){const l=debtList(),L=n?l.slice(0,n):l;return L.map(i=>`<button class="tInvRow" data-debt="${i.no}"><span><b>${i.no}</b><small>${esc(fmtDay(bizDay(i.date)))}</small></span><span>${esc(fullName(i)||'بدون اسم')}<small>${esc(i.phone||'بدون جوال')} · الفاتورة ${money(i.total)} · دفع ${money(r2(i.total-owed(i)))}${i.delivered?' · ⚠️ استلم الطلب':''}</small></span><b class="am" style="color:#b4530f">${money(owed(i))}</b></button>`).join('')}
-function showDebts(){
-  const l=debtList(),tot=r2(l.reduce((a,i)=>a+owed(i),0));
-  const m=modal(`<div class="sec-title"><h2>💳 الديون على العملاء (${l.length})</h2><button data-close class="ghost">إغلاق</button></div>
-    ${l.length?`<div style="display:flex;justify-content:space-between;font-size:18px;padding:4px 4px 10px"><b>المجموع</b><b style="color:#b4530f">${money(tot)} ريال</b></div>${debtRows()}<div class="muted">اضغط على أي اسم عشان تفتح الفاتورة وتستلم الدفعة.</div>`
-    :'<div class="empty">ما فيه ديون، كل العملاء دافعين ✅</div>'}`,true);
+// money the shop owes (to the owner or to others): each entry has a name, an amount and the repayments made
+const dOwed=d=>r2((+d.amount||0)-(d.pays||[]).reduce((a,p)=>a+(+p.a||0),0));
+const shopDebt=()=>{const l=db.debts.filter(d=>dOwed(d)>0);return{n:l.length,v:r2(l.reduce((a,d)=>a+dOwed(d),0))}};
+const D_METH=['كاش','تحويل','بطاقة'];
+function showDebts(tab){
+  tab=tab==='shop'?'shop':'cus';document.querySelectorAll('.modal[data-dm]').forEach(x=>x.remove());
+  const l=debtList(),tot=r2(l.reduce((a,i)=>a+owed(i),0)),sd=shopDebt();
+  const open=db.debts.filter(d=>dOwed(d)>0).sort((a,b)=>dOwed(b)-dOwed(a)),done=db.debts.filter(d=>dOwed(d)<=0).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
+  const byName={};open.forEach(d=>byName[d.name]=r2((byName[d.name]||0)+dOwed(d)));
+  const row=d=>{const o=dOwed(d),pd=r2(d.amount-o);return`<div class="tInvRow" style="grid-template-columns:1fr auto"><span><b>${esc(d.name)}</b><small>${esc(fmtDay(d.date))}${d.note?' · '+esc(d.note):''}</small><small>المبلغ ${money(d.amount)}${pd?' · سدّد '+money(pd):''}${(d.pays||[]).length?' · آخر سداد '+esc(fmtDay((d.pays.at(-1).d||'').slice(0,10)))+' ('+esc(d.pays.at(-1).m)+')':''}</small></span>
+    <span style="text-align:left"><b class="am" style="color:${o>0?'#b4530f':'var(--ok)'}">${o>0?money(o):'مسدّد ✓'}</b><span style="display:flex;gap:6px;margin-top:6px">${o>0?`<button class="pri" data-dpay="${d.id}" style="min-height:36px;padding:2px 12px">سداد</button>`:''}<button class="ghost" data-ddel="${d.id}" style="min-height:36px;padding:2px 10px" aria-label="حذف">🗑</button></span></span></div>`};
+  const m=modal(`<div class="sec-title"><h2>💳 الديون</h2><button data-close class="ghost">إغلاق</button></div>
+    <div class="seg" style="display:flex;gap:8px;margin-bottom:12px"><button data-dtab="cus" class="${tab==='cus'?'pri':'ghost'}" style="flex:1">لك عند العملاء (${l.length})</button><button data-dtab="shop" class="${tab==='shop'?'pri':'ghost'}" style="flex:1">على المحل (${sd.n})</button></div>
+    ${tab==='cus'?(l.length?`<div style="display:flex;justify-content:space-between;font-size:18px;padding:4px 4px 10px"><b>المجموع</b><b style="color:#b4530f">${money(tot)} ريال</b></div>${debtRows()}<div class="muted">اضغط على أي اسم عشان تفتح الفاتورة وتستلم الدفعة.</div>`
+      :'<div class="empty">ما فيه ديون، كل العملاء دافعين ✅</div>')
+    :`<div style="display:flex;justify-content:space-between;font-size:18px;padding:4px 4px 6px"><b>المحل مديون بـ</b><b style="color:#b4530f">${money(sd.v)} ريال</b></div>
+      ${Object.keys(byName).length>1?`<div class="muted" style="margin-bottom:8px">${Object.entries(byName).sort((a,b)=>b[1]-a[1]).map(([n,v])=>esc(n)+': <b>'+money(v)+'</b>').join(' · ')}</div>`:''}
+      ${open.map(row).join('')||'<div class="empty">ما على المحل ديون ✅</div>'}
+      <div class="card" style="background:var(--soft);margin-top:10px"><b>➕ دين جديد على المحل</b>
+        <div style="display:grid;gap:8px;margin-top:8px"><input id="dName" list="dNames" placeholder="لمين؟ (مثلاً: أحمد، المورّد…)"><datalist id="dNames">${[...new Set(db.debts.map(d=>d.name))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+        <input id="dAmt" inputmode="decimal" placeholder="المبلغ"><input id="dNote" placeholder="ملاحظة (اختياري): وش السبب"><input id="dDate" type="date" value="${dayKey(new Date())}">
+        <button class="pri" data-dadd>إضافة</button></div></div>
+      ${done.length?`<details style="margin-top:10px"><summary class="muted">ديون مسدّدة (${done.length})</summary>${done.map(row).join('')}</details>`:''}
+      <div class="muted" style="margin-top:8px">هذي الديون ما تدخل في المبيعات ولا الأرباح. لو سدّدت من البنك، حدّث رصيد البنك بالإعدادات.</div>`}`,true);
+  m.dataset.dm=tab;
+  m.addEventListener('click',e=>{
+    const t=e.target.closest('[data-dtab]');if(t){showDebts(t.dataset.dtab);return}
+    if(e.target.closest('[data-dadd]')){const name=m.querySelector('#dName').value.trim(),amount=r2(westD(m.querySelector('#dAmt').value)),note=m.querySelector('#dNote').value.trim(),date=m.querySelector('#dDate').value||dayKey(new Date());
+      if(!name){toast('اكتب لمين الدين');return}if(!(amount>0)){toast('اكتب المبلغ');return}
+      fs.doc('debts/'+Date.now()).set({name,amount,note,date,pays:[],at:new Date().toISOString(),by:me.name||''}).then(()=>toast('✅ انضاف الدين')).catch(er=>toast(errMsg(er)));return}
+    const pb=e.target.closest('[data-dpay]');if(pb){payDebt(db.debts.find(d=>d.id===pb.dataset.dpay));return}
+    const db_=e.target.closest('[data-ddel]');if(db_){const d=db.debts.find(x=>x.id===db_.dataset.ddel);confirmBox(`حذف دين "${d.name}" ${money(d.amount)} ريال؟`,()=>fs.doc('debts/'+d.id).delete().catch(er=>toast(errMsg(er))))}
+  });
+}
+function payDebt(d){if(!d)return;const o=dOwed(d);let meth='كاش';
+  const m=modal(`<h3>سداد لـ ${esc(d.name)}</h3><div class="muted">الباقي ${money(o)} ريال</div>
+    <input id="dpAmt" inputmode="decimal" value="${o}"><div class="pays" data-dpm>${D_METH.map(p=>`<button data-p="${p}"${p===meth?' class="on"':''}>${p}</button>`).join('')}</div>
+    <div class="toolbar"><button class="pri" data-y>تسجيل السداد</button><button data-close>إلغاء</button></div>`);
+  m.querySelector('[data-dpm]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;meth=b.dataset.p;m.querySelectorAll('[data-dpm] button').forEach(x=>x.classList.toggle('on',x===b))});
+  m.querySelector('[data-y]').addEventListener('click',()=>{const a=r2(westD(m.querySelector('#dpAmt').value));
+    if(!(a>0)){toast('اكتب المبلغ');return}if(a>o){toast('أكثر من الباقي ('+money(o)+')');return}
+    m.remove();fs.doc('debts/'+d.id).update({pays:firebase.firestore.FieldValue.arrayUnion({a,m:meth,d:new Date().toISOString()})}).then(()=>toast('✅ انسجّل السداد')).catch(er=>toast(errMsg(er)))});
 }
 document.addEventListener('click',e=>{
   const r=e.target.closest('[data-debt]');
   if(r){const inv=db.invoices.find(i=>i.no===+r.dataset.debt),md=r.closest('.modal');if(md)md.remove();if(inv)showDetails(inv,'inv');return}
-  if(e.target.closest('[data-debts]'))showDebts();
+  const ds=e.target.closest('[data-debts]');if(ds)showDebts(ds.dataset.debts);
 });
 // today's invoices, one line each with its amount; tap one for its details
 function todayInvList(){
@@ -3826,7 +3866,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
-    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
+    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span><span data-debts="shop" style="cursor:pointer"><b>${money(shopDebt().v)}</b>🧾 ديون على المحل ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
   </div>
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
   <div class="card dCard">

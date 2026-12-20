@@ -86,6 +86,10 @@ service cloud.firestore {
     match /costs/{id} {
       allow read, write: if isAdmin();
     }
+    // money the shop owes to the owner or to others (owner only)
+    match /debts/{id} {
+      allow read, write: if isAdmin();
+    }
     // content planner (owner only)
     match /posts/{id} {
       allow read, write: if isAdmin();
@@ -102,7 +106,7 @@ service cloud.firestore {
     }
     // version marker: the app reads rulecheck/<version>; a denied read means these rules are not published yet
     match /rulecheck/{v} {
-      allow get: if isStaff() && v == '2026-12-17';
+      allow get: if isStaff() && v == '2026-12-20';
     }
     match /expenses/{id} {
       allow read: if isStaff();
