@@ -10,7 +10,9 @@
 //   ORIGIN      (Text)    https://ahmedbakhsh93.github.io
 
 const YC = 'https://api.ycloud.com/v2';
-const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered', quote: 'quote_offer', refund: 'refund_done' };
+// if a template is not approved yet, the older one is sent instead
+const FALLBACK = { order_delivered_v2: 'order_delivered' };
+const KINDS = { invoice: 'invoice_receipt', ready: 'order_ready', delivered: 'order_delivered_v2', quote: 'quote_offer', refund: 'refund_done' };
 
 export default {
   async fetch(req, env) {
@@ -87,11 +89,13 @@ export default {
       components = [{ type: 'body', parameters: [txt(no)] }];
     }
 
-    const send = await fetch(`${YC}/whatsapp/messages/sendDirectly`, {
+    const post = name => fetch(`${YC}/whatsapp/messages/sendDirectly`, {
       method: 'POST', headers: { 'X-API-Key': env.YCLOUD_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: env.FROM, to, type: 'template', template: { name: tpl, language: { code: 'ar' }, components }, externalId: `${no}-${body.kind}` }),
+      body: JSON.stringify({ from: env.FROM, to, type: 'template', template: { name, language: { code: 'ar' }, components }, externalId: `${no}-${body.kind}` }),
     });
-    const res = await send.json().catch(() => ({}));
+    let send = await post(tpl);
+    let res = await send.json().catch(() => ({}));
+    if (!send.ok && FALLBACK[tpl]) { send = await post(FALLBACK[tpl]); res = await send.json().catch(() => ({})); }
     if (!send.ok) return out({ error: 'send failed', detail: res }, 502);
     return out({ ok: true, id: res.id, status: res.status });
   },

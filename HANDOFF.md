@@ -159,3 +159,4 @@
 - "لك عند العملاء": invoices with `rest>0`, from `debtList()`. Opened from the home tile `#debtTile`, the dashboard chips and the monthly card.
 - "ديون خاصة" (own home tile #pdebtTile, not on the dashboard): collection `debts` (admin only), docs `{name, amount, note, date, pays:[{a,m,d}], at, by}`. Not counted in sales or profit. A repayment with m === D_BANK ("من حساب المحل (البنك)") is subtracted in bankCalc; cash or outside payments change nothing.
 - Rules version bumped to 2026-12-20 (RULES_V and rulecheck) for the new `debts` match.
+- Worker: delivered now defaults to order_delivered_v2 (review button) and falls back to order_delivered if YCloud rejects it; TPL_DELIVERED not needed.
