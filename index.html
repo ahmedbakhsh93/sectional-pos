@@ -227,6 +227,7 @@ td .bt{display:flex;gap:6px}
 .dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
 .dl{display:inline-block;font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff1a}.dl.up{color:#7be0a6}.dl.dn{color:#ff9d94}
 .dCard .dl{background:var(--soft)}.dCard .dl.up{color:var(--ok)}.dCard .dl.dn{color:var(--bad)}
+.hrList{padding:4px 0}.hrRow{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:56px;padding:10px 14px;background:none;border:0;border-bottom:1px solid var(--line);text-align:start;font:inherit;color:inherit;cursor:pointer}.hrRow:last-child{border-bottom:0}
 .hrRen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}.hrRen .dCard{margin:0}
 .dChips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.dChips span{background:#ffffff14;border-radius:12px;padding:8px 10px;font-size:13px}.dChips b{display:block;font-size:17px}
 .dAlerts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.dAlerts button{background:var(--field);border:1.5px solid var(--line);font-weight:600;min-height:42px}.dAlerts button.warn{border-color:#e9b44c;background:var(--warm)}
@@ -443,6 +444,7 @@ html.night select option{background:#202024;color:#ececec}
       <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
+        <div class="tgt hide" id="mustHome" style="margin:12px 0"></div>
         <button class="tInvBtn" id="tInvBtn" data-admin></button>
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
@@ -3756,11 +3758,12 @@ function renderTarget(){
   const row=p=>`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
   const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate(),pace=m.target?m.target*dn/dim-m.total:0;
   const HM=me.role==='admin'&&db.hr?hrMust():null;
-  const mustHtml=HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':''}" style="margin-top:12px"><h3>🧱 الحد الإلزامي</h3>
+  const mustHtml=HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':''}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف اليوم)</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
     <div class="msg">${ok?'✅ وصلنا الحد الإلزامي اليوم':`❌ باقي ${money(dm-m.today)} ريال عشان نغطي مصاريف اليوم`}</div>
     <div class="bar"><i class="${ok?'ok':''}" style="width:${Math.min(100,pctOf(m.today,dm))}%"></i></div>
     <div class="msg">${by>0?`⚠️ متأخرين عن الإلزامي <b>${money(by)}</b> ريال من بداية الشهر`:`✅ متقدمين على الإلزامي بـ <b>${money(-by)}</b> ريال`} · الإلزامي للشهر ${money(HM.must)} (${pctOf(m.total,HM.must)}% مغطّى)</div></div>`})():'';
+  const mh=$('#mustHome');if(mh){mh.innerHTML=mustHtml;mh.classList.toggle('hide',!mustHtml)}
   $('#tgtBox').innerHTML=dayHtml+mustHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
     ${m.target&&rem?`<div class="muted">${pace>0?`⚠️ متأخرين عن الهدف <b>${money(pace)}</b> ريال لين اليوم`:`✅ متقدمين على الهدف بـ <b>${money(-pace)}</b> ريال`}</div>`:''}
@@ -3820,11 +3823,16 @@ function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="em
     <div class="muted">المستحقات ما تطلع كل شهر، تتجمع وتدفعها وقت الإجازة أو نهاية الخدمة.</div></div>
   <h3 style="margin:16px 4px 8px;font-size:18px">📅 التجديدات القادمة</h3><div class="hrRen">${rn.map(x=>`<div class="card dCard"><h3 style="margin:0 0 6px">${esc(x.e)}</h3>${x.l.map(i=>`<div class="dRow"><span>${i.n}</span><b style="${i.left<=30?'color:#d9534f':i.left<=90?'color:#d4a537':''}">${esc(i.d)} · ${i.left<0?'منتهي':i.left<=90?i.left+' يوم':i.left<=730?Math.round(i.left/30)+' شهر':Math.round(i.left/365)+' سنة'}</b></div>`).join('')}</div>`).join('')||'<div class="empty">ما فيه تواريخ</div>'}</div>
   <div class="sec-title"><h2>👥 الموظفين</h2><span style="display:flex;gap:8px"><button data-hadd>+ موظف</button><button class="ghost" data-himp>📥 استيراد</button></span></div>
-  ${rows.map(([e,c])=>`<div class="card dCard"><div class="sec-title"><h3 style="margin:0">${esc(e.name)} <small class="muted">${esc([e.empNo,e.role,e.nat].filter(Boolean).join(' · '))}</small></h3><button data-hed="${esc(e.id)}">تعديل</button></div>
+  ${rows.length?`<div class="card dCard hrList">${rows.map(([e,c])=>`<button class="hrRow" data-hview="${esc(e.id)}"><span><b>${esc(e.name)}</b> <small class="muted">${esc([e.empNo,e.role].filter(Boolean).join(' · '))}</small></span><span class="muted">${+e.loan?'⚠️ سلفة · ':''}إجازة ${c.bal.toFixed(1)} يوم ‹</span></button>`).join('')}</div>`:'<div class="empty">ما فيه موظفين. اضغط 📥 استيراد عشان تنقل بياناتك.</div>'}`;
+}
+function hrView(e){const c=hrCalc(e);
+  const m=modal(`<div class="sec-title"><h2>${esc(e.name)} <small class="muted">${esc([e.empNo,e.role,e.nat].filter(Boolean).join(' · '))}</small></h2><button data-close class="ghost">إغلاق</button></div>
     ${[['المباشرة',e.start?esc(e.start)+' ('+hrSvc(c.mo)+')':''],['الراتب',m0(e.basic)+' + '+m0(e.allow)+' = '+m0(c.w)],['رصيد الإجازة',c.bal.toFixed(1)+' يوم من '+m0(e.ldays)+(e.ltype==='biennial'?' كل سنتين':' بالسنة')],
       [+e.loan?'⚠️ سلفة باقية عليه':'',+e.loan?m0(e.loan)+(e.loanNote?' · '+esc(e.loanNote):''):''],['نهاية الخدمة (إنهاء / استقالة)',m0(c.eos)+' / '+m0(c.eosQuit)],['التكلفة الشهرية',m0(c.monthly)],
       ['الاسم في الإقامة',esc(e.full||'')],['رقم الإقامة',esc(e.iqNo||'')],['المهنة في الإقامة',esc(e.iqJob||'')],['انتهاء الإقامة',esc(e.iqExp||'')],['انتهاء رخصة العمل',esc(e.wpExp||'')],['الجواز',esc([e.passNo,e.passExp&&'ينتهي '+e.passExp].filter(Boolean).join(' · '))],['تاريخ الميلاد',esc(e.dob||'')],['انتهاء التأمين',esc(e.insExp||'')]]
-      .filter(r=>r[0]&&r[1]).map(([a,b])=>`<div class="dRow"><span>${a}</span><b>${b}</b></div>`).join('')}${e.notes?`<div class="muted" style="margin-top:6px">${esc(e.notes)}</div>`:''}</div>`).join('')||'<div class="empty">ما فيه موظفين. اضغط 📥 استيراد عشان تنقل بياناتك.</div>'}`;
+      .filter(r=>r[0]&&r[1]).map(([a,b])=>`<div class="dRow"><span>${a}</span><b>${b}</b></div>`).join('')}${e.notes?`<div class="muted" style="margin-top:6px">${esc(e.notes)}</div>`:''}
+    <div class="toolbar"><button class="pri" data-hed2>✏️ تعديل</button><button data-close>إغلاق</button></div>`,true);
+  m.querySelector('[data-hed2]').addEventListener('click',()=>{m.remove();hrEdit(e)});
 }
 function hrEdit(e){const isNew=!e;e=e||{id:'e'+Date.now(),ltype:'annual',ldays:21,lused:0};
   const m=modal(`<div class="sec-title"><h2>${isNew?'موظف جديد':esc(e.name)}</h2><button data-close class="ghost">إغلاق</button></div><div class="grid2">${HR_F.map(([f,l,t])=>`<div><label>${l}</label>${t==='lt'?`<select data-hf="${f}"><option value="annual"${e[f]!=='biennial'?' selected':''}>سنوية</option><option value="biennial"${e[f]==='biennial'?' selected':''}>كل سنتين</option></select>`:`<input data-hf="${f}" type="${t==='n'?'number':t==='date'?'date':'text'}" value="${esc(e[f]??'')}">`}</div>`).join('')}</div>
@@ -3842,7 +3850,7 @@ function hrImport(){const m=modal(`<div class="sec-title"><h2>📥 استيرا�
     const c=j.costs||{};b.set(fs.doc('hr/main'),{rent:+c.rent||0,gosi:+c.gosi||0,govY:+c.govY||0,target:+c.target||45000},{merge:true});
     b.commit().then(()=>{m.remove();toast('✅ انقلت '+j.staff.length+' موظف')}).catch(er=>toast(errMsg(er)))});
 }
-$('#hrK').addEventListener('click',e=>{const b=e.target.closest('[data-hed]');if(b){hrEdit(db.hr.staff.find(x=>x.id===b.dataset.hed));return}
+$('#hrK').addEventListener('click',e=>{const v=e.target.closest('[data-hview]');if(v){hrView(db.hr.staff.find(x=>x.id===v.dataset.hview));return}
   if(e.target.closest('[data-hadd]'))hrEdit(null);if(e.target.closest('[data-himp]'))hrImport()});
 $('#hrK').addEventListener('change',e=>{const i=e.target.closest('[data-hm]');if(i)fs.doc('hr/main').set({[i.dataset.hm]:+westD(i.value)||0},{merge:true}).then(()=>toast('✅ انحفظ')).catch(er=>toast(errMsg(er)))});
 // customer debts: every invoice with an amount still owed, biggest first, with name and phone
