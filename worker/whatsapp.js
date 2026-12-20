@@ -79,7 +79,8 @@ export default {
       const last = rs.length && rs[rs.length - 1].mapValue ? rs[rs.length - 1].mapValue.fields || {} : null;
       if (!last) return out({ error: 'no refund on this invoice' }, 422);
       const amt = Number((last.a || {}).integerValue ?? (last.a || {}).doubleValue ?? 0).toFixed(2);
-      components = [{ type: 'body', parameters: [txt(name), txt(no), txt(amt), txt((last.m || {}).stringValue || '-')] }];
+      // YCloud numbers variables in the order they appear: the amount comes before the invoice number in refund_done
+      components = [{ type: 'body', parameters: [txt(name), txt(amt), txt(no), txt((last.m || {}).stringValue || '-')] }];
     } else if (body.kind === 'ready') {
       components = [{ type: 'body', parameters: [txt(name), txt(no)] }];
     } else {
