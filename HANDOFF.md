@@ -157,5 +157,5 @@
 
 ## Debts (2026-12-20)
 - "لك عند العملاء": invoices with `rest>0`, from `debtList()`. Opened from the home tile `#debtTile`, the dashboard chips and the monthly card.
-- "على المحل": collection `debts` (admin only), docs `{name, amount, note, date, pays:[{a,m,d}], at, by}`. Not counted in sales, profit or the bank estimate.
+- "ديون خاصة" (own home tile #pdebtTile, not on the dashboard): collection `debts` (admin only), docs `{name, amount, note, date, pays:[{a,m,d}], at, by}`. Not counted in sales, profit or the bank estimate.
 - Rules version bumped to 2026-12-20 (RULES_V and rulecheck) for the new `debts` match.
