@@ -3413,7 +3413,8 @@ function refresh(k){
   else if(v==='staff'&&k==='staff')renderUsers();
   else if(v==='posh'&&['invoices','settings','staff'].includes(k))renderTarget();
   else if(v==='cost'&&k==='costs')renderCost();
-  else if(v==='hr'&&k==='hr')renderHR();
+  else if(v==='hr'&&['hr','costs'].includes(k))renderHR();
+  else if(['home','posh'].includes(v)&&k==='hr')renderTarget();
   else if(v==='stk'&&k==='stock')renderStk();
   if(v==='home'&&k==='stock')renderHome();
   else if(v==='dash'&&['invoices','expenses','counters','customers','settings','costs','debts'].includes(k))renderDashView();
@@ -3753,8 +3754,16 @@ function renderTarget(){
     <div class="bar"><i class="${dOk?'ok':''}" style="width:${m.daily?Math.min(100,pctOf(m.today,m.daily)):100}%"></i></div>
     ${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
   const row=p=>`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
-  $('#tgtBox').innerHTML=dayHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
+  const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate(),pace=m.target?m.target*dn/dim-m.total:0;
+  const HM=me.role==='admin'&&db.hr?hrMust():null;
+  const mustHtml=HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':''}" style="margin-top:12px"><h3>🧱 الحد الإلزامي</h3>
+    <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
+    <div class="msg">${ok?'✅ وصلنا الحد الإلزامي اليوم':`❌ باقي ${money(dm-m.today)} ريال عشان نغطي مصاريف اليوم`}</div>
+    <div class="bar"><i class="${ok?'ok':''}" style="width:${Math.min(100,pctOf(m.today,dm))}%"></i></div>
+    <div class="msg">${by>0?`⚠️ متأخرين عن الإلزامي <b>${money(by)}</b> ريال من بداية الشهر`:`✅ متقدمين على الإلزامي بـ <b>${money(-by)}</b> ريال`} · الإلزامي للشهر ${money(HM.must)} (${pctOf(m.total,HM.must)}% مغطّى)</div></div>`})():'';
+  $('#tgtBox').innerHTML=dayHtml+mustHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
+    ${m.target&&rem?`<div class="muted">${pace>0?`⚠️ متأخرين عن الهدف <b>${money(pace)}</b> ريال لين اليوم`:`✅ متقدمين على الهدف بـ <b>${money(-pace)}</b> ريال`}</div>`:''}
     <div class="bar" style="margin-top:8px"><i class="${m.total>=m.target?'ok':''}" style="width:${Math.min(100,pctOf(m.total,m.target))}%"></i></div>
     ${m.people.map(row).join('')}${(B=>B&&B.n?`<div class="tday" style="margin-top:12px"><h3>🎁 مكافأة الشهر</h3>
       <div class="big"><b>${money(B.per)}</b><span>ريال لكل موظف</span></div>
@@ -3789,11 +3798,16 @@ function hrCalc(e){const now=new Date(),mo=Math.max(0,hrMo(hrD(e.start),now)),yr
   const pay=w-(+e.gosiEe||0)+(+e.gosiEr||0)-(+e.back||0),gov=(+e.iqFee||0)/12,ins=(+e.insFee||0)/12,acc=(day*(+e.ldays||0)+(+e.flight||0))/cyc+(yrs<5?w/24:w/12);
   return{mo,yrs,w,bal,eos,eosQuit,pay,gov,ins,acc,cash:pay+gov+ins,monthly:pay+gov+ins+acc}}
 const hrSvc=mo=>{const y=Math.floor(mo/12),m=Math.floor(mo%12);return[y?y+' سنة':'',m?m+' شهر':''].filter(Boolean).join(' و')||'أقل من شهر'};
+// shop loan: the instalments the owner logged in shop costs (category قرض وأقساط) that are active this month
+function hrLoan(){const mk=todayK().slice(0,7);return r2((db.costs||[]).filter(c=>c.cat==='قرض وأقساط'&&c.rep!=='once'&&(c.date||'').slice(0,7)<=mk&&(!c.until||c.until>=mk)).reduce((s,c)=>s+(+c.amount||0)/(KO_N[c.rep]||1),0))}
+function hrMust(){const h=db.hr;if(!h)return null;const M=h.main,rows=h.staff.map(hrCalc),T=f=>rows.reduce((s,c)=>s+c[f],0),loan=hrLoan();
+  const L=[['🏦 قسط القرض',loan],['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12]];
+  return{L,loan,must:L.reduce((s,x)=>s+x[1],0),acc:T('acc')}}
 function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
   const M=h.main,tg=+M.target||45000,rows=h.staff.map(e=>[e,hrCalc(e)]),T=f=>rows.reduce((s,[,c])=>s+c[f],0);
-  const L=[['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12]],must=L.reduce((s,x)=>s+x[1],0),wa=must+T('acc');
+  const HM=hrMust(),L=HM.L,must=HM.must,wa=must+HM.acc;
   const rn=h.staff.map(e=>({e:e.name,l:[['الإقامة',e.iqExp],['رخصة العمل',e.wpExp],['التأمين الطبي',e.insExp],['الجواز',e.passExp]].filter(x=>x[1]).map(([n,d])=>({n,d,left:Math.ceil((hrD(d)-new Date())/864e5)})).sort((a,b)=>a.left-b.left)})).filter(x=>x.l.length).sort((a,b)=>a.l[0].left-b.l[0].left);
-  k.innerHTML=`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 المصاريف الإلزامية كل شهر</h3>${L.map(([a,v])=>`<div class="dRow"><span>${a}</span><b>${m0(v)}</b></div>`).join('')}
+  k.innerHTML=`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 المصاريف الإلزامية كل شهر</h3>${L.map(([a,v])=>`<div class="dRow"><span>${a}</span><b>${m0(v)}</b></div>`).join('')}${HM.loan?'':'<div class="muted">🏦 القرض ما طلع؟ سجّله في مصاريف المحل ← قرض وأقساط ← كل شهر.</div>'}
     <div class="dRow" style="font-size:18px"><span><b>الإلزامي شهرياً</b></span><b>${m0(must)} ريال</b></div>
     <div class="dRow"><span>من هدف المبيعات (${m0(tg)})</span><b>${Math.round(must/tg*100)}%</b></div>
     <div class="dRow"><span>مع المستحقات (إجازات، تذاكر، نهاية خدمة)</span><b>${m0(wa)} · ${Math.round(wa/tg*100)}%</b></div>
