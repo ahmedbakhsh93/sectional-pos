@@ -3138,7 +3138,9 @@ const QUICK=[
   [G2,'تطريز','شنطة',50],[G2,'تطريز','شنطتين',75],[G2,'تطريز','شنطتين + مقلمية',90],[G2,'تطريز','شنطتين + مقلمية + نحت',115],
   [G2,'تطريز','تصميم',75],[G2,'نحت','نحت',25]
 ].map(([g,type,name,price])=>({sec:SCH,g,type,name,price}));
-const NOTES={[G2]:'مرة في السنة فقط لمدة ٦٠ يوم'};
+const GRAD_S='قسم التخرج',GRAD_G='عرض نهاية السنة';
+const GRAD=[['وشاح مطرّز + تطريز قبعة',150],['وشاح مطرّز + تطريز قبعة (للكميات فوق 10 حبات)',120]].map(([name,price])=>({sec:GRAD_S,g:GRAD_G,type:'تطريز',name,price}));
+const NOTES={[G2]:'مرة في السنة فقط لمدة ٦٠ يوم',[GRAD_G]:'وشاح تخرّج مطرّز بالاسم والتخصص وشعار الجامعة · تصميم واحد للقبعة · 120 للحبة للكميات فوق 10 حبات'};
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -3364,7 +3366,7 @@ const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].inclu
 const errMsg=e=>offline(e)?'لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى':e&&e.code==='permission-denied'?'ليست لديك صلاحية لهذه العملية':'حدث خطأ، يرجى المحاولة مرة أخرى';
 function busy(on){['#saveP','#saveQ','#xSave','#uAdd','#sSave'].forEach(s=>{const b=$(s);if(b){if(on)b.dataset.busy=1;else delete b.dataset.busy;b.style.opacity=on?.5:'';b.style.pointerEvents=on?'none':''}})}
 const saveSettings=()=>fs.doc('settings/main').set(db.settings).catch(e=>toast(errMsg(e)));
-const saveCatalog=()=>fs.doc('catalog/main').set({quick:db.quick,hidden:db.hidden}).catch(e=>toast(errMsg(e)));
+const saveCatalog=()=>fs.doc('catalog/main').set({quick:db.quick,hidden:db.hidden},{merge:true}).catch(e=>toast(errMsg(e)));
 
 function subscribe(){
   const cutoff=new Date(Date.now()-400*864e5).toISOString();
@@ -3375,7 +3377,9 @@ function subscribe(){
   on(fs.doc('catalog/main'),d=>{if(d.exists){const x=d.data();db.quick=x.quick||[];db.hidden=x.hidden||[];
     // one-off price change asked by the owner on 14 Dec 2026: school chest logo 50 -> 45 (only until 16 Dec, so a later change by the owner stays)
     const q=db.quick.find(i=>skKey(i.name)==='لوقو مدارس صدر'&&+i.price===50);
-    if(q&&me&&me.role==='admin'&&dayKey(new Date())<'2026-12-17'){q.price=45;saveCatalog()}}refresh('catalog')});
+    if(q&&me&&me.role==='admin'&&dayKey(new Date())<'2026-12-17'){q.price=45;saveCatalog()}
+    // one-off, asked by the owner on 20 Dec 2026: graduation sashes (year-end offer). Added once; deleting them later keeps them deleted.
+    if(!x.seedGrad&&me&&me.role==='admin'){if(!db.quick.some(i=>i.g===GRAD_G))db.quick.push(...GRAD.map(i=>({...i})));fs.doc('catalog/main').set({quick:db.quick,hidden:db.hidden,seedGrad:true},{merge:true}).catch(e=>toast(errMsg(e)))}}refresh('catalog')});
   on(fs.collection('customers'),q=>{const c={};q.forEach(d=>c[d.id]=d.data());db.customers=c;refresh('customers')});
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices');saveHist()});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
