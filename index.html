@@ -227,6 +227,7 @@ td .bt{display:flex;gap:6px}
 .dHero .dLbl{font-size:14px;opacity:.75}.dHero .dBig{font-size:44px;font-weight:800;line-height:1.15;margin:2px 0 8px}.dHero .dBig small{font-size:18px;opacity:.7}
 .dl{display:inline-block;font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:#ffffff1a}.dl.up{color:#7be0a6}.dl.dn{color:#ff9d94}
 .dCard .dl{background:var(--soft)}.dCard .dl.up{color:var(--ok)}.dCard .dl.dn{color:var(--bad)}
+.hrRen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}.hrRen .dCard{margin:0}
 .dChips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.dChips span{background:#ffffff14;border-radius:12px;padding:8px 10px;font-size:13px}.dChips b{display:block;font-size:17px}
 .dAlerts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.dAlerts button{background:var(--field);border:1.5px solid var(--line);font-weight:600;min-height:42px}.dAlerts button.warn{border-color:#e9b44c;background:var(--warm)}
 .mrHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 4px}.mrHead h2{margin:0;font-size:20px}.mrHead select{width:auto;min-width:170px}
@@ -3791,7 +3792,7 @@ const hrSvc=mo=>{const y=Math.floor(mo/12),m=Math.floor(mo%12);return[y?y+' سن
 function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
   const M=h.main,tg=+M.target||45000,rows=h.staff.map(e=>[e,hrCalc(e)]),T=f=>rows.reduce((s,[,c])=>s+c[f],0);
   const L=[['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12]],must=L.reduce((s,x)=>s+x[1],0),wa=must+T('acc');
-  const ev=[];h.staff.forEach(e=>[['الإقامة',e.iqExp],['رخصة العمل',e.wpExp],['التأمين الطبي',e.insExp],['الجواز',e.passExp]].forEach(([n,d])=>{if(d)ev.push({e:e.name,n,d,left:Math.ceil((hrD(d)-new Date())/864e5)})}));ev.sort((a,b)=>a.left-b.left);
+  const rn=h.staff.map(e=>({e:e.name,l:[['الإقامة',e.iqExp],['رخصة العمل',e.wpExp],['التأمين الطبي',e.insExp],['الجواز',e.passExp]].filter(x=>x[1]).map(([n,d])=>({n,d,left:Math.ceil((hrD(d)-new Date())/864e5)})).sort((a,b)=>a.left-b.left)})).filter(x=>x.l.length).sort((a,b)=>a.l[0].left-b.l[0].left);
   k.innerHTML=`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 المصاريف الإلزامية كل شهر</h3>${L.map(([a,v])=>`<div class="dRow"><span>${a}</span><b>${m0(v)}</b></div>`).join('')}
     <div class="dRow" style="font-size:18px"><span><b>الإلزامي شهرياً</b></span><b>${m0(must)} ريال</b></div>
     <div class="dRow"><span>من هدف المبيعات (${m0(tg)})</span><b>${Math.round(must/tg*100)}%</b></div>
@@ -3803,7 +3804,7 @@ function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="em
     ${rows.map(([e,c])=>`<tr><td>${esc(e.name)}</td><td>${m0(c.pay)}</td><td>${m0(c.gov)}</td><td>${m0(c.ins)}</td><td>${m0(c.acc)}</td><td><b>${m0(c.monthly)}</b></td><td><b>${m0(c.monthly*12)}</b></td></tr>`).join('')}
     <tr><td><b>المجموع</b></td><td>${m0(T('pay'))}</td><td>${m0(T('gov'))}</td><td>${m0(T('ins'))}</td><td>${m0(T('acc'))}</td><td><b>${m0(T('monthly'))}</b></td><td><b>${m0(T('monthly')*12)}</b></td></tr></tbody></table></div>
     <div class="muted">المستحقات ما تطلع كل شهر، تتجمع وتدفعها وقت الإجازة أو نهاية الخدمة.</div></div>
-  <div class="card dCard"><h3>📅 التجديدات القادمة</h3>${ev.length?`<div class="scroll"><table><thead><tr><th>الموظف</th><th>البند</th><th>التاريخ</th><th>باقي</th></tr></thead><tbody>${ev.map(x=>`<tr><td>${esc(x.e)}</td><td>${x.n}</td><td>${esc(x.d)}</td><td style="${x.left<=30?'color:#b4530f;font-weight:800':''}">${x.left<0?'منتهي من '+(-x.left)+' يوم':x.left+' يوم'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">ما فيه تواريخ</div>'}</div>
+  <h3 style="margin:16px 4px 8px;font-size:18px">📅 التجديدات القادمة</h3><div class="hrRen">${rn.map(x=>`<div class="card dCard"><h3 style="margin:0 0 6px">${esc(x.e)}</h3>${x.l.map(i=>`<div class="dRow"><span>${i.n}</span><b style="${i.left<=30?'color:#d9534f':i.left<=90?'color:#d4a537':''}">${esc(i.d)} · ${i.left<0?'منتهي':i.left<=90?i.left+' يوم':i.left<=730?Math.round(i.left/30)+' شهر':Math.round(i.left/365)+' سنة'}</b></div>`).join('')}</div>`).join('')||'<div class="empty">ما فيه تواريخ</div>'}</div>
   <div class="sec-title"><h2>👥 الموظفين</h2><span style="display:flex;gap:8px"><button data-hadd>+ موظف</button><button class="ghost" data-himp>📥 استيراد</button></span></div>
   ${rows.map(([e,c])=>`<div class="card dCard"><div class="sec-title"><h3 style="margin:0">${esc(e.name)} <small class="muted">${esc([e.empNo,e.role,e.nat].filter(Boolean).join(' · '))}</small></h3><button data-hed="${esc(e.id)}">تعديل</button></div>
     ${[['المباشرة',e.start?esc(e.start)+' ('+hrSvc(c.mo)+')':''],['الراتب',m0(e.basic)+' + '+m0(e.allow)+' = '+m0(c.w)],['رصيد الإجازة',c.bal.toFixed(1)+' يوم من '+m0(e.ldays)+(e.ltype==='biennial'?' كل سنتين':' بالسنة')],
