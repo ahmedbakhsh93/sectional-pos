@@ -3750,11 +3750,15 @@ const pctOf=(a,b)=>b?Math.round(a/b*100):0;
 // owner only: the day's share of the mandatory monthly costs, reached today or not, and the month so far
 function mustBlock(m){const HM=me.role==='admin'&&db.hr?hrMust():null;m=m||monthStats();
   const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate();
-  return HM&&HM.must?(()=>{const dm=HM.must/dim,ok=m.today>=dm,by=dm*dn-m.total;return`<div class="tday${ok?' ok':' bad'}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف اليوم)</h3>
-    <div class="big"><b>${money(m.today)}</b><span>من ${money(dm)} ريال اليوم</span></div>
-    <div class="msg">${ok?'✅ وصلنا الحد الإلزامي اليوم':`❌ باقي ${money(dm-m.today)} ريال عشان نغطي مصاريف اليوم`}</div>
-    <div class="bar"><i class="${ok?'ok':''}" style="width:${Math.min(100,pctOf(m.today,dm))}%"></i></div>
-    <div class="msg">${by>0?`⚠️ متأخرين عن الإلزامي <b>${money(by)}</b> ريال من بداية الشهر`:`✅ متقدمين على الإلزامي بـ <b>${money(-by)}</b> ريال`} · الإلزامي للشهر ${money(HM.must)} (${pctOf(m.total,HM.must)}% مغطّى)</div></div>`})():'';
+  if(!HM||!HM.must)return'';
+  // dm = plain daily share; before today we should have dm*(dn-1); what is still missing is spread over the days left, today included
+  const must=HM.must,dm=must/dim,before=m.total-m.today,should=dm*(dn-1),lag=should-before,left=Math.max(0,must-before),need=left/m.left,ok=m.today>=need,done=m.total>=must;
+  return`<div class="tday${ok||done?' ok':' bad'}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف المحل)</h3>
+    <div class="big"><b>${money(m.today)}</b><span>من ${money(need)} ريال المطلوب اليوم</span></div>
+    <div class="msg">${done?'✅ غطّينا الإلزامي للشهر كامل 🎉':ok?'✅ وصلنا المطلوب اليوم':`❌ باقي ${money(need-m.today)} ريال اليوم`}</div>
+    <div class="bar"><i class="${ok||done?'ok':''}" style="width:${need?Math.min(100,pctOf(m.today,need)):100}%"></i></div>
+    ${done?'':`<div class="catch">${lag>1?`⚠️ متأخرين <b>${money(lag)}</b> ريال: المفروض لين أمس نكون بعنا ${money(should)}، وبعنا ${money(before)}.<br>`:`✅ ماشيين صح لين أمس (بعنا ${money(before)} من ${money(should)}).<br>`}عشان نوصل الإلزامي للشهر <b>${money(must)}</b> باقي <b>${money(left)}</b> ريال، يعني نحتاج كل يوم <b>${money(need)}</b> بدل ${money(dm)}، لين آخر الشهر (${m.left} يوم).</div>`}
+    <div class="muted" style="margin-top:6px">غطّينا ${pctOf(m.total,must)}% من الإلزامي للشهر</div></div>`;
 }
 function renderTarget(){
   const m=monthStats(),rem=Math.max(0,m.target-m.total);
