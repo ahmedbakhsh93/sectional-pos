@@ -446,7 +446,6 @@ html.night select option{background:#202024;color:#ececec}
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
-        <button class="dashTile posTile" id="debtTile" data-debts data-admin></button>
         <button class="dashTile posTile" id="pdebtTile" data-debts="shop" data-admin></button>
         <button class="dashTile posTile" id="hrTile" data-go="hr" data-admin><span class="dtIc">👥</span><span class="dtTx"><b>ملف الموظفين</b><span>الرواتب، الإجازات، السلف، الإقامات، التأمين، والمصاريف الإلزامية</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="stkTile" data-go="stk" data-admin><span class="dtIc">📦</span><span class="dtTx"><b>المخزون</b><span id="stkTileS">المنتجات والخامات: كم باقي، وتنبيه لما يقرب يخلص</span></span></button>
@@ -1474,7 +1473,7 @@ function renderHome(){
   // a big entry to the owner dashboard, with today's headline numbers
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   const bk=bankNow();
-  {const o=owedAll(),sd=shopDebt();$('#debtTile').innerHTML=`<span class="dtIc">💳</span><span class="dtTx"><b>ديون العملاء</b><span>باقي عند العملاء <b>${money(o.v)}</b> ريال (${o.n} فاتورة)</span></span><span class="dtGo">‹</span>`;$('#pdebtTile').innerHTML=`<span class="dtIc">🔒</span><span class="dtTx"><b>ديون خاصة</b><span>${sd.n?`المحل مديون بـ <b>${money(sd.v)}</b> ريال (${sd.n})`:'اللي على المحل لك أو لغيرك، وسدادها'}</span></span><span class="dtGo">‹</span>`}
+  {const o=owedAll(),sd=shopDebt();$('#pdebtTile').innerHTML=`<span class="dtIc">🔒</span><span class="dtTx"><b>ديون خاصة</b><span>${sd.n?`المحل مديون بـ <b>${money(sd.v)}</b> ريال (${sd.n})`:'اللي على المحل لك أو لغيرك، وسدادها'}</span></span><span class="dtGo">‹</span>`}
   $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
