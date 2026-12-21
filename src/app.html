@@ -1975,12 +1975,16 @@ async function requestApproval(data,html,onOk,noMsg){
   const own=db.settings.owner?waPhone(db.settings.owner):'';
   const m=modal(`<h3>بانتظار موافقة المالك</h3><div class="wait-spin" aria-hidden="true"></div>
     <div class="muted" style="text-align:center">${html}</div>
-    ${own?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+own+'?text='+encodeURIComponent(apprText(a)))}">${WA_ICON}تنبيه المالك عبر واتساب</a>`:''}
-    <button data-cancel>إلغاء الطلب</button>`,false,true);
+    <div data-st class="muted" style="text-align:center;font-weight:700">⏳ جاري إرسال الطلب…</div>
+    <div data-wa class="hide">${own?`<a class="wa big" target="_blank" rel="noopener" href="${esc('https://wa.me/'+own+'?text='+encodeURIComponent(apprText(a)))}">${WA_ICON}تنبيه المالك عبر واتساب</a>`:''}</div>
+    <button data-cancel class="ghost" style="font-size:13px">سحب الطلب (ما أبغاه)</button>`,false,true);
   let unsub=()=>{},done=false;
   const close=()=>{done=true;unsub();m.remove()};
-  m.querySelector('[data-cancel]').addEventListener('click',()=>{if(done)return;close();ref.update({status:'cancelled'}).catch(()=>{});toast('تم إلغاء طلب الموافقة')});
+  // withdrawing needs a confirm: the request leaves the owner's list, so a stray tap must not drop it
+  m.querySelector('[data-cancel]').addEventListener('click',()=>{if(done)return;confirmBox('متأكد تسحب الطلب؟ بيختفي من عند المالك.',()=>{close();ref.update({status:'cancelled'}).catch(()=>{});toast('انسحب الطلب')})});
+  // the WhatsApp alert shows only once the request is saved, so the owner never gets a message for a request that isn't there
   try{await ref.set(a)}catch(e){close();toast(errMsg(e));return}
+  m.querySelector('[data-st]').innerHTML='✅ وصل الطلب للمالك في النظام.<br><span style="font-weight:400">تقدر تقفل التطبيق، والطلب يبقى عنده لين يرد.</span>';m.querySelector('[data-wa]').classList.remove('hide');
   unsub=ref.onSnapshot(d=>{
     if(done||!d.exists)return;const st=d.data().status;
     if(st==='approved'){close();onOk(ref.id)}
