@@ -3388,7 +3388,7 @@ function subscribe(){
   on(fs.collection('customers'),q=>{const c={};q.forEach(d=>c[d.id]=d.data());db.customers=c;refresh('customers')});
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices');saveHist()});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
-  on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses')});
+  on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses');bigOutAlert()});
   on(fs.doc('meta/counters'),d=>{db.visits=(d.exists&&d.data().visits)||{};db.closes=(d.exists&&d.data().closes)||{};refresh('counters');saveHist()});
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
@@ -3446,6 +3446,14 @@ function chime(){const A=acGet();if(!A)return;const t0=A.currentTime+.05;
   [0,1.1].forEach(r=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),t=t0+r+i*.18;
     o.type='sine';o.frequency.value=f;o2.type='triangle';o2.frequency.value=f*2;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.2);
     const g2=A.createGain();g2.gain.value=.25;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(A.destination);o.start(t);o2.start(t);o.stop(t+1.25);o2.stop(t+1.25)}))}
+// owner only: a cash out over 100 riyals by someone else pops up once (also the ones made while the app was closed, same day)
+const BIG_OUT=100;
+function bigOutAlert(){if(!me||me.role!=='admin')return;const k='sx_bigout_'+me.uid,seen=localStorage.getItem(k)||new Date(Date.now()-864e5).toISOString();
+  const L=(db.expenses||[]).filter(x=>x.date>seen&&x.uid!==me.uid&&!isDep(x)&&(+x.amount||0)>BIG_OUT);
+  if(!L.length)return;localStorage.setItem(k,L[L.length-1].date);chime();
+  modal(`<div style="text-align:center"><div style="font-size:44px">💸</div><h2 style="margin:6px 0">كاش أوت فوق ${BIG_OUT} ريال</h2></div>
+    ${L.map(x=>`<div class="dRow"><span>${esc(x.user||'')} · ${esc(fmtDate(x.date))}<br><small class="muted">${esc([x.cat,x.sub,x.desc].filter(Boolean).join(' · '))}</small></span><b>${money(x.amount)} ريال</b></div>`).join('')}
+    <div class="toolbar" style="justify-content:center"><button class="pri" data-close>تمام</button><button data-close data-go="out">عرض الكاش أوت</button></div>`)}
 // Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
 const PROMO_H=[14,16,18,20,22];let promoT=null;
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
