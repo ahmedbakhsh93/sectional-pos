@@ -3202,10 +3202,11 @@ function SI(){
   if(siKey&&siKey[0]===db.invoices&&siKey[1]===db.legacy&&siKey[2]===db.hist)return siVal;
   const L=db.legacy||{},M=Object.keys(L).filter(k=>k.length===7),inM=d=>M.includes(d.slice(0,7));
   const out=[];
+  // a refund or cancel is not taken off sales at all: it shows apart as 'مسترجع', and the money leaves the cash box or the bank by its method on the refund day
   // sales are the money actually received: an invoice counts what was paid on its day, a later payment counts on the day it came in (as an extra line, not a new invoice), and what is still owed is not counted until paid
   for(const i of db.invoices){if(L[dayKey(i.date)]||inM(dayKey(i.date)))continue;
     if(!(i.parts&&i.parts.length)||!i.total){out.push(i);continue}
-    const d0=bizDay(i.date),same=i.parts.filter(p=>bizDay(p.d)===d0),later=i.parts.filter(p=>bizDay(p.d)!==d0),a0=r2(same.reduce((a,p)=>a+(+p.a||0),0));
+    const P=i.parts.filter(p=>!p.ref),d0=bizDay(i.date),same=P.filter(p=>bizDay(p.d)===d0),later=P.filter(p=>bizDay(p.d)!==d0),a0=r2(same.reduce((a,p)=>a+(+p.a||0),0));
     if(!later.length&&Math.abs(a0-i.total)<0.005){out.push(i);continue}
     const tl=(i.items||[]).filter(x=>x.type==='خياطة').reduce((a,x)=>a+x.qty*x.price,0);
     out.push({...i,parts:same,total:a0,_full:i.total,_f:a0/i.total});
@@ -3993,6 +3994,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
+    ${t.refund>0?`<span class="dl dn">↩️ مسترجع اليوم ${money(t.refund)} ريال <span style="opacity:.75">(ما ينحسب من المبيعات، انخصم من ${(()=>{const R=db.invoices.flatMap(i=>recv(i).filter(p=>p.ref&&bizDay(p.d)===tk)),c=R.some(p=>p.m==='كاش'),o=R.some(p=>p.m!=='كاش');return c&&o?'الصندوق والبنك':c?'الصندوق':'البنك'})()})</span></span>`:''}
     <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
   </div>
   ${mustBlock()}
