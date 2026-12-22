@@ -1483,14 +1483,19 @@ const pctOf=(a,b)=>b?Math.round(a/b*100):0;
 function mustBlock(m){const HM=me.role==='admin'&&db.hr?hrMust():null;m=m||monthStats();
   const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate();
   if(!HM||!HM.must)return'';
-  // dm = plain daily share; before today we should have dm*(dn-1); what is still missing is spread over the days left, today included
-  const must=HM.must,dm=must/dim,before=m.total-m.today,should=dm*(dn-1),lag=should-before,left=Math.max(0,must-before),need=left/m.left,ok=m.today>=need,done=m.total>=must;
+  // need = today's share after spreading what was missing before today over the days left; by = gap against the plain share up to today (today's sales included)
+  const must=HM.must,dm=must/dim,before=m.total-m.today,need=Math.max(0,must-before)/m.left,ok=m.today>=need,done=m.total>=must;
+  const by=dm*dn-m.total,rem=Math.max(0,must-m.total),dAfter=Math.max(1,m.left-1),perDay=rem/dAfter;
+  const row=(ic,l,v,c)=>`<div class="dRow" style="padding:6px 0"><span>${ic} ${l}</span><b style="${c?'color:'+c:''}">${v}</b></div>`;
   return`<div class="tday${ok||done?' ok':' bad'}" style="margin-top:12px"><h3>🧱 الحد الإلزامي (مصاريف المحل)</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(need)} ريال المطلوب اليوم</span></div>
     <div class="msg">${done?'✅ غطّينا الإلزامي للشهر كامل 🎉':ok?'✅ وصلنا المطلوب اليوم':`❌ باقي ${money(need-m.today)} ريال اليوم`}</div>
     <div class="bar"><i class="${ok||done?'ok':''}" style="width:${need?Math.min(100,pctOf(m.today,need)):100}%"></i></div>
-    ${done?'':`<div class="catch">${lag>1?`⚠️ متأخرين <b>${money(lag)}</b> ريال: المفروض لين أمس نكون بعنا ${money(should)}، وبعنا ${money(before)}.<br>`:`✅ ماشيين صح لين أمس (بعنا ${money(before)} من ${money(should)}).<br>`}عشان نوصل الإلزامي للشهر <b>${money(must)}</b> باقي <b>${money(left)}</b> ريال، يعني نحتاج كل يوم <b>${money(need)}</b> بدل ${money(dm)}، لين آخر الشهر (${m.left} يوم).</div>`}
-    <div class="muted" style="margin-top:6px">غطّينا ${pctOf(m.total,must)}% من الإلزامي للشهر</div></div>`;
+    <div class="catch" style="font-weight:400">
+      ${by>0.5?row('⚠️','متأخرين عن الإلزامي',money(by)+' ريال','var(--bad)')+row('🔁','نحتاج نعوّض النقص',money(by)+' ريال','var(--bad)'):row('✅','متقدمين على الإلزامي',money(-by)+' ريال','var(--ok)')}
+      ${done?'':row('🎯','باقي عشان نوصل الإلزامي ('+money(must)+')',money(rem)+' ريال')+row('📅','نحتاج كل يوم (باقي '+dAfter+' يوم)',money(perDay)+' <small class="muted">بدل '+money(dm)+'</small>')}
+      ${row('📊','غطّينا من الإلزامي للشهر',pctOf(m.total,must)+'%')}
+    </div></div>`;
 }
 function renderTarget(){
   const m=monthStats(),rem=Math.max(0,m.target-m.total);
@@ -1499,7 +1504,9 @@ function renderTarget(){
   const bd=new Date(todayK()+'T12:00'),dim=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),dn=bd.getDate(),pace=m.target?m.target*dn/dim-m.total:0;
   // behind the pace: how much to make up, and what each remaining day now needs instead of the plain daily share
   const base=m.target/dim,lag=m.target?m.target*(dn-1)/dim-(m.total-m.today):0;
-  const catchHtml=m.target&&lag>1&&m.daily>0?`<div class="catch">⚠️ متأخرين عن التارقيت <b>${money(lag)}</b> ريال من بداية الشهر.<br>عشان نعوّضها لازم نبيع كل يوم <b>${money(m.daily)}</b> ريال بدل ${money(base)}، لين آخر الشهر (${m.left} يوم).</div>`:'';
+  const tRow=(ic,l,v,c)=>`<div class="dRow" style="padding:6px 0"><span>${ic} ${l}</span><b style="${c?'color:'+c:''}">${v}</b></div>`,tBy=m.target?base*dn-m.total:0,tRem=Math.max(0,m.target-m.total),tAfter=Math.max(1,m.left-1);
+  const catchHtml=m.target&&tRem>0?`<div class="catch" style="font-weight:400">${tBy>0.5?tRow('⚠️','متأخرين عن التارقيت',money(tBy)+' ريال','var(--bad)')+tRow('🔁','نحتاج نعوّض النقص',money(tBy)+' ريال','var(--bad)'):tRow('✅','متقدمين على التارقيت',money(-tBy)+' ريال','var(--ok)')}
+    ${tRow('🎯','باقي عشان نوصل التارقيت ('+money(m.target)+')',money(tRem)+' ريال')}${tRow('📅','نحتاج كل يوم (باقي '+tAfter+' يوم)',money(tRem/tAfter)+' <small class="muted">بدل '+money(base)+'</small>')}</div>`:'';
   const dayHtml=m.target?`<div class="tday${dOk?' ok':' bad'}"><h3>هدف اليوم</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(m.daily)} ريال</span></div>
     <div class="msg">${m.daily<=0?'تم تحقيق هدف الشهر 🎉':dOk?'تم تحقيق هدف اليوم 🎉':`باقي ${money(m.daily-m.today)} ريال لتحقيق هدف اليوم`}</div>
