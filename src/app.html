@@ -1158,6 +1158,15 @@ function bigOutAlert(){if(!me||me.role!=='admin')return;const k='sx_bigout_'+me.
   modal(`<div style="text-align:center"><div style="font-size:44px">💸</div><h2 style="margin:6px 0">كاش أوت فوق ${BIG_OUT} ريال</h2></div>
     ${L.map(x=>`<div class="dRow"><span>${esc(x.user||'')} · ${esc(fmtDate(x.date))}<br><small class="muted">${esc([x.cat,x.sub,x.desc].filter(Boolean).join(' · '))}</small></span><b>${money(x.amount)} ريال</b></div>`).join('')}
     <div class="toolbar" style="justify-content:center"><button class="pri" data-close>تمام</button><button data-close data-go="out">عرض الكاش أوت</button></div>`)}
+// owner: tap the cash box figure on the dashboard to type what was just counted in the drawer
+document.addEventListener('click',e=>{if(!e.target.closest('[data-drw]')||!me||me.role!=='admin')return;
+  const m=modal(`<h3>💵 كم في الصندوق الحين؟</h3><div class="muted">عدّ الكاش في الدرج واكتبه. الحساب يبدأ من هذا الرقم.</div>
+    <input id="drwV" type="number" min="0" step="0.01" inputmode="decimal" placeholder="مثال: 25">
+    <div class="toolbar"><button class="pri" data-y>حفظ</button><button data-close>إلغاء</button></div>`);
+  setTimeout(()=>m.querySelector('#drwV').focus(),50);
+  m.querySelector('[data-y]').addEventListener('click',()=>{const v=r2(+westD(m.querySelector('#drwV').value)||0);if(m.querySelector('#drwV').value.trim()===''){toast('اكتب المبلغ');return}
+    const at=new Date().toISOString();db.settings.float=v;db.settings.floatAt=at;
+    fs.doc('settings/main').set({float:v,floatAt:at},{merge:true}).then(()=>{m.remove();toast('✅ الصندوق صار '+money(v));refresh('settings')}).catch(er=>toast(errMsg(er)))})});
 // Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
 const PROMO_H=[14,16,18,20,22];let promoT=null;
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
@@ -1704,7 +1713,7 @@ function renderDash(t,conv){
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
     ${t.refund>0?`<span class="dl dn">↩️ مسترجع اليوم ${money(t.refund)} ريال <span style="opacity:.75">(ما ينحسب من المبيعات، انخصم من ${(()=>{const R=db.invoices.flatMap(i=>recv(i).filter(p=>p.ref&&bizDay(p.d)===tk)),c=R.some(p=>p.m==='كاش'),o=R.some(p=>p.m!=='كاش');return c&&o?'الصندوق والبنك':c?'الصندوق':'البنك'})()})</span></span>`:''}
-    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span><b>${money(t.drawer)}</b>في الصندوق</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
+    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span data-drw style="cursor:pointer"><b>${money(t.drawer)}</b>في الصندوق ✏️</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
   </div>
   ${mustBlock()}
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
