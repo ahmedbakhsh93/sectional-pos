@@ -278,6 +278,7 @@ html.night .kd.up{background:#173d24;color:#7ee2a0}html.night .kd.dn{background:
 /* splash: a needle stitches a line under the logo */
 #splash{position:fixed;inset:0;z-index:100;background:#fff;display:grid;place-items:center;transition:opacity .5s,visibility .5s}
 #splash.out{opacity:0;visibility:hidden}
+#splash.vid{background:linear-gradient(#222326 50%,#1b1c1f 50%);transition:background .35s,opacity .5s,visibility .5s}#splash.vid.white{background:#fff}#spV{display:block;width:min(100vw,720px);max-height:100vh;object-fit:contain;background:transparent;-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}#splash.vid.white #spV{-webkit-mask-image:none;mask-image:none}
 #splash .sp{display:grid;gap:10px;justify-items:center}
 #splash canvas{display:block}
 #splash .spTag{font-size:14px;color:#8a7440;letter-spacing:.3px;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s}
@@ -392,7 +393,7 @@ html.night .d14 i{background:#4a4a4f}html.night .d14 .now i{background:var(--mai
 html.night .dHero,html.night .dashTile:not(.posTile){background:linear-gradient(135deg,#1d1d21,#2c2c31);box-shadow:none}
 html.night .modal>.card{background:var(--card)}
 html.night .firebase-emulator-warning{display:none}
-html.night #splash{background:#0e0e10}html.night #splash .spTag{color:#e0c27f}
+html.night #splash:not(.vid){background:#0e0e10}html.night #splash .spTag{color:#e0c27f}
 html.night header .brand img{background:transparent;filter:grayscale(1) invert(1);mix-blend-mode:screen}
 html.night #login form{background:#18181b}html.night #login .logo img{filter:invert(1)}
 html.night .rcPrev{background:#1b1b1e;border-color:#2f2f33}
@@ -407,7 +408,7 @@ html.night select option{background:#202024;color:#ececec}
 </head>
 <body>
 
-<div id="splash" aria-hidden="true"><div class="sp"><canvas id="spC"></canvas><div class="spTag">التطريز المتقن يبدأ من التفاصيل</div></div></div>
+<div id="splash" class="vid" aria-hidden="true"><video id="spV" muted playsinline autoplay preload="auto" src="splash.mp4"></video><div class="sp hide"><canvas id="spC"></canvas><div class="spTag">التطريز المتقن يبدأ من التفاصيل</div></div></div>
 <div id="boot" style="min-height:100%;display:grid;place-items:center;color:var(--mute)">جاري التحميل…</div>
 <section id="login" class="hide">
   <form id="setupForm" class="hide" autocomplete="off">
@@ -3522,8 +3523,8 @@ function brand(){
 
 /* ---------- splash ---------- */
 const spStart=Date.now(),spRM=matchMedia('(prefers-reduced-motion: reduce)').matches,spMin=spRM?0:2500;
-/* the logo is embroidered in satin stitches by a needle carrying gold thread, then shown crisp */
-(function(){
+/* fallback when the video can't play: the logo is embroidered in satin stitches by a needle carrying gold thread, then shown crisp */
+function spCanvas(){
   const cv=$('#spC');if(!cv)return;const cx=cv.getContext('2d'),im=new Image();
   im.onload=()=>{
     const W=Math.round(Math.min(330,innerWidth*.78)),H=Math.round(W*im.naturalHeight/im.naturalWidth),P=30,PT=46,dpr=Math.min(2,devicePixelRatio||1);
@@ -3560,9 +3561,20 @@ const spStart=Date.now(),spRM=matchMedia('(prefers-reduced-motion: reduce)').mat
       requestAnimationFrame(fr)})(t0);
   };
   im.src=LOGO;
+}
+// the shop's own embroidery-to-logo clip (about 6 s); its last second turns white, so the page follows; a tap skips it
+let spVid=false;
+(function(){const v=$('#spV'),sp=$('#splash');if(!v)return;
+  const fall=()=>{if(!sp||sp.dataset.off)return;spVid=false;v.remove();sp.classList.remove('vid','white');sp.querySelector('.sp').classList.remove('hide');spCanvas()};
+  if(spRM){fall();return}
+  spVid=true;v.addEventListener('error',fall);
+  const p=v.play();if(p&&p.catch)p.catch(fall);
+  v.addEventListener('timeupdate',()=>{if(v.currentTime>=5.1)sp.classList.add('white')});
+  v.addEventListener('ended',()=>{spVid=false;if(sp.dataset.want)splashOff()});
+  sp.addEventListener('click',()=>{spVid=false;splashOff()});
 })();
-function splashOff(){const sp=$('#splash');if(!sp||sp.dataset.off)return;sp.dataset.off=1;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),600)},Math.max(0,spMin-(Date.now()-spStart)))}
-setTimeout(splashOff,6000);
+function splashOff(){const sp=$('#splash');if(!sp||sp.dataset.off)return;if(spVid){sp.dataset.want=1;return}sp.dataset.off=1;setTimeout(()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),600)},Math.max(0,spMin-(Date.now()-spStart)))}
+setTimeout(()=>{spVid=false;splashOff()},8000);
 /* ---------- login ---------- */
 async function showLogin(){
   $('#boot').classList.add('hide');$('#app').classList.add('hide');$('#login').classList.remove('hide');splashOff();
