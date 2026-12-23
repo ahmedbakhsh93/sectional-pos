@@ -3465,6 +3465,15 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-drw]')||!me||m
   m.querySelector('[data-y]').addEventListener('click',()=>{const v=r2(+westD(m.querySelector('#drwV').value)||0);if(m.querySelector('#drwV').value.trim()===''){toast('اكتب المبلغ');return}
     const at=new Date().toISOString();db.settings.float=v;db.settings.floatAt=at;
     fs.doc('settings/main').set({float:v,floatAt:at},{merge:true}).then(()=>{m.remove();toast('✅ الصندوق صار '+money(v));refresh('settings')}).catch(er=>toast(errMsg(er)))})});
+// owner: tap the bank figure on the dashboard to type the balance shown in the bank app
+document.addEventListener('click',e=>{if(!e.target.closest('[data-bnk]')||!me||me.role!=='admin')return;
+  const m=modal(`<h3>🏦 كم رصيد البنك الحين؟</h3><div class="muted">افتح تطبيق البنك واكتب الرصيد اللي فيه. الحساب يكمل من هذا الرقم.</div>
+    <input id="bnkV" type="number" step="0.01" inputmode="decimal" placeholder="مثال: 8,000">
+    <div class="toolbar"><button class="pri" data-y>حفظ</button><button data-close>إلغاء</button></div>`);
+  setTimeout(()=>m.querySelector('#bnkV').focus(),50);
+  m.querySelector('[data-y]').addEventListener('click',()=>{const raw=m.querySelector('#bnkV').value.trim();if(raw===''){toast('اكتب الرصيد');return}
+    const v=r2(+westD(raw)||0),at=new Date().toISOString();db.settings.bank=v;db.settings.bankAt=at;
+    fs.doc('settings/main').set({bank:v,bankAt:at},{merge:true}).then(()=>{m.remove();toast('✅ رصيد البنك صار '+money(v));refresh('settings')}).catch(er=>toast(errMsg(er)))})});
 // Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
 const PROMO_H=[14,16,18,20,22];let promoT=null;
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
@@ -3842,7 +3851,7 @@ function renderHome(){
   const now=new Date(),mk=todayK().slice(0,7),mtd=SI().filter(i=>bizDay(i.date).startsWith(mk)).reduce((s,i)=>s+i.total,0),tg=tgtFor(mk);
   const bk=bankNow();
   {const o=owedAll(),sd=shopDebt();$('#pdebtTile').innerHTML=`<span class="dtIc">🔒</span><span class="dtTx"><b>ديون خاصة</b><span>${sd.n?`المحل مديون بـ <b>${money(sd.v)}</b> ريال (${sd.n})`:'اللي على المحل لك أو لغيرك، وسدادها'}</span></span><span class="dtGo">‹</span>`}
-  $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اكتب رصيد البنك في الإعدادات ← الموظفين والأهداف</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
+  $('#dashTile').innerHTML=`<span class="dtIc">📊</span><span class="dtTx"><b>الداش بورد</b><span>مبيعات اليوم <b>${money(t.total)}</b> ريال${tg?` · الشهر <b>${Math.round(mtd/tg*100)}%</b> من الهدف`:''}</span><span>🏦 ${bk==null?`صافي حركة البنك من بداية النظام <b>${money(bankFlow())}</b> ريال<br><small>للرصيد الفعلي: اضغط الداش بورد ← مربع البنك ✏️ واكتب الرصيد</small>`:`في البنك تقريباً <b>${money(bk)}</b> ريال`}</span></span><span class="dtGo">‹</span>`;
   $('#tInvBtn').innerHTML=`<span>🧾 فواتير اليوم: <b>${t.inv.length}</b></span><span>اضغط للتفاصيل ‹</span>`;
 }
 // ===== employee file (owner only, collection hr: doc "main" for shop costs, one doc per employee) =====
@@ -4011,7 +4020,7 @@ function renderDash(t,conv){
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
     ${t.refund>0?`<span class="dl dn">↩️ مسترجع اليوم ${money(t.refund)} ريال <span style="opacity:.75">(ما ينحسب من المبيعات، انخصم من ${(()=>{const R=db.invoices.flatMap(i=>recv(i).filter(p=>p.ref&&bizDay(p.d)===tk)),c=R.some(p=>p.m==='كاش'),o=R.some(p=>p.m!=='كاش');return c&&o?'الصندوق والبنك':c?'الصندوق':'البنك'})()})</span></span>`:''}
-    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span data-drw style="cursor:pointer"><b>${money(t.drawer)}</b>في الصندوق ✏️</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span><b>—</b>🏦 اكتب رصيد البنك: الإعدادات ← الموظفين والأهداف</span>`:`<span><b>${money(bk)}</b>🏦 في البنك تقريباً</span>`)(bankNow())}</div>
+    <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span data-drw style="cursor:pointer"><b>${money(t.drawer)}</b>في الصندوق ✏️</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span data-bnk style="cursor:pointer"><b>—</b>🏦 اضغط واكتب رصيد البنك ✏️</span>`:`<span data-bnk style="cursor:pointer"><b>${money(bk)}</b>🏦 في البنك تقريباً ✏️</span>`)(bankNow())}</div>
   </div>
   ${mustBlock()}
   ${(db.appr.length||wait.length||skLow().length||bkAge()>=7)?`<div class="dAlerts">${skLow().length?`<button data-go="stk" class="warn">📦 <b>${skLow().length}</b> صنف قرب يخلص</button>`:''}${bkAge()>=7?`<button data-dbk>💾 نسخة احتياطية${db.lastBk?' (آخر وحدة قبل '+bkAge()+' يوم)':''}</button>`:''}${db.appr.length?`<button data-dgo="appr">🔔 <b>${db.appr.length}</b> طلب موافقة</button>`:''}${dueT.length?`<button data-go="pick" class="warn">⏰ <b>${dueT.length}</b> موعد تسليمه اليوم أو فات</button>`:''}${wait.length?`<button data-go="pick">📦 <b>${wait.length}</b> بانتظار الاستلام</button>`:''}</div>`:''}
