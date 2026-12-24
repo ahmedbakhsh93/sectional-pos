@@ -1271,6 +1271,8 @@ let spVid=false;
   if(spRM){fall();return}
   spVid=true;v.addEventListener('error',fall);
   const p=v.play();if(p&&p.catch)p.catch(fall);
+  // if it hasn't started within 1.5 s (low power mode, slow network), show the stitched-logo animation instead of a blank screen
+  setTimeout(()=>{if(spVid&&!(v.currentTime>0))fall()},1500);
   v.addEventListener('timeupdate',()=>{if(v.currentTime>=5.1)sp.classList.add('white')});
   v.addEventListener('ended',()=>{spVid=false;if(sp.dataset.want)splashOff()});
   sp.addEventListener('click',()=>{spVid=false;splashOff()});
