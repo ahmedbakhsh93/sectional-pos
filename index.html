@@ -598,6 +598,8 @@ html.night select option{background:#202024;color:#ececec}
             <button data-p="تحويل بنكي">تحويل بنكي</button>
             <button data-p="تابي">تابي</button>
           </div>
+          <button class="line-btn" id="splitBtn" type="button">➗ دفع بطريقتين (مثلاً جزء كاش وجزء شبكة)</button>
+          <div id="splitBox" class="hide"><label>الطريقة الثانية</label><div class="pays" id="pays2"></div><label for="splitAmt">كم دفع بالطريقة الثانية (ريال)</label><input id="splitAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="مثال: 100"></div>
           <button class="line-btn" id="partBtn" type="button">💵 دفع جزئي (عربون والباقي عند الاستلام)</button>
           <div id="partBox" class="hide"><label for="partAmt">المبلغ اللي دفعه العميل الحين (ريال)</label><input id="partAmt" type="number" min="0" step="0.01" inputmode="decimal" placeholder="مثال: نصف المبلغ"></div>
           <div class="pts hide" id="ptsBox" style="border:1.5px solid var(--acc)"><input type="checkbox" id="usePts"><label for="usePts" style="margin:0;color:inherit" id="ptsTxt"></label></div>
@@ -4912,24 +4914,33 @@ function renderTot(){
     (t.rate>0?`<div class="muted"><span>منها ضريبة ${t.rate}%</span><span>${money(t.vat)}</span></div>`:'')+
     `<div class="big"><span>الإجمالي</span><span>${money(t.total)} ريال</span></div>`+
     (cur.part?`<div style="color:var(--warmink)"><span>المدفوع الحين</span><span>${money(partPaid())}</span></div><div style="color:var(--warmink);font-weight:800"><span>المتبقي عند الاستلام</span><span>${money(Math.max(0,r2(t.total-partPaid())))}</span></div>`:'')+
+    (cur.split&&cur.pay2&&splitAmt()>0?`<div style="color:var(--acc);font-weight:700"><span>${esc(cur.pay)} ${money(r2(nowPaid(t)-splitAmt()))} + ${esc(cur.pay2)} ${money(splitAmt())}</span><span></span></div>`:'')+
     (digits($('#cPhone').value).length>=9&&t.total>0?`<div style="font-size:14px;color:var(--ok)"><span>النقاط التي سيكسبها العميل</span><span>+${t.earned}</span></div>`:'');
   const ok=cur.lines.length>0;
   ['#saveP','#saveQ'].forEach(s=>$(s).disabled=!ok);
-  $('#saveP').textContent=!ok?'✓ تم دفع المبلغ':cur.part?`✓ دفع ${money(partPaid())} من ${money(t.total)} ريال (${cur.pay||''})`:`✓ تم دفع ${money(t.total)} ريال (${cur.pay||''})`.replace(' ()','');
+  const pl=cur.split&&cur.pay2?cur.pay+' + '+cur.pay2:cur.pay;
+  $('#saveP').textContent=!ok?'✓ تم دفع المبلغ':cur.part?`✓ دفع ${money(partPaid())} من ${money(t.total)} ريال (${pl||''})`:`✓ تم دفع ${money(t.total)} ريال (${pl||''})`.replace(' ()','');
 }
 $('#disc').addEventListener('input',renderTot);
 const partPaid=()=>Math.max(0,r2($('#partAmt').value));
+// split payment: the second method's amount; the first method (the main pay buttons) gets the rest of what is paid now
+const splitAmt=()=>Math.max(0,r2($('#splitAmt').value)),nowPaid=t=>cur.part?partPaid():t.total;
+function renderSplit(){$('#splitBtn').classList.toggle('on',!!cur.split);$('#splitBox').classList.toggle('hide',!cur.split);
+  if(cur.pay2===cur.pay)cur.pay2=null;$('#pays2').innerHTML=PAYS.filter(p=>p!==cur.pay).map(p=>`<button data-p="${esc(p)}"${p===cur.pay2?' class="on"':''}>${esc(p)}</button>`).join('')}
+$('#splitBtn').addEventListener('click',()=>{cur.split=!cur.split;if(!cur.split){cur.pay2=null;$('#splitAmt').value=''}else if(!cur.pay2)cur.pay2=PAYS.find(p=>p!==cur.pay);renderSplit();renderTot();if(cur.split)$('#splitAmt').focus()});
+$('#pays2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay2=b.dataset.p;renderSplit();renderTot()});
+$('#splitAmt').addEventListener('input',renderTot);
 function renderPart(){$('#partBtn').classList.toggle('on',cur.part);$('#partBox').classList.toggle('hide',!cur.part)}
 $('#partBtn').addEventListener('click',()=>{cur.part=!cur.part;if(!cur.part)$('#partAmt').value='';renderPart();renderTot();if(cur.part)$('#partAmt').focus()});
 $('#partAmt').addEventListener('input',renderTot);
 $('#usePts').addEventListener('change',renderTot);
 function renderSellers(){}
 function renderPays(){$$('#pays button').forEach(x=>x.classList.toggle('on',x.dataset.p===cur.pay))}
-$('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay=b.dataset.p;renderPays();renderTot()});
+$('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur.pay=b.dataset.p;renderPays();if(cur.split){if(cur.pay2===cur.pay)cur.pay2=PAYS.find(p=>p!==cur.pay);renderSplit()}renderTot()});
 
 function resetInv(){
   const type=cur.type;cur=blank();cur.type=type;
-  ['#cPhone','#cName','#cCity','#disc','#note','#iName','#iPrice','#oDue','#partAmt'].forEach(s=>$(s).value='');renderPart();
+  ['#cPhone','#cName','#cCity','#disc','#note','#iName','#iPrice','#oDue','#partAmt','#splitAmt'].forEach(s=>$(s).value='');renderPart();renderSplit();
   $('#iQty').value=1;$('#usePts').checked=false;curTtl='';renderTtl();
   renderPays();renderSellers();renderTypes();showCust();renderCart();
 }
@@ -4953,6 +4964,8 @@ async function saveInv(print){
     if(!(paid>0)||rest<=0){toast('اكتب المبلغ اللي دفعه العميل الحين، لازم يكون أقل من الإجمالي');$('#partAmt').focus();return}
     if(!cu.phone){toast('الدفع الجزئي يحتاج جوال العميل واسمه');$('#cPhone').focus();return}
   }
+  let a2=0;const pay2=cur.split?cur.pay2:null;
+  if(pay2){a2=splitAmt();if(!(a2>0)||a2>=paid){toast('اكتب كم دفع بالطريقة الثانية، لازم يكون أقل من '+money(paid));$('#splitAmt').focus();return}}
   if(cur.approval&&(cur.approval.disc!==t.disc||cur.approval.sub!==t.sub||(cur.approval.rest||0)!==rest))cur.approval=null;
   const needA=(t.disc>0||rest>0)&&me.role!=='admin';
   if(needA&&!cur.approval){askApproval(t,cu,print,paid,rest);return}
@@ -4970,8 +4983,9 @@ async function saveInv(print){
         if(t.earned>0){const td=dayKey(now),last=lots[lots.length-1];if(last&&last.d===td)last.p+=t.earned;else lots.push({d:td,p:t.earned})}}
       const no=((cs.exists&&cs.data().inv)||1000)+1;
       if(c)c={...c,name:cu.name,city:cu.city,ttl:cu.ttl,visits:(c.visits||0)+1,spent:r2((c.spent||0)+t.total),points:lots.reduce((a,l)=>a+l.p,0),lots,last:now};
-      const inv={no,date:now,...cu,items,...t,earned:cu.phone?t.earned:0,balance:c?c.points:0,pay,seller,...info,user:me.name,uid:me.uid};
-      if(rest>0){inv.paid=paid;inv.rest=rest;inv.parts=[{d:now,m:pay,a:paid,by:me.name}]}
+      const inv={no,date:now,...cu,items,...t,earned:cu.phone?t.earned:0,balance:c?c.points:0,pay:pay2?pay+' + '+pay2:pay,seller,...info,user:me.name,uid:me.uid};
+      const P=pay2?[{d:now,m:pay,a:r2(paid-a2),by:me.name},{d:now,m:pay2,a:a2,by:me.name}]:[{d:now,m:pay,a:paid,by:me.name}];
+      if(rest>0){inv.paid=paid;inv.rest=rest;inv.parts=P}else if(pay2)inv.parts=P;
       if(appr){inv.approval=appr;tx.update(fs.doc('approvals/'+appr),{status:'used',inv:no})}
       if(fromQ){inv.quote=fromQ;tx.update(fs.doc('quotes/'+fromQ),{inv:no})}
       tx.set(cRef,{inv:no},{merge:true});
