@@ -705,7 +705,7 @@ html.night select option{background:#202024;color:#ececec}
           <div><label for="koNote">ملاحظة</label><input id="koNote" placeholder="مثال: اسم الموظف، رقم الرخصة"></div>
           <div><label for="koAmt">المبلغ (ريال)</label><input id="koAmt" inputmode="decimal" autocomplete="off" placeholder="0"></div>
           <div><label>طريقة الدفع</label><div class="meth m3" id="koMeth"><button data-m="بطاقة" class="on">بطاقة</button><button data-m="تحويل">تحويل</button><button data-m="كاش">كاش</button></div></div>
-          <div><label>يتكرر؟</label><div class="meth cats" id="koRep"><button data-r="once" class="on">مرة وحدة</button><button data-r="monthly">كل شهر</button><button data-r="quarterly">كل ٣ شهور</button><button data-r="half">كل ٦ شهور</button><button data-r="yearly">كل سنة</button></div>
+          <div><label for="koRep">يتكرر؟</label><select id="koRep" style="min-height:48px;font-size:17px"><option value="once">مرة وحدة (ما يتكرر)</option><option value="monthly">كل شهر</option><option value="quarterly">كل ٣ شهور</option><option value="half">كل ٦ شهور</option><option value="yearly">كل سنة</option></select>
             <div class="muted" id="koRepH" style="margin-top:6px"></div></div>
           <div><label for="koDate">تاريخ الدفع</label><input id="koDate" type="date"></div>
           <button class="pri" id="koSave" style="min-height:56px;font-size:18px">حفظ المصروف</button>
@@ -3478,9 +3478,12 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-bnk]')||!me||m
     const v=r2(+westD(raw)||0),at=new Date().toISOString();db.settings.bank=v;db.settings.bankAt=at;
     fs.doc('settings/main').set({bank:v,bankAt:at},{merge:true}).then(()=>{m.remove();toast('✅ رصيد البنك صار '+money(v));refresh('settings')}).catch(er=>toast(errMsg(er)))})});
 // Khalid's shift (2 pm to 11 pm): every two hours, remind him to run the printer and post clips
-const PROMO_H=[14,16,18,20,22];let promoT=null;
+// Ramadan 1448 (expected dates; shift by a day if the moon sighting differs): two shifts, 2-5 pm and 8 pm-2:30 am
+const RAMADAN=['2027-02-08','2027-03-09'],inRamadan=()=>{const k=todayK();return k>=RAMADAN[0]&&k<=RAMADAN[1]};
+// hours counted from noon so the after-midnight shift sorts after the evening: 2 pm = 2, 2 am = 14
+const PROMO_H=()=>inRamadan()?{s:[2,4,8,10,12,14],end:14.5}:{s:[2,4,6,8,10],end:11};let promoT=null;
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
-  const chk=()=>{const d=new Date(),h=d.getHours(),slot=[...PROMO_H].reverse().find(x=>h>=x&&h<23);if(slot==null)return;
+  const chk=()=>{const d=new Date(),P=PROMO_H(),hn=(d.getHours()+12)%24+d.getMinutes()/60,slot=hn<P.end?[...P.s].reverse().find(x=>hn>=x):null;if(slot==null)return;
     const k='sx_promo_'+todayK()+'_'+slot;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
     try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
     chime();
@@ -3884,9 +3887,12 @@ function hrCalc(e){const now=new Date(),mo=Math.max(0,hrMo(hrD(e.start),now)),yr
   return{mo,yrs,w,bal,eos,eosQuit,pay,gov,ins,acc,cash:pay+gov+ins,monthly:pay+gov+ins+acc}}
 const hrSvc=mo=>{const y=Math.floor(mo/12),m=Math.floor(mo%12);return[y?y+' سنة':'',m?m+' شهر':''].filter(Boolean).join(' و')||'أقل من شهر'};
 // shop loan: the instalments the owner logged in shop costs (category قرض وأقساط) that are active this month
-function hrLoan(){const mk=todayK().slice(0,7);return r2((db.costs||[]).filter(c=>c.cat==='قرض وأقساط'&&c.rep!=='once'&&(c.date||'').slice(0,7)<=mk&&(!c.until||c.until>=mk)).reduce((s,c)=>s+(+c.amount||0)/(KO_N[c.rep]||1),0))}
+const hrRec=(cats,sub)=>{const mk=todayK().slice(0,7);return(db.costs||[]).filter(c=>cats.includes(c.cat)&&(sub==null||(c.sub||'')===sub)&&c.rep!=='once'&&(c.date||'').slice(0,7)<=mk&&(!c.until||c.until>=mk))};
+const hrRecSum=(cats,sub)=>r2(hrRec(cats,sub).reduce((s,c)=>s+(+c.amount||0)/(KO_N[c.rep]||1),0));
+const BILLS=['إنترنت وجوال','كهرباء وماء','اشتراكات وبرامج'];
+function hrLoan(){return hrRecSum(['قرض وأقساط'])}
 function hrMust(){const h=db.hr;if(!h)return null;const M=h.main,rows=h.staff.map(hrCalc),T=f=>rows.reduce((s,c)=>s+c[f],0),loan=hrLoan();
-  const L=[['🏦 قسط القرض',loan],['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12]];
+  const L=[['🏦 قسط القرض',loan],['رواتب الموظفين (اللي يطلع منك)',T('pay')],['رسوم العمالة (مقابل مالي، رخص، إقامات)',T('gov')],['التأمين الطبي',T('ins')],['التأمينات الاجتماعية',+M.gosi||0],['الإيجار',(+M.rent||0)/12],['تجديد مستندات المحل',(+M.govY||0)/12],['🧾 فواتير (جوال، إنترنت، كهرباء، اشتراكات)',hrRecSum(BILLS)]];
   return{L,loan,must:L.reduce((s,x)=>s+x[1],0),acc:T('acc')}}
 function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="empty">جارٍ التحميل…</div>';return}
   const M=h.main,tg=+M.target||45000,rows=h.staff.map(e=>[e,hrCalc(e)]),T=f=>rows.reduce((s,[,c])=>s+c[f],0);
@@ -3899,6 +3905,7 @@ function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="em
     <div class="dRow"><span>الإلزامي بالسنة</span><b>${m0(must*12)}</b></div>
     <details style="margin-top:8px"><summary class="muted">تعديل الإيجار والتأمينات والمستندات والهدف</summary><div class="grid2" style="margin-top:8px">
     ${[['rent','الإيجار السنوي'],['gosi','التأمينات الاجتماعية (شهري للمحل)'],['govY','تجديد مستندات المحل (سنوي)'],['target','هدف المبيعات الشهري']].map(([f,l])=>`<div><label>${l}</label><input type="number" min="0" data-hm="${f}" value="${M[f]??''}"></div>`).join('')}</div></details></div>
+  ${hrSalCard()}${hrMissCard()}
   <div class="card dCard"><h3>💼 كم يكلّفك كل موظف</h3><div class="scroll"><table><thead><tr><th>الموظف</th><th>الراتب عليك</th><th>رسوم حكومية</th><th>تأمين</th><th>مستحقات</th><th>شهرياً</th><th>سنوياً</th></tr></thead><tbody>
     ${rows.map(([e,c])=>`<tr><td>${esc(e.name)}</td><td>${m0(c.pay)}</td><td>${m0(c.gov)}</td><td>${m0(c.ins)}</td><td>${m0(c.acc)}</td><td><b>${m0(c.monthly)}</b></td><td><b>${m0(c.monthly*12)}</b></td></tr>`).join('')}
     <tr><td><b>المجموع</b></td><td>${m0(T('pay'))}</td><td>${m0(T('gov'))}</td><td>${m0(T('ins'))}</td><td>${m0(T('acc'))}</td><td><b>${m0(T('monthly'))}</b></td><td><b>${m0(T('monthly')*12)}</b></td></tr></tbody></table></div>
@@ -3916,6 +3923,45 @@ function hrView(e){const c=hrCalc(e);
     <div class="toolbar"><button class="pri" data-hed2>✏️ تعديل</button><button data-close>إغلاق</button></div>`,true);
   m.querySelector('[data-hed2]').addEventListener('click',()=>{m.remove();hrEdit(e)});
 }
+// salaries: what each one was paid, and what the shop carries (an employee can be paid more and give the rest back); saved as one cost
+const salMonth=()=>{const d=new Date(todayK()+'T12:00');if(d.getDate()<=10)d.setMonth(d.getMonth()-1);return dayKey(d).slice(0,7)};
+const mName=mk=>MONTHS_AR[+mk.slice(5)-1]+' '+mk.slice(0,4);
+function hrSalCard(){const h=db.hr,mk=salMonth(),S=(h.main.sal||{})[mk];
+  return`<div class="card dCard"><div class="sec-title"><h3 style="margin:0">💵 رواتب ${mName(mk)}</h3><button ${S?'class="ghost"':'class="pri"'} data-hsal>${S?'تعديل':'تسجيل السداد'}</button></div>
+    ${S?`<div class="dRow"><span>✅ انسددت ${esc(fmtDate(S.at))}</span><b>${m0(S.paid)} ريال</b></div>${S.paid>S.cost?`<div class="dRow"><span>ينحسب على المحل</span><b>${m0(S.cost)}</b></div><div class="dRow"><span>يرجع للمحل</span><b>${m0(S.paid-S.cost)}</b></div>`:''}`:'<div class="muted">لسا ما سجلت إن الرواتب انسددت.</div>'}</div>`}
+function hrSal(){const h=db.hr,months=[0,1,2].map(k=>{const d=new Date(todayK()+'T12:00');d.setDate(1);d.setMonth(d.getMonth()-k);return dayKey(d).slice(0,7)});let mk=salMonth();
+  const last=h.main.salLast||{},S0=()=>(h.main.sal||{})[mk];
+  const rowsH=()=>{const S=S0();return h.staff.map(e=>{const l=(S&&S.lines||[]).find(x=>x.id===e.id)||last[e.id]||{},p=l.p!=null?l.p:hrCalc(e).w,c=l.c!=null?l.c:p;
+    return`<div class="grid2" style="align-items:end;margin-bottom:6px"><div><label>${esc(e.name)}: المدفوع</label><input type="number" min="0" data-sp="${esc(e.id)}" value="${p}"></div><div><label>ينحسب على المحل</label><input type="number" min="0" data-sc="${esc(e.id)}" value="${c}"></div></div>`}).join('')};
+  const dup=hrRec(['رواتب']).length;
+  const m=modal(`<div class="sec-title"><h2>💵 سداد الرواتب</h2><button data-close class="ghost">إغلاق</button></div>
+    <div><label>عن شهر</label><select id="salM">${months.map(x=>`<option value="${x}"${x===mk?' selected':''}>${mName(x)}</option>`).join('')}</select></div>
+    <div class="muted" style="margin:6px 0">اللي يرجع للمحل (مثل لو أحد ياخذ زيادة ويرجعها) اكتبه بالفرق: المدفوع أكبر من اللي ينحسب.</div>
+    <div id="salRows">${rowsH()}</div>
+    <div><label>طريقة الدفع</label><select id="salMeth"><option value="تحويل">تحويل (من البنك)</option><option value="بطاقة">بطاقة (من البنك)</option><option value="كاش">كاش</option></select></div>
+    <div class="dRow" style="font-size:17px;margin-top:8px"><span>المدفوع</span><b id="salP"></b></div><div class="dRow"><span>ينحسب على المحل</span><b id="salC"></b></div>
+    ${dup?'<div class="tag wait" style="display:block;margin-top:6px">⚠️ عندك "رواتب" مسجلة كل شهر في مصاريف المحل. وقّفها عشان ما تنحسب مرتين.</div>':''}
+    <div class="toolbar"><button class="pri" data-y>حفظ</button><button data-close>إلغاء</button></div>`,true);
+  const read=()=>h.staff.map(e=>({id:e.id,n:e.name,p:r2(+westD(m.querySelector(`[data-sp="${e.id}"]`).value)||0),c:r2(+westD(m.querySelector(`[data-sc="${e.id}"]`).value)||0)}));
+  const tot=()=>{const L=read();m.querySelector('#salP').textContent=m0(L.reduce((s,x)=>s+x.p,0))+' ريال';m.querySelector('#salC').textContent=m0(L.reduce((s,x)=>s+x.c,0))+' ريال'};
+  m.addEventListener('input',tot);tot();
+  m.querySelector('#salM').addEventListener('change',e=>{mk=e.target.value;m.querySelector('#salRows').innerHTML=rowsH();tot()});
+  m.querySelector('[data-y]').addEventListener('click',()=>{const L=read().filter(x=>x.p>0||x.c>0),paid=r2(L.reduce((s,x)=>s+x.p,0)),cost=r2(L.reduce((s,x)=>s+x.c,0)),meth=m.querySelector('#salMeth').value;
+    if(!(paid>0)){toast('اكتب المبالغ');return}
+    const S=S0(),id=S&&S.costId||('sal'+mk.replace('-','')),at=new Date().toISOString(),b=fs.batch();
+    const note='رواتب '+mName(mk)+': '+L.map(x=>x.n+' '+m0(x.p)+(x.c!==x.p?' (ينحسب '+m0(x.c)+')':'')).join('، ');
+    b.set(fs.doc('costs/'+id),{cat:'رواتب',sub:'',note,amount:cost,method:meth,rep:'once',date:todayK(),until:null,at});
+    b.set(fs.doc('hr/main'),{sal:{[mk]:{paid,cost,at,by:me.name,costId:id,lines:L.map(({id,p,c})=>({id,p,c}))}},salLast:Object.fromEntries(L.map(x=>[x.id,{p:x.p,c:x.c}]))},{merge:true});
+    b.commit().then(()=>{m.remove();toast('✅ انسجلت رواتب '+mName(mk))}).catch(er=>toast(errMsg(er)))});
+}
+// monthly costs the shop always has; any that is not recorded yet shows here with a box to type its amount
+const HR_NEED=[['loan','🏦 قسط القرض','قرض وأقساط',''],['gosi','التأمينات الاجتماعية','الموظفين','التأمينات الاجتماعية'],['phone','📱 فاتورة الجوال','إنترنت وجوال','']];
+function hrMissCard(){const miss=HR_NEED.filter(([, ,cat,sub])=>!hrRec([cat],sub||null).length);if(!miss.length)return'';
+  return`<div class="card dCard" style="border:1.5px dashed #d4a537"><h3>📝 مصاريف شهرية مو مسجلة</h3><div class="muted">اكتب المبلغ واضغط إضافة، وينحسب كل شهر في المصاريف وصافي الربح.</div>
+    ${miss.map(([k,l])=>`<div class="grid2" style="align-items:end;margin-top:8px"><div><label>${l} (شهري)</label><input type="number" min="0" data-mn="${k}" placeholder="المبلغ"></div>${k==='loan'?`<div><label>لين شهر (اختياري)</label><input type="month" data-mu="${k}"></div>`:'<div></div>'}</div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`).join('')}</div>`}
+function hrMissAdd(k){const it=HR_NEED.find(x=>x[0]===k),i=$(`#hrK [data-mn="${k}"]`),u=$(`#hrK [data-mu="${k}"]`),a=r2(+westD(i.value)||0);if(!(a>0)){toast('اكتب المبلغ');i.focus();return}
+  const id=String(Date.now()),mk=todayK().slice(0,7);
+  fs.doc('costs/'+id).set({cat:it[2],sub:it[3],note:'',amount:a,method:'تحويل',rep:'monthly',date:mk+'-01',until:u&&u.value?u.value:null,at:new Date().toISOString()}).then(()=>toast('✅ انضاف '+it[1])).catch(er=>toast(errMsg(er)))}
 function hrEdit(e){const isNew=!e;e=e||{id:'e'+Date.now(),ltype:'annual',ldays:21,lused:0};
   const m=modal(`<div class="sec-title"><h2>${isNew?'موظف جديد':esc(e.name)}</h2><button data-close class="ghost">إغلاق</button></div><div class="grid2">${HR_F.map(([f,l,t])=>`<div><label>${l}</label>${t==='lt'?`<select data-hf="${f}"><option value="annual"${e[f]!=='biennial'?' selected':''}>سنوية</option><option value="biennial"${e[f]==='biennial'?' selected':''}>كل سنتين</option></select>`:`<input data-hf="${f}" type="${t==='n'?'number':t==='date'?'date':'text'}" value="${esc(e[f]??'')}">`}</div>`).join('')}</div>
     <div class="toolbar"><button class="pri" data-y>حفظ</button>${isNew?'':'<button class="del" data-hdel>حذف</button>'}<button data-close>إلغاء</button></div>`,true);
@@ -3933,6 +3979,7 @@ function hrImport(){const m=modal(`<div class="sec-title"><h2>📥 استيرا�
     b.commit().then(()=>{m.remove();toast('✅ انقلت '+j.staff.length+' موظف')}).catch(er=>toast(errMsg(er)))});
 }
 $('#hrK').addEventListener('click',e=>{const v=e.target.closest('[data-hview]');if(v){hrView(db.hr.staff.find(x=>x.id===v.dataset.hview));return}
+  if(e.target.closest('[data-hsal]')){hrSal();return}const ma=e.target.closest('[data-madd]');if(ma){hrMissAdd(ma.dataset.madd);return}
   if(e.target.closest('[data-hadd]'))hrEdit(null);if(e.target.closest('[data-himp]'))hrImport()});
 $('#hrK').addEventListener('change',e=>{const i=e.target.closest('[data-hm]');if(i)fs.doc('hr/main').set({[i.dataset.hm]:+westD(i.value)||0},{merge:true}).then(()=>toast('✅ انحفظ')).catch(er=>toast(errMsg(er)))});
 // customer debts: every invoice with an amount still owed, biggest first, with name and phone
@@ -4791,7 +4838,7 @@ function renderCost(){
   if(!$('#koDate').value)$('#koDate').value=dayKey(now);
   $('#koCat').innerHTML=KO_CATS.map(c=>`<button type="button" data-c="${c}" class="${c===koCat?'on':''}">${c}</button>`).join('');
   $('#koSubW').classList.toggle('hide',!KO_SUB[koCat]);$('#koSub').innerHTML=(KO_SUB[koCat]||[]).map(c=>`<button type="button" data-s="${c}" class="${c===koSub?'on':''}">${c}</button>`).join('');
-  $$('#koRep button').forEach(x=>x.classList.toggle('on',x.dataset.r===koRep));
+  $('#koRep').value=koRep;
   $('#koRepH').textContent=koRep==='monthly'?'ينحسب كل شهر تلقائياً لين توقفه (مثل الإيجار الشهري والرواتب)':KO_N[koRep]?'تدفعه مرة، والمبلغ يتوزع على '+KO_N[koRep]+' شهر من تاريخ الدفع، ويذكّرك قبل موعد التجديد بشهر':'ينحسب في شهر الدفع بس';
   const ms=[...Array(13)].map((_,k)=>dayKey(new Date(now.getFullYear(),now.getMonth()-k+1,1)).slice(0,7));
   $('#koMonth').innerHTML=ms.map(m=>`<option value="${m}"${m===koMonth?' selected':''}>${MONTHS_AR[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('');
@@ -4807,7 +4854,7 @@ function renderCost(){
 $('#koCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(koCat!==b.dataset.c)koSub='';koCat=b.dataset.c;if(['رواتب','قرض وأقساط','إنترنت وجوال','اشتراكات وبرامج'].includes(koCat)&&koRep==='once')koRep='monthly';if(koCat==='إيجار')koRep='quarterly';renderCost()});
 $('#koSub').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;koSub=b.dataset.s;if(KO_DEF[koSub])koRep=KO_DEF[koSub];renderCost()});
 $('#koMeth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koMeth=b.dataset.m;$$('#koMeth button').forEach(x=>x.classList.toggle('on',x===b))});
-$('#koRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;koRep=b.dataset.r;$$('#koRep button').forEach(x=>x.classList.toggle('on',x===b));renderCost()});
+$('#koRep').addEventListener('change',e=>{koRep=e.target.value;renderCost()});
 $('#koMonth').addEventListener('change',e=>{koMonth=e.target.value;renderCost()});
 $('#koSave').addEventListener('click',()=>{
   const amount=r2(westD($('#koAmt').value)),date=$('#koDate').value,note=$('#koNote').value.trim();
