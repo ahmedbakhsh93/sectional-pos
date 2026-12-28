@@ -2644,8 +2644,9 @@ function renderCart(){
     <div class="amt">${money(x.qty*x.price)}</div>
     <button class="del x" data-a="d" data-i="${i}" aria-label="حذف">حذف</button></div>`).join(''):'<div class="empty">الفاتورة فارغة. اختر من المنتجات أو أضف بنداً من "إضافة إلى الفاتورة".</div>';
   const fq=$('#fromQ');
-  fq.classList.toggle('hide',!cur.fromQuote);
-  if(cur.fromQuote)fq.innerHTML=`<span>محوّلة من عرض السعر رقم Q-${cur.fromQuote}</span>`;
+  fq.classList.toggle('hide',!cur.fromQuote&&!cur.editQ);
+  if(cur.editQ)fq.innerHTML=`<span>✏️ تعديل عرض السعر Q-${cur.editQ}: عدّل واضغط "حفظ التعديل"</span>`;
+  else if(cur.fromQuote)fq.innerHTML=`<span>محوّلة من عرض السعر رقم Q-${cur.fromQuote}</span>`;
   renderTot();
 }
 $('#lines').addEventListener('click',e=>{
@@ -2667,6 +2668,7 @@ function renderTot(){
     (digits($('#cPhone').value).length>=9&&t.total>0?`<div style="font-size:14px;color:var(--ok)"><span>النقاط التي سيكسبها العميل</span><span>+${t.earned}</span></div>`:'');
   const ok=cur.lines.length>0;
   ['#saveP','#saveQ'].forEach(s=>$(s).disabled=!ok);
+  $('#saveQ').textContent=cur.editQ?'💾 حفظ التعديل على Q-'+cur.editQ:'عرض سعر';
   const pl=cur.split&&cur.pay2?cur.pay+' + '+cur.pay2:cur.pay;
   $('#saveP').textContent=!ok?'✓ تم دفع المبلغ':cur.part?`✓ دفع ${money(partPaid())} من ${money(t.total)} ريال (${pl||''})`:`✓ تم دفع ${money(t.total)} ريال (${pl||''})`.replace(' ()','');
 }
@@ -2706,7 +2708,7 @@ const orderInfo=()=>({due:$('#oDue').value,note:$('#note').value.trim()});
 async function saveInv(print){
   if(!cur.lines.length||$('#saveP').dataset.busy)return;
   const cu=readCustomer();if(!cu)return;
-  const t=calc(),now=new Date().toISOString(),items=cur.lines.map(x=>({...x})),info=orderInfo(),pay=cur.pay,fromQ=cur.fromQuote,seller=me.name;
+  const t=calc(),now=new Date().toISOString(),items=cur.lines.map(x=>({...x})),info=orderInfo(),pay=cur.pay,fromQ=cur.fromQuote||cur.editQ||null,seller=me.name;
   let paid=t.total,rest=0;
   if(cur.part){
     paid=partPaid();rest=r2(t.total-paid);
@@ -2754,6 +2756,16 @@ async function saveQuote(){
   const cu=readCustomer();if(!cu)return;
   const t=calc(false),now=new Date().toISOString(),items=cur.lines.map(x=>({...x})),info=orderInfo();
   busy(true);
+  if(cur.editQ){
+    try{const no=cur.editQ,ref=fs.doc('quotes/'+no),old=(await ref.get()).data()||{};
+      if(old.inv){toast('هذا العرض صار فاتورة '+old.inv+'، ما ينفع يتعدّل');return}
+      const q={...old,no,...cu,items,...t,...info,until:addDays(now,+db.settings.qDays||7),edited:now,editedBy:me.name};
+      await ref.set(q);
+      if(cu.phone)await fs.doc('customers/'+cu.phone).set({phone:cu.phone,name:cu.name,city:cu.city,ttl:cu.ttl},{merge:true});
+      quoteDone(q);resetInv();
+    }catch(e){toast(errMsg(e))}finally{busy(false)}
+    return;
+  }
   try{
     const q=await fs.runTransaction(async tx=>{
       const cRef=fs.doc('meta/counters'),cs=await tx.get(cRef);
@@ -2773,9 +2785,9 @@ async function saveQuote(){
 $('#saveP').addEventListener('click',()=>saveInv(false));
 $('#saveQ').addEventListener('click',saveQuote);
 
-async function quoteToCart(q){
+async function quoteToCart(q,edit){
   resetInv();
-  cur.lines=q.items.map(x=>({...x}));cur.fromQuote=q.no;
+  cur.lines=q.items.map(x=>({...x}));if(edit)cur.editQ=q.no;else cur.fromQuote=q.no;
   $('#cPhone').value=q.phone||'';$('#cName').value=q.name||'';$('#cCity').value=q.city||'';curTtl=q.ttl||'';renderTtl();
   $('#oDue').value=q.due||'';$('#note').value=[q.color?'لون الخيوط: '+q.color:'',q.note||''].filter(Boolean).join('\n');
   $('#disc').value=q.disc||'';
@@ -3049,7 +3061,7 @@ function renderInv(){
     $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(payTxt(i))}${owed(i)?`<br><span class="tag wait">متبقي ${money(owed(i))}</span>`:''}${i.cancelled?'<br><span class="tag">🚫 ملغاة</span>':i.refunds&&i.refunds.length?'<br><span class="tag wait">↩️ استرجاع</span>':''}</td><td>${esc(i.due||'—')} ${i.cancelled?'<span class="tag">ملغاة</span>':i.delivered?'<span class="tag ok">تم الاستلام</span>':'<span class="tag wait">بانتظار الاستلام</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button></div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد فواتير</td></tr>';
   }else{
     $('#invH').innerHTML='<tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الجوال</th><th>الإجمالي</th><th>صالح حتى</th><th>الحالة</th><th></th></tr>';
-    $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>Q-${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(i.until)}</td><td>${i.inv?`<span class="tag ok">فاتورة ${i.inv}</span>`:i.until<today?'<span class="tag">منتهي</span>':'<span class="tag">مفتوح</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button>${i.inv?'':`<button class="pri" data-cv="${i.no}">تحويل لفاتورة</button>`}</div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد عروض أسعار</td></tr>';
+    $('#invT').innerHTML=list.length?list.map(i=>`<tr><td><b>Q-${i.no}</b></td><td>${fmtDate(i.date)}</td><td>${esc(fullName(i)||'—')}</td><td>${esc(i.phone||'—')}</td><td><b>${money(i.total)}</b></td><td>${esc(i.until)}</td><td>${i.inv?`<span class="tag ok">فاتورة ${i.inv}</span>`:i.until<today?'<span class="tag">منتهي</span>':'<span class="tag">مفتوح</span>'}</td><td><div class="bt"><button data-v="${i.no}">تفاصيل</button><button data-pr="${i.no}">طباعة</button><button data-im="${i.no}">PDF</button>${i.inv?'':`<button class="pri" data-qe="${i.no}">✏️ تعديل</button><button data-cv="${i.no}">تحويل لفاتورة</button>`}</div></td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mute);padding:30px">لا توجد عروض أسعار</td></tr>';
   }
 }
 $('#invQ').addEventListener('input',renderInv);$('#invD').addEventListener('change',renderInv);
@@ -3058,6 +3070,7 @@ $('#invT').addEventListener('click',async e=>{
   const src=tab==='inv'?db.invoices:db.quotes,find=n=>src.find(i=>i.no==n);
   if(b.dataset.pr)printDoc(find(b.dataset.pr),tab);
   if(b.dataset.cv)quoteToCart(find(b.dataset.cv));
+  if(b.dataset.qe)quoteToCart(find(b.dataset.qe),true);
   if(b.dataset.v)showDetails(find(b.dataset.v),tab);
   if(b.dataset.im)shareDoc(find(b.dataset.im),tab);
 });
