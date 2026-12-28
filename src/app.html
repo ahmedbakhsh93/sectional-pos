@@ -954,7 +954,8 @@ const RULES_V='2026-12-21';let rulesOld=false,rulesChecked=false;
 function est24Gap(){const L=db.legacy||{},f=v=>Math.round((+v||0)*0.8*100)/100;let n=0;
   if(!Object.keys(L).some(k=>k.startsWith('2024-')))return 0;
   for(const k of Object.keys(L)){if(!k.startsWith('2025-'))continue;const k2='2024'+k.slice(4);if(k2==='2024-02-29')continue;const a=L[k],b=L[k2];
-    if(!b||(k.length===7?f(a.total)!==+b.total:f(a.cash)!==+b.cash||f(a.card)!==+b.card||f(a.bank)!==+b.bank))n++}
+    const ne=(x,y)=>Math.abs(f(x)-(+y||0))>1;
+    if(!b||(k.length===7?ne(a.total,b.total):ne(a.cash,b.cash)||ne(a.card,b.card)||ne(a.bank,b.bank)))n++}
   return n}
 function renderOwn(){const e=$('#ownNote');if(!e)return;const L=[];
   if(me&&me.role==='admin'){
