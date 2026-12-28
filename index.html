@@ -374,6 +374,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 .rc .cp{border:1px solid #000;border-radius:2mm;padding:1mm;font-weight:800;text-align:center;margin-bottom:2mm}
 .rc .box{border:1px solid #000;border-radius:2mm;padding:1.5mm;margin:2mm 0}
 .rc .qr{display:block;margin:2mm auto 0;width:28mm;height:28mm}
+.rc .nvs{border:2.5px double #c0392b;color:#c0392b;border-radius:3mm;text-align:center;margin:3mm 4mm;padding:1.5mm 1mm;transform:rotate(-3deg)}.rc .nvs b{display:block;font-size:13px}.rc .nvs span{font-size:11px}
 .rc .paid{border:2px solid #000;border-radius:2mm;text-align:center;font-size:16px;font-weight:800;margin:2mm 0;padding:1mm}
 .rc .pk{text-align:center;margin-top:2mm;font-size:11px}
 .rc .hn{font-size:11px;font-weight:700;text-align:center;margin:0 0 1mm;line-height:1.5}
@@ -620,6 +621,10 @@ html.night select option{background:#202024;color:#ececec}
               <div><label for="cName">اسم العميل</label><input id="cName"></div>
               <div><label for="cCity">المدينة</label><input id="cCity" list="cities"></div>
             </div>
+            <div id="cCo" class="hide"><div class="grid2">
+              <div><label for="cNa">العنوان الوطني المختصر</label><input id="cNa" placeholder="مثال: RJHA1234" style="direction:ltr;text-transform:uppercase"></div>
+              <div><label for="cCr">السجل التجاري</label><input id="cCr" inputmode="numeric"></div>
+              <div><label for="cVat">الرقم الضريبي (إن وجد)</label><input id="cVat" inputmode="numeric"></div></div></div>
             <datalist id="cities"></datalist>
           </div>
 
@@ -3725,7 +3730,7 @@ function showCust(){
     const L=loyalty(c);
     box.className='cust-info';
     box.innerHTML=`<div><b>${c.visits||0}</b><span>مرات الشراء</span></div><div><b>${money(c.spent||0)}</b><span>مجموع المشتريات</span></div><div><b>${Math.floor(L.pts)}</b><span>النقاط</span></div><div><b>${money(L.value)}</b><span>رصيد الخصم</span></div>`+((x=>x?`<div style="grid-column:1/-1;font-size:12px;color:var(--mute)">⏳ ${x.p} نقطة تنتهي ${fmtDay(x.d)}</div>`:'')(ptsSoon(c)));
-    $('#cName').value=c.name||'';$('#cCity').value=c.city||'';curTtl=c.ttl||'';renderTtl();
+    $('#cName').value=c.name||'';$('#cCity').value=c.city||'';curTtl=c.ttl||'';coSet(c);renderTtl();
   }else{
     box.className='cust-info new';
     box.textContent='عميل جديد: أدخل الاسم والمدينة وسيُحفظ مع الفاتورة.';
@@ -3744,9 +3749,10 @@ $('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 /* ---------- products (sections) ---------- */
 let openSec=null;
 const secs=()=>[...new Set(db.quick.map(q=>q.sec))];
-const TTLS=['السيد','السيدة','شركة','مؤسسة'],fullName=d=>((d.ttl?d.ttl+' ':'')+(d.name||'')).trim();
+const TTLS=['السيد','السيدة','شركة','مؤسسة'],fullName=d=>((d.ttl?d.ttl+' ':'')+(d.name||'')).trim(),isCo=d=>d&&(d.ttl==='شركة'||d.ttl==='مؤسسة');
+const coSet=c=>{$('#cNa').value=c&&c.coNa||'';$('#cCr').value=c&&c.coCr||'';$('#cVat').value=c&&c.coVat||''};
 let curTtl='';
-function renderTtl(){$('#cTtl').innerHTML=TTLS.map(t=>`<button type="button" data-t="${t}" class="${t===curTtl?'on':''}">${t}</button>`).join('')}
+function renderTtl(){$('#cTtl').innerHTML=TTLS.map(t=>`<button type="button" data-t="${t}" class="${t===curTtl?'on':''}">${t}</button>`).join('');$('#cCo').classList.toggle('hide',!isCo({ttl:curTtl}))}
 $('#cTtl').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;curTtl=curTtl===b.dataset.t?'':b.dataset.t;renderTtl()});
 const lineName=q=>q.g===G2&&!q.name.startsWith('عرض')?'عرض الشنط: '+q.name:q.name;
 function renderProd(){
@@ -4989,7 +4995,7 @@ $('#pays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 function resetInv(){
   const type=cur.type;cur=blank();cur.type=type;
-  ['#cPhone','#cName','#cCity','#disc','#note','#iName','#iPrice','#oDue','#partAmt','#splitAmt'].forEach(s=>$(s).value='');renderPart();renderSplit();
+  ['#cPhone','#cName','#cCity','#cNa','#cCr','#cVat','#disc','#note','#iName','#iPrice','#oDue','#partAmt','#splitAmt'].forEach(s=>$(s).value='');renderPart();renderSplit();
   $('#iQty').value=1;$('#usePts').checked=false;curTtl='';renderTtl();
   renderPays();renderSellers();renderTypes();showCust();renderCart();
 }
@@ -4999,7 +5005,8 @@ function readCustomer(){
   let phone=digits($('#cPhone').value);if(/^5\d{8}$/.test(phone))phone='0'+phone;const name=$('#cName').value.trim(),city=$('#cCity').value.trim();
   if(phone&&(phone.length<9||(phone.startsWith('05')&&phone.length!==10)||(phone.startsWith('5')&&phone.length!==9))){toast('رقم الجوال غلط: لازم 10 أرقام ويبدأ بـ 05');$('#cPhone').focus();return null}
   if(phone&&!name){toast('يرجى إدخال اسم العميل');$('#cName').focus();return null}
-  return{phone,name,city,ttl:name?curTtl:''};
+  const co=name&&isCo({ttl:curTtl})?{coNa:$('#cNa').value.trim().toUpperCase(),coCr:digits($('#cCr').value),coVat:digits($('#cVat').value)}:{coNa:'',coCr:'',coVat:''};
+  return{phone,name,city,ttl:name?curTtl:'',...co};
 }
 const orderInfo=()=>({due:$('#oDue').value,note:$('#note').value.trim()});
 
@@ -5031,7 +5038,7 @@ async function saveInv(print){
       if(c){let u=t.ptsUsed;for(const l of lots){const x=Math.min(l.p,u);l.p-=x;u-=x}lots=lots.filter(l=>l.p>0);
         if(t.earned>0){const td=dayKey(now),last=lots[lots.length-1];if(last&&last.d===td)last.p+=t.earned;else lots.push({d:td,p:t.earned})}}
       const no=((cs.exists&&cs.data().inv)||1000)+1;
-      if(c)c={...c,name:cu.name,city:cu.city,ttl:cu.ttl,visits:(c.visits||0)+1,spent:r2((c.spent||0)+t.total),points:lots.reduce((a,l)=>a+l.p,0),lots,last:now};
+      if(c)c={...c,name:cu.name,city:cu.city,ttl:cu.ttl,coNa:cu.coNa,coCr:cu.coCr,coVat:cu.coVat,visits:(c.visits||0)+1,spent:r2((c.spent||0)+t.total),points:lots.reduce((a,l)=>a+l.p,0),lots,last:now};
       const inv={no,date:now,...cu,items,...t,earned:cu.phone?t.earned:0,balance:c?c.points:0,pay:pay2?pay+' + '+pay2:pay,seller,...info,user:me.name,uid:me.uid};
       const P=pay2?[{d:now,m:pay,a:r2(paid-a2),by:me.name},{d:now,m:pay2,a:a2,by:me.name}]:[{d:now,m:pay,a:paid,by:me.name}];
       if(rest>0){inv.paid=paid;inv.rest=rest;inv.parts=P}else if(pay2)inv.parts=P;
@@ -5059,7 +5066,7 @@ async function saveQuote(){
       if(old.inv){toast('هذا العرض صار فاتورة '+old.inv+'، ما ينفع يتعدّل');return}
       const q={...old,no,...cu,items,...t,...info,until:addDays(now,+db.settings.qDays||7),edited:now,editedBy:me.name};
       await ref.set(q);
-      if(cu.phone)await fs.doc('customers/'+cu.phone).set({phone:cu.phone,name:cu.name,city:cu.city,ttl:cu.ttl},{merge:true});
+      if(cu.phone)await fs.doc('customers/'+cu.phone).set({phone:cu.phone,name:cu.name,city:cu.city,ttl:cu.ttl,coNa:cu.coNa,coCr:cu.coCr,coVat:cu.coVat},{merge:true});
       quoteDone(q);resetInv();
     }catch(e){toast(errMsg(e))}finally{busy(false)}
     return;
@@ -5072,7 +5079,7 @@ async function saveQuote(){
       const no=((cs.exists&&cs.data().q)||0)+1;
       const q={no,date:now,until:addDays(now,+db.settings.qDays||7),...cu,items,...t,...info,user:me.name,uid:me.uid};
       tx.set(cRef,{q:no},{merge:true});
-      if(custRef)tx.set(custRef,cd.exists?{name:cu.name,city:cu.city,ttl:cu.ttl}:{phone:cu.phone,name:cu.name,city:cu.city,ttl:cu.ttl,created:now,visits:0,spent:0,points:0},{merge:true});
+      const co={coNa:cu.coNa,coCr:cu.coCr,coVat:cu.coVat};if(custRef)tx.set(custRef,cd.exists?{name:cu.name,city:cu.city,ttl:cu.ttl,...co}:{phone:cu.phone,name:cu.name,city:cu.city,ttl:cu.ttl,...co,created:now,visits:0,spent:0,points:0},{merge:true});
       tx.set(fs.doc('quotes/'+no),q);
       return q;
     });
@@ -5086,7 +5093,7 @@ $('#saveQ').addEventListener('click',saveQuote);
 async function quoteToCart(q,edit){
   resetInv();
   cur.lines=q.items.map(x=>({...x}));if(edit)cur.editQ=q.no;else cur.fromQuote=q.no;
-  $('#cPhone').value=q.phone||'';$('#cName').value=q.name||'';$('#cCity').value=q.city||'';curTtl=q.ttl||'';renderTtl();
+  $('#cPhone').value=q.phone||'';$('#cName').value=q.name||'';$('#cCity').value=q.city||'';curTtl=q.ttl||'';coSet(q);renderTtl();
   $('#oDue').value=q.due||'';$('#note').value=[q.color?'لون الخيوط: '+q.color:'',q.note||''].filter(Boolean).join('\n');
   $('#disc').value=q.disc||'';
   go('pos');
@@ -5184,6 +5191,7 @@ async function docCanvas(d,kind){
     if(d.name)row('العميل',fullName(d));
     if(d.phone)row('الجوال',d.phone);
     if(d.city)row('المدينة',d.city);
+    if(isCo(d)){if(d.coNa)row('العنوان الوطني',d.coNa);if(d.coCr)row('السجل التجاري للعميل',d.coCr);if(d.coVat)row('الرقم الضريبي للعميل',d.coVat)}
     hr();
     for(const x of d.items){
       const ls=wrap(x.type+': '+x.name,18,600,W-2*P-150);
@@ -5197,6 +5205,10 @@ async function docCanvas(d,kind){
     if(d.ptsDisc)row('خصم النقاط ('+d.ptsUsed+')','−'+money(d.ptsDisc));
     if(d.rate>0){row('الإجمالي بدون ضريبة',money(d.net));row('ضريبة '+d.rate+'%',money(d.vat))}
     y+=4;tx('الإجمالي',R,'right',26,800);tx(money(d.total)+' ريال',P,'left',26,800);y+=44;
+    if(noVatStamp(d)){const bw=W-2*P-24,bh=78,x0=(W-bw)/2,y0=y+6;
+      if(c){c.save();c.translate(W/2,y0+bh/2);c.rotate(-0.05);c.translate(-W/2,-(y0+bh/2));c.strokeStyle='#c0392b';c.lineWidth=3;c.beginPath();c.roundRect(x0,y0,bw,bh,14);c.stroke();c.lineWidth=1.2;c.beginPath();c.roundRect(x0+6,y0+6,bw-12,bh-12,10);c.stroke();
+        c.fillStyle='#c0392b';c.textAlign='center';c.direction='rtl';c.font=font(19,800);c.fillText('منشأة غير مسجّلة في ضريبة القيمة المضافة',W/2,y0+34);c.font=font(15,600);c.fillText('لا تُحتسب ضريبة على هذا '+(isQ?'العرض':'المستند'),W/2,y0+60);c.restore()}
+      y+=bh+18}
     if(!isQ&&multiPay(d)){hr();row('سجل الدفعات','',18,800,'#111');payRows(d).forEach(([a,b],k)=>row(a,b,16,d._rc===k+1?800:500,d._rc===k+1?'#111':null));row('إجمالي المدفوع',money(r2(d.total-owed(d))),17,800,'#111')}
     else if(!isQ&&d.pay)row('طريقة الدفع',payTxt(d));
     if(!isQ&&owed(d)){y+=2;tx('المتبقي',R,'right',22,800,'#b4530f');tx(money(owed(d))+' ريال',P,'left',22,800,'#b4530f');y+=40}
@@ -5293,6 +5305,8 @@ function invDone(inv){
   m.querySelector('[data-pd]').addEventListener('click',()=>{m.remove();shareDoc(inv,'inv')});
   m.querySelector('[data-pp]').addEventListener('click',()=>printDoc(inv,'inv'));
 }
+// companies get a clear note that the shop charges no VAT (only while the shop has no VAT number)
+const noVatStamp=d=>isCo(d)&&!(db.settings.vat&&d.rate>0);
 function receipt(d,kind,copy){
   const s=db.settings,isQ=kind==='q';
   if(d.rate==null)d.rate=15;
@@ -5312,6 +5326,7 @@ function receipt(d,kind,copy){
   <div class="r"><span>${d._rc?'تاريخ الفاتورة':'التاريخ'}</span><span>${fmtDate(d.date)}</span></div>
   <div class="r"><span>الموظف</span><span>${esc(d.seller||d.user)}</span></div>
   ${d.phone?`<div class="r"><span>العميل</span><span>${esc(fullName(d))}</span></div><div class="r"><span>الجوال</span><span>${esc(d.phone)}</span></div>${d.city?`<div class="r"><span>المدينة</span><span>${esc(d.city)}</span></div>`:''}`:''}
+  ${isCo(d)?[['العنوان الوطني',d.coNa],['السجل التجاري للعميل',d.coCr],['الرقم الضريبي للعميل',d.coVat]].filter(x=>x[1]).map(([a,b])=>`<div class="r"><span>${a}</span><span>${esc(b)}</span></div>`).join(''):''}
   <hr>
   <table><thead><tr><th>البيان</th><th>كمية</th><th>سعر</th><th>المجموع</th></tr></thead><tbody>
   ${d.items.map(x=>`<tr><td>${esc(x.type)}: ${esc(x.name)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('')}
@@ -5322,6 +5337,7 @@ function receipt(d,kind,copy){
   ${d.ptsDisc?`<div class="r"><span>خصم نقاط (${d.ptsUsed})</span><span>−${money(d.ptsDisc)}</span></div>`:''}
   ${d.rate>0?`<div class="r"><span>الإجمالي بدون ضريبة</span><span>${money(d.net)}</span></div><div class="r"><span>ضريبة ${d.rate}%</span><span>${money(d.vat)}</span></div>`:''}
   <div class="r tt"><span>الإجمالي</span><span>${money(d.total)} ريال</span></div>
+  ${noVatStamp(d)?`<div class="nvs"><b>منشأة غير مسجّلة في ضريبة القيمة المضافة</b><span>لا تُحتسب ضريبة على هذا ${isQ?'العرض':'المستند'}</span></div>`:''}
   ${isQ?'':multiPay(d)?`<hr><div class="r"><b>سجل الدفعات</b><span></span></div>${payRows(d).map(([a,b],k)=>`<div class="r"${d._rc===k+1?' style="font-weight:800"':''}><span>${esc(a)}</span><span>${b}</span></div>`).join('')}<div class="r"><span>إجمالي المدفوع</span><b>${money(r2(d.total-owed(d)))}</b></div>${owed(d)?`<div class="r tt"><span>المتبقي</span><span>${money(owed(d))} ريال</span></div><div class="paid">متبقي ${money(owed(d))} ريال</div>`:'<div class="paid">مدفوع بالكامل ✓</div>'}`:`<div class="r"><span>طريقة الدفع</span><span>${esc(payTxt(d))}</span></div><div class="paid">مدفوع ✓</div>`}
   ${d.due||d.color||d.note?`<div class="box">
     ${d.due?`<div class="r"><b>تاريخ التسليم</b><b>${esc(fmtDay(d.due))}</b></div>`:''}
