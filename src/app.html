@@ -2040,14 +2040,23 @@ function eodText(d,t){
   L.push('','👤 أُغلق بواسطة: '+me.name);
   return L.join('\n');
 }
+// a day that was never closed (the report was not sent) can still be reported and closed the next day
 $('#eodBtn').addEventListener('click',()=>{
-  const d=todayK(),had=db.visits[d];
+  const t=todayK(),y=new Date(t+'T12:00:00');y.setDate(y.getDate()-1);const pk=dayKey(y);
+  if((db.closes||{})[pk]||!dayStats(pk).buyers)return eodRun(t);
+  const m=modal(`<h3>إغلاق اليوم</h3><div class="muted">يوم أمس (${pk}) ما انقفل وما انرسل تقريره.</div>
+    <div class="toolbar"><button class="pri" data-d="${pk}">تقرير أمس ${pk}</button><button data-d="${t}">تقرير اليوم ${t}</button><button data-close>إلغاء</button></div>`);
+  m.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{m.remove();eodRun(b.dataset.d)}));
+});
+function eodRun(d){
+  const had=db.visits[d];
   // ask how many customers came in today (bought or not), then show the report
   const m=modal(`<h3>إغلاق اليوم</h3>
     <div><label for="eodVis">👥 كم عميل دخل المحل اليوم؟ (اشترى أو لا)</label><input id="eodVis" type="number" min="0" inputmode="numeric" value="${had!=null?+had:''}" placeholder="مثال: 12"></div>
     <div class="muted">عملاء اليوم حسب الفواتير: ${dayStats(d).buyers}.</div>
     <div class="err" id="eodErr"></div>
     <div class="toolbar"><button class="pri" id="eodGo">عرض التقرير</button><button data-close>إلغاء</button></div>`);
+  if(d!==todayK())m.querySelector('h3').textContent='إغلاق يوم '+d;
   setTimeout(()=>m.querySelector('#eodVis').focus(),50);
   m.querySelector('#eodGo').addEventListener('click',()=>{
     const v=m.querySelector('#eodVis').value.trim(),n=Math.round(+digits(v));
@@ -2060,7 +2069,7 @@ $('#eodBtn').addEventListener('click',()=>{
       <div class="muted" style="text-align:center">أول ما ترسل التقرير ينقفل يوم ${esc(d)}: أرقامه تبقى ظاهرة لين 12 الليل، وأي بيع بعده ينحسب لليوم اللي بعده.</div>
       <button data-close>إغلاق</button>`).querySelector('[data-eodsend]').addEventListener('click',()=>closeDay(d));
   });
-});
+}
 
 function closeDay(d){
   const at=new Date().toISOString();db.closes={...(db.closes||{}),[d]:at};
