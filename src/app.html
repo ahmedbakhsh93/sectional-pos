@@ -3114,9 +3114,11 @@ async function showDetails(d,kind){
     ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}
     ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}
     ${!isQ&&d.refunds&&d.refunds.length?`<div class="tag ${d.cancelled?'':'wait'}" style="display:block;text-align:center">${d.cancelled?'🚫 ملغاة':'↩️ فيها استرجاع'}: ${d.refunds.map(r=>money(r.a)+' '+esc(r.m)+' · '+dayKey(r.d)+' · '+esc(r.why)).join('، ')}</div>`:''}
+    ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&recv(d).some(p=>!p.ref&&+p.a>0)?'<button data-pedit>✏️ تعديل طريقة الدفع</button>':''}
     ${isQ||d.legacy||d.cancelled||!(paidOf(d)>0||owed(d))?'':'<button data-iref>↩️ إلغاء / استرجاع</button>'}
     ${isQ||d.legacy?'':'<button class="del" data-idel>🗑️ حذف الفاتورة</button>'}`,true);
   m.querySelector('[data-iref]')?.addEventListener('click',()=>{m.remove();askRefInv(d)});
+  m.querySelector('[data-pedit]')?.addEventListener('click',()=>{m.remove();editPays(d)});
   m.querySelector('[data-idel]')?.addEventListener('click',()=>{m.remove();askDelInv(d)});
   m.querySelector('[data-pay]')?.addEventListener('click',()=>{m.remove();askPay(d)});
   m.querySelectorAll('[data-rcp]').forEach(b=>b.addEventListener('click',()=>{m.remove();shareDoc({...d,_rc:+b.dataset.rcp},'inv')}));
@@ -3124,6 +3126,32 @@ async function showDetails(d,kind){
   m.querySelector('[data-im]').addEventListener('click',()=>{m.remove();shareDoc(d,kind)});
   m.querySelector('[data-rdy]')?.addEventListener('click',e=>{e.target.disabled=true;waAuto('ready',d)});
   m.querySelector('[data-pr]').addEventListener('click',()=>{m.remove();printDoc(d,kind)});
+}
+
+// owner only: fix how an invoice was paid (method, or split one payment into two). The amount paid stays the same,
+// so sales do not change; the cash box and the bank follow the new methods.
+function editPays(d){
+  d=db.invoices.find(i=>i._id===d._id)||d;
+  const P=recv(d).filter(p=>!p.ref).map(p=>({...p})),R0=recv(d).filter(p=>p.ref),sum0=r2(P.reduce((a,p)=>a+(+p.a||0),0));
+  const m=modal(`<h3>✏️ تعديل طريقة الدفع · فاتورة ${d.no}</h3><div class="muted">المدفوع لازم يبقى ${money(sum0)} ريال. تقدر تغيّر الطريقة أو تقسم الدفعة لدفعتين.</div>
+    <div id="peRows"></div><button type="button" class="line-btn" id="peAdd">➕ دفعة ثانية بنفس اليوم</button>
+    <div class="muted" id="peSum" style="font-weight:700"></div><div class="err" id="peErr"></div>
+    <div class="toolbar"><button class="pri" id="peSave">حفظ</button><button data-close>إلغاء</button></div>`);
+  const meths=[...new Set([...PAYS,...P.map(p=>p.m)])];
+  const draw=()=>{m.querySelector('#peRows').innerHTML=P.map((p,k)=>`<div class="grid2" style="align-items:end;margin-bottom:6px">
+      <div><label>${dayKey(p.d)}</label><select data-pm="${k}">${meths.map(x=>`<option${x===p.m?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
+      <div><label>المبلغ</label><input data-pa="${k}" inputmode="decimal" value="${+p.a||0}"></div></div>`).join('');sumUp()};
+  const sumUp=()=>{const t=r2(P.reduce((a,p)=>a+(+p.a||0),0));m.querySelector('#peSum').textContent=`المجموع: ${money(t)} من ${money(sum0)}`+(t===sum0?' ✓':'')};
+  m.addEventListener('change',e=>{const k=e.target.dataset.pm;if(k!=null)P[k].m=e.target.value});
+  m.addEventListener('input',e=>{const k=e.target.dataset.pa;if(k!=null){P[k].a=r2(parseFloat(westD(e.target.value))||0);sumUp()}});
+  m.querySelector('#peAdd').addEventListener('click',()=>{const l=P[P.length-1];P.push({d:l.d,m:l.m,a:0,by:me.name});draw()});
+  m.querySelector('#peSave').addEventListener('click',async()=>{
+    const N=P.filter(p=>+p.a>0),t=r2(N.reduce((a,p)=>a+p.a,0)),err=m.querySelector('#peErr');
+    if(t!==sum0){err.textContent='المجموع لازم يكون '+money(sum0)+' ريال';return}
+    const pay=[...new Set(N.map(p=>p.m))].join(' + ');
+    try{await fs.doc('invoices/'+d._id).update({parts:[...N,...R0],pay,payEdited:{at:new Date().toISOString(),by:me.name}});m.remove();toast('تم تعديل طريقة الدفع ✓')}catch(e){err.textContent=errMsg(e)}
+  });
+  draw();
 }
 
 /* ---------- customers ---------- */
