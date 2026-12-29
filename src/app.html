@@ -3122,7 +3122,7 @@ async function showDetails(d,kind){
     ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}
     ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}
     ${!isQ&&d.refunds&&d.refunds.length?`<div class="tag ${d.cancelled?'':'wait'}" style="display:block;text-align:center">${d.cancelled?'🚫 ملغاة':'↩️ فيها استرجاع'}: ${d.refunds.map(r=>money(r.a)+' '+esc(r.m)+' · '+dayKey(r.d)+' · '+esc(r.why)).join('، ')}</div>`:''}
-    ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&!(d.refunds&&d.refunds.length)?'<button data-iedit>✏️ تعديل الأسعار والكميات</button>':''}
+    ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&!(d.refunds&&d.refunds.length)?'<button data-iedit>✏️ تعديل الفاتورة (الجوال، الأسعار، الكميات)</button>':''}
     ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&recv(d).some(p=>!p.ref&&+p.a>0)?'<button data-pedit>✏️ تعديل طريقة الدفع</button>':''}
     ${isQ||d.legacy||d.cancelled||!(paidOf(d)>0||owed(d))?'':'<button data-iref>↩️ إلغاء / استرجاع</button>'}
     ${isQ||d.legacy?'':'<button class="del" data-idel>🗑️ حذف الفاتورة</button>'}`,true);
@@ -3143,7 +3143,8 @@ async function showDetails(d,kind){
 function editItems(d){
   d=db.invoices.find(i=>i._id===d._id)||d;
   const I=d.items.map(x=>({...x})),P=recv(d).filter(p=>!p.ref).map(p=>({...p})),paid=r2(P.reduce((a,p)=>a+(+p.a||0),0)),st=db.settings;
-  const m=modal(`<h3>✏️ تعديل فاتورة ${d.no}</h3><div class="muted">غيّر السعر أو الكمية. الرقم والتاريخ يبقون نفسهم.</div>
+  const m=modal(`<h3>✏️ تعديل فاتورة ${d.no}</h3><div class="muted">غيّر جوال العميل أو اسمه، أو السعر أو الكمية. رقم الفاتورة وتاريخها يبقون نفسهم.</div>
+    <div class="grid2"><div><label>جوال العميل</label><input id="iePh" inputmode="tel" dir="ltr" value="${esc(d.phone||'')}"></div><div><label>الاسم</label><input id="ieNm" value="${esc(d.name||'')}"></div></div>
     <div id="ieRows"></div><div class="muted" id="ieSum" style="font-weight:700;line-height:1.7"></div><div class="err" id="ieErr"></div>
     <div class="toolbar"><button class="pri" id="ieSave">حفظ</button><button data-close>إلغاء</button></div>`);
   const tot=()=>{const sub=r2(I.reduce((a,x)=>a+x.qty*x.price,0)),total=Math.max(0,r2(sub-(+d.disc||0)-(+d.ptsDisc||0)));return{sub,total}};
@@ -3155,13 +3156,21 @@ function editItems(d){
   sumUp();
   m.querySelector('#ieSave').addEventListener('click',async()=>{
     const err=m.querySelector('#ieErr'),items=I.filter(x=>x.qty>0);if(!items.length){err.textContent='لازم يبقى منتج واحد على الأقل';return}
+    let ph=digits(m.querySelector('#iePh').value);if(/^5\d{8}$/.test(ph))ph='0'+ph;const nm=m.querySelector('#ieNm').value.trim();
+    if(ph&&!/^05\d{8}$/.test(ph)){err.textContent='رقم الجوال غلط: لازم 10 أرقام ويبدأ بـ 05';return}
+    if(ph&&!nm){err.textContent='اكتب اسم العميل';return}
     const{sub,total}=tot(),rate=+d.rate||0,vat=rate>0?r2(total-total/(1+rate/100)):0,df=r2(total-paid);
     let parts=P.map(p=>({...p}));
     if(df<0){let cut=-df;for(let k=parts.length-1;k>=0&&cut>0;k--){const t=Math.min(cut,+parts[k].a||0);parts[k].a=r2(parts[k].a-t);cut=r2(cut-t)}parts=parts.filter(p=>+p.a>0)}
     const upd={items,sub,total,vat,net:r2(total-vat),earned:d.phone?Math.floor(total*(+st.earn||0)):0,parts:[...parts,...recv(d).filter(p=>p.ref)],
-      paid:r2(Math.min(paid,total)),rest:df>0?df:0,pay:parts.length?[...new Set(parts.map(p=>p.m))].join(' + '):d.pay,edited:{at:new Date().toISOString(),by:me.name,was:d.total}};
+      paid:r2(Math.min(paid,total)),rest:df>0?df:0,pay:parts.length?[...new Set(parts.map(p=>p.m))].join(' + '):d.pay,edited:{at:new Date().toISOString(),by:me.name,was:d.total},phone:ph,name:nm};
+    if(ph!==(d.phone||''))upd.edited.wasPhone=d.phone||'';
     try{await fs.doc('invoices/'+d._id).update(upd);
-      if(d.phone&&total!==d.total)fs.doc('customers/'+d.phone).set({spent:firebase.firestore.FieldValue.increment(r2(total-d.total))},{merge:true}).catch(()=>{});
+      const inc=firebase.firestore.FieldValue.increment;
+      if(ph!==(d.phone||'')){ // the sale moves to the right customer
+        if(d.phone)fs.doc('customers/'+d.phone).set({visits:inc(-1),spent:inc(-(+d.total||0))},{merge:true}).catch(()=>{});
+        if(ph){const ex=db.customers[ph];fs.doc('customers/'+ph).set(ex?{name:nm,visits:inc(1),spent:inc(total),last:d.date}:{phone:ph,name:nm,ttl:d.ttl||'',city:d.city||'',created:d.date,visits:1,spent:total,points:0,last:d.date},{merge:true}).catch(()=>{})}
+      }else if(d.phone&&total!==d.total)fs.doc('customers/'+d.phone).set({spent:inc(r2(total-d.total))},{merge:true}).catch(()=>{});
       m.remove();toast('تم تعديل الفاتورة ✓')}catch(e){err.textContent=errMsg(e)}
   });
 }
