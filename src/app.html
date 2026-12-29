@@ -978,6 +978,7 @@ const BANK_IN=['شبكة','تحويل بنكي','تابي'],BANK_OUT=['بطاق�
 function bankNow(){const a=db.settings.bankAt;return!a||db.settings.bank===''||db.settings.bank==null?null:bankCalc(+db.settings.bank||0,a)}
 // net bank movement since the first invoice in the system (older fixed costs are left out) (used until the owner types a real balance)
 const bankFlow=()=>{const f=db.invoices.reduce((m,i)=>!m||i.date<m?i.date:m,'');return f?bankCalc(0,new Date(new Date(f).getTime()-1).toISOString()):0};
+const BILL_FROM='2026-12'; // monthly bills are tracked as paid / not paid from this month (see billsCard)
 function bankCalc(base,a){
   const now=new Date().toISOString(),inR=t=>t>a&&t<=now;let v=base;
   for(const i of db.invoices)for(const p of recv(i))if(BANK_IN.includes(p.m)&&inR(p.d))v+=+p.a||0;
@@ -985,9 +986,10 @@ function bankCalc(base,a){
   for(const d of db.debts||[])for(const p of d.pays||[])if(p.m===D_BANK&&inR(p.d))v-=+p.a||0;
   const aD=dayKey(new Date(a)),nD=dayKey(new Date()),after=(dk,c)=>dk>aD||(dk===aD&&(c.at||'')>a);
   for(const c of db.costs||[]){if(!BANK_OUT.includes(c.method))continue;
-    if(c.rep==='monthly'){const d=new Date(c.date+'T12:00'),day=d.getDate();
+    if(c.rep==='monthly'){const d=new Date(c.date+'T12:00'),day=d.getDate(),bill=c.cat!=='رواتب';
       for(let k=0;k<600;k++){const x=new Date(d.getFullYear(),d.getMonth()+k,1);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));const dk=dayKey(x);
-        if(dk>nD||(c.until&&dk.slice(0,7)>c.until))break;if(after(dk,c))v-=c.amount}}
+        if(dk>nD||(c.until&&dk.slice(0,7)>c.until))break;if(bill&&dk.slice(0,7)>=BILL_FROM)break;if(after(dk,c))v-=c.amount}
+      if(bill)for(const[mo,p]of Object.entries(c.paid||{}))if(mo>=BILL_FROM&&p&&inR(p.at))v-=c.amount}
     else if(after(c.date,c)&&c.date<=nD)v-=c.amount}
   return r2(v)}
 function drawerAt(d){
@@ -1616,7 +1618,7 @@ function renderHR(){const h=db.hr,k=$('#hrK');if(!h){k.innerHTML='<div class="em
     <div class="dRow"><span>الإلزامي بالسنة</span><b>${m0(must*12)}</b></div>
     <details style="margin-top:8px"><summary class="muted">تعديل الإيجار والتأمينات والمستندات والهدف</summary><div class="grid2" style="margin-top:8px">
     ${[['rent','الإيجار السنوي'],['gosi','التأمينات الاجتماعية (شهري للمحل)'],['govY','تجديد مستندات المحل (سنوي)'],['target','هدف المبيعات الشهري']].map(([f,l])=>`<div><label>${l}</label><input type="number" min="0" data-hm="${f}" value="${M[f]??''}"></div>`).join('')}</div></details></div>
-  ${hrSalCard()}${hrMissCard()}
+  ${billsCard()}
   <div class="card dCard"><h3>💼 كم يكلّفك كل موظف</h3><div class="scroll"><table><thead><tr><th>الموظف</th><th>الراتب عليك</th><th>رسوم حكومية</th><th>تأمين</th><th>مستحقات</th><th>شهرياً</th><th>سنوياً</th></tr></thead><tbody>
     ${rows.map(([e,c])=>`<tr><td>${esc(e.name)}</td><td>${m0(c.pay)}</td><td>${m0(c.gov)}</td><td>${m0(c.ins)}</td><td>${m0(c.acc)}</td><td><b>${m0(c.monthly)}</b></td><td><b>${m0(c.monthly*12)}</b></td></tr>`).join('')}
     <tr><td><b>المجموع</b></td><td>${m0(T('pay'))}</td><td>${m0(T('gov'))}</td><td>${m0(T('ins'))}</td><td>${m0(T('acc'))}</td><td><b>${m0(T('monthly'))}</b></td><td><b>${m0(T('monthly')*12)}</b></td></tr></tbody></table></div>
@@ -1665,10 +1667,38 @@ function hrSal(){const h=db.hr,months=[0,1,2].map(k=>{const d=new Date(todayK()+
     b.set(fs.doc('hr/main'),{sal:{[mk]:{paid,cost,at,by:me.name,costId:id,lines:L.map(({id,p,c})=>({id,p,c}))}},salLast:Object.fromEntries(L.map(x=>[x.id,{p:x.p,c:x.c}]))},{merge:true});
     b.commit().then(()=>{m.remove();toast('✅ انسجلت رواتب '+mName(mk))}).catch(er=>toast(errMsg(er)))});
 }
+// monthly bills: every monthly cost (loan, GOSI, phone, internet...) plus salaries. From BILL_FROM on, a month counts as
+// paid only once the owner taps it; unpaid months pile up, and the bank balance is compared with what is still owed.
+// The cost itself still counts in the month's expenses and profit whether paid or not; the bank only drops when it is paid.
+const mAdd=(mk,n)=>{const d=new Date(+mk.slice(0,4),+mk.slice(5)-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+function billMonths(c,to){const out=[];let m=(c.date||'').slice(0,7);if(m<BILL_FROM)m=BILL_FROM;for(let k=0;k<240&&m<=to;k++,m=mAdd(m,1)){if(c.until&&m>c.until)break;out.push(m)}return out}
+const billList=()=>{const mk=todayK().slice(0,7);return(db.costs||[]).filter(c=>c.rep==='monthly'&&c.cat!=='رواتب'&&(c.date||'').slice(0,7)<=mk&&(!c.until||c.until>=BILL_FROM))};
+function salDue(){const h=db.hr,S=h.main.sal||{},to=salMonth(),out=[];for(let m=BILL_FROM;m<=to;m=mAdd(m,1))if(!S[m])out.push(m);
+  const last=h.main.salLast||{},amt=r2(h.staff.reduce((a,e)=>a+(last[e.id]?+last[e.id].c||0:hrCalc(e).w),0));return{months:out,amt}}
+function billsCard(){const h=db.hr,mk=todayK().slice(0,7),sm=salMonth(),S=(h.main.sal||{})[sm],sd=salDue(),bank=bankNow();
+  const rows=billList().map(c=>{const due=billMonths(c,mk).filter(m=>!(c.paid||{})[m]),pd=(c.paid||{})[mk];return{c,due,pd,owe:r2(due.length*(+c.amount||0))}});
+  const owe=r2(rows.reduce((a,r)=>a+r.owe,0)+sd.months.length*sd.amt);
+  const st=(due,pd,btn)=>due.length?`<span class="tag wait">🔴 ما انسدد${due.length>1?' · '+due.length+' شهور':''}</span> ${btn}`:`<span class="tag">✅ انسدد ${pd?esc(fmtDay(dayKey(pd.at))):''}</span>`;
+  return`<div class="card dCard"><h3>🧾 الالتزامات الشهرية · ${mName(mk)}</h3>
+    <div class="muted" style="margin:-4px 0 8px">اضغط «تم السداد» لما تسدد. اللي ما تضغط عليه يبقى متأخر ويتراكم. كلها تنحسب في المصاريف لحالها، ما يحتاج تضيفها هناك.</div>
+    <div class="dRow" style="align-items:center;gap:6px;flex-wrap:wrap"><span><b>💵 رواتب ${mName(sm)}</b>${S?' · '+m0(S.paid)+' ريال':' · تقريباً '+m0(sd.amt)}</span><span>${st(sd.months,S?{at:S.at}:null,`<button class="pri" data-hsal style="min-height:0;padding:4px 12px">تم السداد</button>`)}${S?' <button class="ghost" data-hsal style="min-height:0;padding:2px 8px">تعديل</button>':''}</span></div>
+    ${rows.map(({c,due,pd})=>`<div class="dRow" style="align-items:center;gap:6px;flex-wrap:wrap"><span><b>${esc(koName(c))}</b>${c.note?' · '+esc(c.note):''} · ${m0(c.amount)} ريال${c.until?` <small class="muted">(لين ${esc(c.until)})</small>`:''}</span><span>${st(due,pd,`<button class="pri" data-bpay="${esc(c.id)}" style="min-height:0;padding:4px 12px">تم السداد</button>`)}${!due.length&&pd?` <button class="ghost" data-bundo="${esc(c.id)}" style="min-height:0;padding:2px 8px">تراجع</button>`:''}</span></div>`).join('')}
+    <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+    ${owe>0?`<div class="dRow" style="font-size:17px"><span>🔴 علينا لسا</span><b>${m0(owe)} ريال</b></div>
+    ${bank==null?'<div class="muted">حط رصيد البنك من الرئيسية (🏦 ✏️) عشان أقولك إذا يغطي.</div>':bank>=owe?`<div class="tag" style="display:block;text-align:center">✅ اللي في البنك (${m0(bank)}) يغطيها، ويبقى ${m0(r2(bank-owe))}</div>`:`<div class="tag wait" style="display:block;text-align:center">⚠️ البنك (${m0(bank)}) ما يغطي، ناقص ${m0(r2(owe-bank))} ريال</div>`}`:'<div class="tag" style="display:block;text-align:center">✅ كل الالتزامات مسددة</div>'}
+    ${hrMissInner()}
+  </div>`}
+function billPay(id){const c=db.costs.find(x=>x.id===id),due=billMonths(c,todayK().slice(0,7)).filter(m=>!(c.paid||{})[m]);if(!due.length)return;const mo=due[0];
+  const m=modal(`<h3>✔ سداد ${esc(koName(c))} · ${mName(mo)}</h3><div class="muted">${m0(c.amount)} ريال${due.length>1?` · باقي بعده ${due.length-1} شهر متأخر`:''}</div>
+    <div><label>يوم السداد</label><input type="date" id="bpD" value="${todayK()}"></div><div class="muted">لو سددته قبل ما تحط رصيد البنك، اختار يومه الصح عشان ما ينخصم مرتين.</div>
+    <div class="toolbar"><button class="pri" data-y>تم السداد</button><button data-close>إلغاء</button></div>`);
+  m.querySelector('[data-y]').addEventListener('click',()=>{const d=m.querySelector('#bpD').value||todayK(),at=d===todayK()?new Date().toISOString():new Date(d+'T12:00:00').toISOString();
+    fs.doc('costs/'+id).update({['paid.'+mo]:{at,by:me.name}}).then(()=>{m.remove();toast('✅ انسدد '+koName(c)+' '+mName(mo))}).catch(er=>toast(errMsg(er)))})}
+function billUndo(id){const c=db.costs.find(x=>x.id===id),mk=todayK().slice(0,7);confirmBox(`ترجع ${koName(c)} ${mName(mk)} ما انسدد؟`,()=>fs.doc('costs/'+id).update({['paid.'+mk]:firebase.firestore.FieldValue.delete()}).catch(er=>toast(errMsg(er))))}
 // monthly costs the shop always has; any that is not recorded yet shows here with a box to type its amount
-const HR_NEED=[['loan','🏦 قسط القرض','قرض وأقساط',''],['gosi','التأمينات الاجتماعية','الموظفين','التأمينات الاجتماعية'],['phone','📱 فاتورة الجوال','إنترنت وجوال','']];
-function hrMissCard(){const miss=HR_NEED.filter(([, ,cat,sub])=>!hrRec([cat],sub||null).length);if(!miss.length)return'';
-  return`<div class="card dCard" style="border:1.5px dashed #d4a537"><h3>📝 مصاريف شهرية مو مسجلة</h3><div class="muted">اكتب المبلغ واضغط إضافة، وينحسب كل شهر في المصاريف وصافي الربح.</div>
+const HR_NEED=[['loan','🏦 قسط القرض','قرض وأقساط',''],['gosi','التأمينات الاجتماعية','الموظفين','التأمينات الاجتماعية'],['phone','📱 الجوال والنت','إنترنت وجوال','']];
+function hrMissInner(){const miss=HR_NEED.filter(([, ,cat,sub])=>!hrRec([cat],sub||null).length);if(!miss.length)return'';
+  return`<div style="border:1.5px dashed #d4a537;border-radius:12px;padding:10px;margin-top:10px"><b>📝 التزامات مو مسجلة</b><div class="muted">اكتب المبلغ واضغط إضافة، وتطلع فوق كل شهر.</div>
     ${miss.map(([k,l])=>`<div class="grid2" style="align-items:end;margin-top:8px"><div><label>${l} (شهري)</label><input type="number" min="0" data-mn="${k}" placeholder="المبلغ"></div>${k==='loan'?`<div><label>لين شهر (اختياري)</label><input type="month" data-mu="${k}"></div>`:'<div></div>'}</div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`).join('')}</div>`}
 function hrMissAdd(k){const it=HR_NEED.find(x=>x[0]===k),i=$(`#hrK [data-mn="${k}"]`),u=$(`#hrK [data-mu="${k}"]`),a=r2(+westD(i.value)||0);if(!(a>0)){toast('اكتب المبلغ');i.focus();return}
   const id=String(Date.now()),mk=todayK().slice(0,7);
@@ -1690,7 +1720,7 @@ function hrImport(){const m=modal(`<div class="sec-title"><h2>📥 استيرا�
     b.commit().then(()=>{m.remove();toast('✅ انقلت '+j.staff.length+' موظف')}).catch(er=>toast(errMsg(er)))});
 }
 $('#hrK').addEventListener('click',e=>{const v=e.target.closest('[data-hview]');if(v){hrView(db.hr.staff.find(x=>x.id===v.dataset.hview));return}
-  if(e.target.closest('[data-hsal]')){hrSal();return}const ma=e.target.closest('[data-madd]');if(ma){hrMissAdd(ma.dataset.madd);return}
+  if(e.target.closest('[data-hsal]')){hrSal();return}const bp=e.target.closest('[data-bpay]');if(bp){billPay(bp.dataset.bpay);return}const bu=e.target.closest('[data-bundo]');if(bu){billUndo(bu.dataset.bundo);return}const ma=e.target.closest('[data-madd]');if(ma){hrMissAdd(ma.dataset.madd);return}
   if(e.target.closest('[data-hadd]'))hrEdit(null);if(e.target.closest('[data-himp]'))hrImport()});
 $('#hrK').addEventListener('change',e=>{const i=e.target.closest('[data-hm]');if(i)fs.doc('hr/main').set({[i.dataset.hm]:+westD(i.value)||0},{merge:true}).then(()=>toast('✅ انحفظ')).catch(er=>toast(errMsg(er)))});
 // customer debts: every invoice with an amount still owed, biggest first, with name and phone
