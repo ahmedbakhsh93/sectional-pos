@@ -3114,11 +3114,13 @@ async function showDetails(d,kind){
     ${!isQ&&!d.delivered&&d.phone?'<button data-rdy>📣 إبلاغ العميل إن طلبه جاهز</button>':''}
     ${d.phone?`<button data-wsi>📲 إرسال ${isQ?'عرض السعر':'الفاتورة'} بالواتساب</button><div class="muted" data-wst style="text-align:center;font-weight:600"></div>`:''}
     ${!isQ&&d.refunds&&d.refunds.length?`<div class="tag ${d.cancelled?'':'wait'}" style="display:block;text-align:center">${d.cancelled?'🚫 ملغاة':'↩️ فيها استرجاع'}: ${d.refunds.map(r=>money(r.a)+' '+esc(r.m)+' · '+dayKey(r.d)+' · '+esc(r.why)).join('، ')}</div>`:''}
+    ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&!(d.refunds&&d.refunds.length)?'<button data-iedit>✏️ تعديل الأسعار والكميات</button>':''}
     ${!isQ&&!d.legacy&&!d.cancelled&&me.role==='admin'&&recv(d).some(p=>!p.ref&&+p.a>0)?'<button data-pedit>✏️ تعديل طريقة الدفع</button>':''}
     ${isQ||d.legacy||d.cancelled||!(paidOf(d)>0||owed(d))?'':'<button data-iref>↩️ إلغاء / استرجاع</button>'}
     ${isQ||d.legacy?'':'<button class="del" data-idel>🗑️ حذف الفاتورة</button>'}`,true);
   m.querySelector('[data-iref]')?.addEventListener('click',()=>{m.remove();askRefInv(d)});
   m.querySelector('[data-pedit]')?.addEventListener('click',()=>{m.remove();editPays(d)});
+  m.querySelector('[data-iedit]')?.addEventListener('click',()=>{m.remove();editItems(d)});
   m.querySelector('[data-idel]')?.addEventListener('click',()=>{m.remove();askDelInv(d)});
   m.querySelector('[data-pay]')?.addEventListener('click',()=>{m.remove();askPay(d)});
   m.querySelectorAll('[data-rcp]').forEach(b=>b.addEventListener('click',()=>{m.remove();shareDoc({...d,_rc:+b.dataset.rcp},'inv')}));
@@ -3128,6 +3130,33 @@ async function showDetails(d,kind){
   m.querySelector('[data-pr]').addEventListener('click',()=>{m.remove();printDoc(d,kind)});
 }
 
+// owner only: change prices or quantities on a saved invoice (same number). If the new total is above what was paid,
+// the difference is left to pay; if it is below, the last payment is lowered (the extra was not taken, or was handed back).
+function editItems(d){
+  d=db.invoices.find(i=>i._id===d._id)||d;
+  const I=d.items.map(x=>({...x})),P=recv(d).filter(p=>!p.ref).map(p=>({...p})),paid=r2(P.reduce((a,p)=>a+(+p.a||0),0)),st=db.settings;
+  const m=modal(`<h3>✏️ تعديل فاتورة ${d.no}</h3><div class="muted">غيّر السعر أو الكمية. الرقم والتاريخ يبقون نفسهم.</div>
+    <div id="ieRows"></div><div class="muted" id="ieSum" style="font-weight:700;line-height:1.7"></div><div class="err" id="ieErr"></div>
+    <div class="toolbar"><button class="pri" id="ieSave">حفظ</button><button data-close>إلغاء</button></div>`);
+  const tot=()=>{const sub=r2(I.reduce((a,x)=>a+x.qty*x.price,0)),total=Math.max(0,r2(sub-(+d.disc||0)-(+d.ptsDisc||0)));return{sub,total}};
+  const sumUp=()=>{const{total}=tot(),df=r2(total-paid);
+    m.querySelector('#ieSum').innerHTML=`الإجمالي الجديد: ${money(total)} ريال (كان ${money(d.total)})<br>`+(df>0?`🟠 يصير على العميل ${money(df)} ريال`:df<0?`↩️ الدفعة تنقص ${money(-df)} ريال (المبلغ الزايد ما انحسب أو رجع للعميل)`:'✅ يطابق المدفوع')};
+  m.querySelector('#ieRows').innerHTML=I.map((x,k)=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><b>${esc(x.type)}: ${esc(x.name)}</b>
+    <div class="grid2"><div><label>الكمية</label><input data-iq="${k}" inputmode="numeric" value="${x.qty}"></div><div><label>سعر الحبة</label><input data-ip="${k}" inputmode="decimal" value="${x.price}"></div></div></div>`).join('');
+  m.addEventListener('input',e=>{const q=e.target.dataset.iq,pr=e.target.dataset.ip,v=parseFloat(westD(e.target.value))||0;if(q!=null)I[q].qty=Math.max(0,Math.round(v));if(pr!=null)I[pr].price=Math.max(0,r2(v));sumUp()});
+  sumUp();
+  m.querySelector('#ieSave').addEventListener('click',async()=>{
+    const err=m.querySelector('#ieErr'),items=I.filter(x=>x.qty>0);if(!items.length){err.textContent='لازم يبقى منتج واحد على الأقل';return}
+    const{sub,total}=tot(),rate=+d.rate||0,vat=rate>0?r2(total-total/(1+rate/100)):0,df=r2(total-paid);
+    let parts=P.map(p=>({...p}));
+    if(df<0){let cut=-df;for(let k=parts.length-1;k>=0&&cut>0;k--){const t=Math.min(cut,+parts[k].a||0);parts[k].a=r2(parts[k].a-t);cut=r2(cut-t)}parts=parts.filter(p=>+p.a>0)}
+    const upd={items,sub,total,vat,net:r2(total-vat),earned:d.phone?Math.floor(total*(+st.earn||0)):0,parts:[...parts,...recv(d).filter(p=>p.ref)],
+      paid:r2(Math.min(paid,total)),rest:df>0?df:0,pay:parts.length?[...new Set(parts.map(p=>p.m))].join(' + '):d.pay,edited:{at:new Date().toISOString(),by:me.name,was:d.total}};
+    try{await fs.doc('invoices/'+d._id).update(upd);
+      if(d.phone&&total!==d.total)fs.doc('customers/'+d.phone).set({spent:firebase.firestore.FieldValue.increment(r2(total-d.total))},{merge:true}).catch(()=>{});
+      m.remove();toast('تم تعديل الفاتورة ✓')}catch(e){err.textContent=errMsg(e)}
+  });
+}
 // owner only: fix how an invoice was paid (method, or split one payment into two). The amount paid stays the same,
 // so sales do not change; the cash box and the bank follow the new methods.
 function editPays(d){
