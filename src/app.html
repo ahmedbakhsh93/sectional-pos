@@ -1709,6 +1709,7 @@ function billsCard(){const h=db.hr,mk=todayK().slice(0,7),day=+todayK().slice(8)
     ${tot>0?(bank==null?'<div class="muted">حط رصيد البنك من الرئيسية (🏦 ✏️) عشان أقولك إذا يغطي.</div>':bank>=tot?`<div class="tag" style="display:block;text-align:center">✅ اللي في البنك (${m0(bank)}) يغطي ${m0(tot)}، ويبقى ${m0(r2(bank-tot))}</div>`:`<div class="tag wait" style="display:block;text-align:center">⚠️ البنك (${m0(bank)}) ما يغطي ${m0(tot)}: ناقص ${m0(r2(tot-bank))} ريال${res>0&&bank<res?' · فلوس الإيجار مو متوفرة':''}</div>`):''}
     ${costFixes().length?`<button class="line-btn" data-cfix style="margin-top:10px;border-color:#d4a537">🧹 فيه مصاريف بتنحسب مرتين (${costFixes().length}) · رتّبها</button>`:''}
     ${hrMissInner()}
+    ${billNewHtml()}
   </div>`}
 // finds costs that would count twice now that salaries and bills have their own card, and fixes them in one tap
 function costFixes(){const h=db.hr,S=(h&&h.main.sal)||{},C=db.costs||[],mk=todayK().slice(0,7),out=[];
@@ -1747,12 +1748,21 @@ function rentPay(id){const c=db.costs.find(x=>x.id===id);
 function billUndo(id){const c=db.costs.find(x=>x.id===id),mk=todayK().slice(0,7),p=(c.paid||{})[mk];confirmBox(`ترجع ${koName(c)} ${mName(mk)} ما انسدد؟`,()=>{const b=fs.batch();b.update(fs.doc('costs/'+id),{['paid.'+mk]:firebase.firestore.FieldValue.delete()});if(p&&p.cid)b.delete(fs.doc('costs/'+p.cid));b.commit().catch(er=>toast(errMsg(er)))})}
 // monthly costs the shop always has; any that is not recorded yet shows here with a box to type its amount
 const HR_NEED=[['rent','🏠 الإيجار (كل ٣ شهور)','إيجار',''],['net','🌐 النت','إنترنت وجوال',''],['elec','⚡ الكهرباء (تنزل يوم 8 والمبلغ يتغير)','كهرباء وماء',''],['loan','🏦 قسط القرض','قرض وأقساط',''],['gosi','التأمينات الاجتماعية','الموظفين','التأمينات الاجتماعية'],['phone','📱 الجوال','إنترنت وجوال','']];
+function billNewHtml(){const cats=['رسوم المحل','الموظفين','اشتراكات وبرامج','إيجار','قرض وأقساط','كهرباء وماء','إنترنت وجوال','أخرى'];
+  return`<details style="margin-top:10px"><summary style="font-weight:700">➕ التزام ثاني يتكرر (تجديد، تأمين طبي، اشتراك…)</summary>
+    <div class="grid2" style="margin-top:8px"><div><label>النوع</label><select id="bnC">${cats.map(c=>`<option>${c}</option>`).join('')}</select></div><div><label>الاسم</label><input id="bnN" placeholder="مثال: تجديد السجل، تأمين طبي"></div>
+    <div><label>المبلغ</label><input id="bnA" inputmode="decimal"></div><div><label>يتكرر</label><select id="bnR"><option value="monthly">كل شهر</option><option value="quarterly">كل ٣ شهور</option><option value="half">كل ٦ شهور</option><option value="yearly" selected>كل سنة</option></select></div>
+    <div><label>آخر مرة سددته (أو أول شهر)</label><input type="date" id="bnD" value="${todayK()}"></div><div><label>طريقة الدفع</label><select id="bnM"><option>تحويل</option><option>بطاقة</option><option>كاش</option></select></div></div>
+    <button class="pri" data-bnew style="margin-top:8px">إضافة</button></details>`}
+function billNew(){const g=id=>$('#koBills '+id),a=r2(parseFloat(westD(g('#bnA').value))||0),n=g('#bnN').value.trim(),rep=g('#bnR').value,d=g('#bnD').value||todayK();
+  if(!n){toast('اكتب اسم الالتزام');g('#bnN').focus();return}if(!(a>0)){toast('اكتب المبلغ');g('#bnA').focus();return}
+  fs.doc('costs/'+String(Date.now())).set({cat:g('#bnC').value,sub:'',note:n,amount:a,method:g('#bnM').value,rep,date:rep==='monthly'?d.slice(0,8)+'01':d,until:null,at:new Date().toISOString()}).then(()=>toast('✅ انضاف '+n)).catch(er=>toast(errMsg(er)))}
 function hrMissInner(){const miss=HR_NEED.filter(([k, ,cat,sub])=>k==='rent'?!(db.costs||[]).some(c=>c.cat==='إيجار'&&c.rep!=='once'&&!c.until):k==='net'?!hrRec([cat]).some(c=>/نت/.test(c.note||'')):k==='phone'?!hrRec([cat]).some(c=>!/نت/.test(c.note||'')):!hrRec([cat],sub||null).length);if(!miss.length)return'';
   return`<div style="border:1.5px dashed #d4a537;border-radius:12px;padding:10px;margin-top:10px"><b>📝 التزامات مو مسجلة</b><div class="muted">اكتب المبلغ واضغط إضافة، وتطلع فوق كل شهر.</div>
     ${miss.map(([k,l])=>k==='elec'?`<div style="margin-top:8px"><label>${l}</label><div class="muted">تطلع كل شهر من يوم 8، وتكتب مبلغها وقت السداد.</div></div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`:`<div class="grid2" style="align-items:end;margin-top:8px"><div><label>${l}${k==='rent'?' · مبلغ الدفعة':' (شهري)'}</label><input type="number" min="0" data-mn="${k}" placeholder="المبلغ"></div>${k==='loan'?`<div><label>لين شهر (اختياري)</label><input type="month" data-mu="${k}"></div>`:k==='rent'?`<div><label>آخر مرة سددته</label><input type="date" data-mu="${k}"></div>`:'<div></div>'}</div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`).join('')}</div>`}
 $('#koBills').addEventListener('click',e=>{const g=(s)=>e.target.closest(s);
   if(g('[data-hsal]'))return hrSal();const rp=g('[data-rpay]');if(rp)return rentPay(rp.dataset.rpay);const bp=g('[data-bpay]');if(bp)return billPay(bp.dataset.bpay);
-  const bu=g('[data-bundo]');if(bu)return billUndo(bu.dataset.bundo);if(g('[data-cfix]'))return costFixRun();const ma=g('[data-madd]');if(ma)return hrMissAdd(ma.dataset.madd)});
+  const bu=g('[data-bundo]');if(bu)return billUndo(bu.dataset.bundo);if(g('[data-cfix]'))return costFixRun();const ma=g('[data-madd]');if(ma)return hrMissAdd(ma.dataset.madd);if(g('[data-bnew]'))return billNew()});
 function hrMissAdd(k){const it=HR_NEED.find(x=>x[0]===k);
   if(k==='elec'){fs.doc('costs/'+String(Date.now())).set({cat:it[2],sub:'',note:'الكهرباء',amount:0,var:true,method:'تحويل',rep:'monthly',date:todayK().slice(0,7)+'-08',until:null,at:new Date().toISOString()}).then(()=>toast('✅ انضافت الكهرباء')).catch(er=>toast(errMsg(er)));return}
   const i=$(`#koBills [data-mn="${k}"]`),u=$(`#koBills [data-mu="${k}"]`),a=r2(+westD(i.value)||0);if(!(a>0)){toast('اكتب المبلغ');i.focus();return}
@@ -2636,7 +2646,7 @@ const KO_SUB={'رسوم المحل':['رخصة البلدية','السجل ال�
   'الموظفين':['تجديد إقامة','التأمين الطبي','رخصة العمل','رسوم قوى','تجديد الجواز','خروج وعودة','التأمينات الاجتماعية','أخرى']};
 const KO_REP={once:'مرة وحدة',monthly:'كل شهر',quarterly:'كل ٣ شهور',half:'كل ٦ شهور',yearly:'كل سنة'},KO_N={quarterly:3,half:6,yearly:12};
 const KO_DEF={'تجديد إقامة':'yearly','التأمين الطبي':'yearly','رخصة العمل':'yearly','رخصة البلدية':'yearly','السجل التجاري':'yearly','الغرفة التجارية':'yearly','الدفاع المدني':'yearly','شهادة سلامة':'yearly','رخصة اللوحة':'yearly','الزكاة والضريبة':'yearly','تجديد الجواز':'once','رسوم قوى':'yearly','خروج وعودة':'once','التأمينات الاجتماعية':'monthly'};
-const KO_BILL=['إيجار','رواتب','قرض وأقساط','كهرباء وماء','إنترنت وجوال'];
+const KO_BILL=['إيجار','رواتب','قرض وأقساط','كهرباء وماء','إنترنت وجوال','رسوم المحل','الموظفين','اشتراكات وبرامج'];
 let koCat='',koSub='',koMeth='بطاقة',koRep='once',koMonth='';
 const koName=c=>c.sub?c.sub:c.cat;
 // next renewal date for a cost paid every 3/6/12 months
