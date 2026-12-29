@@ -3993,7 +3993,7 @@ function billsCard(){const h=db.hr,mk=todayK().slice(0,7),day=+todayK().slice(8)
   // this month and not paid yet: "not due yet" before its day, otherwise waiting; an older month left unpaid is late
   const st=(c,due,pd,btn)=>{if(!due.length)return`<span class="tag">✅ انسدد ${pd?esc(fmtDay(dayKey(pd.at))):''}</span>`;const old=due.filter(m=>m<mk).length,dd=c?+(c.date||'').slice(8)||1:0;
     return(old?`<span class="tag wait" style="background:#5a1d1d;color:#ffb4b4">🔴 متأخر ${old} ${old>1?'شهور':'شهر'}</span> `:c&&day<dd?`<span class="tag">⏳ تنزل يوم ${dd}</span> `:`<span class="tag wait">🟠 ما انسدد</span> `)+btn};
-  const bRow=({c,due,pd,a})=>`<div class="dRow" style="align-items:center;gap:6px;flex-wrap:wrap"><span><b>${esc(koName(c))}</b>${c.note?' · '+esc(c.note):''} · ${c.var?(a?'آخر مرة '+m0(a):'المبلغ يتغير'):m0(c.amount)+' ريال'}${c.until?` <small class="muted">(لين ${esc(c.until)})</small>`:''}</span>
+  const bRow=({c,due,pd,a})=>`<div class="dRow" style="align-items:center;gap:6px;flex-wrap:wrap"><span><b>${esc(c.note||koName(c))}</b> <button class="ghost" data-bedit="${esc(c.id)}" style="min-height:0;padding:0 6px" aria-label="تعديل">✏️</button> · ${c.var?(a?'آخر مرة '+m0(a):'المبلغ يتغير'):m0(c.amount)+' ريال'}${c.until?` <small class="muted">(لين ${esc(c.until)})</small>`:''}</span>
     <span>${st(c,due,pd,`<button class="pri" data-bpay="${esc(c.id)}" style="min-height:0;padding:4px 12px">${c.var?'اكتب المبلغ وسدّد':'تم السداد'}</button>`)}${!due.length&&pd?` ${c.var&&pd.amt?m0(pd.amt)+' ':''}<button class="ghost" data-bundo="${esc(c.id)}" style="min-height:0;padding:2px 8px">تراجع</button>`:''}</span></div>`;
   const tot=r2(owe+res),lateN=rows.filter(r=>r.due.some(m=>m<mk)).length+(sd.months.some(m=>m<sm)?1:0);
   return`<div class="card dCard"><h3>🧾 الالتزامات الشهرية · ${mName(mk)} <small class="muted">${owe>0?'· باقي '+m0(owe):'· ✅ مسددة'}${lateN?' · 🔴 '+lateN+' متأخر':''}${bank!=null&&tot>bank?' · ⚠️ البنك ناقص':''}</small></h3>
@@ -4043,6 +4043,16 @@ function rentPay(id){const c=db.costs.find(x=>x.id===id);
     <div class="toolbar"><button class="pri" data-y>تم السداد</button><button data-close>إلغاء</button></div>`);
   m.querySelector('[data-y]').addEventListener('click',()=>{const a=r2(parseFloat(westD(m.querySelector('#rpA').value))||0),d=m.querySelector('#rpD').value||todayK();if(!(a>0)){toast('اكتب المبلغ');return}
     fs.doc('costs/'+String(Date.now())).set({cat:c.cat,sub:c.sub||'',note:c.note||'',amount:a,method:c.method||'تحويل',rep:c.rep,date:d,until:null,at:new Date().toISOString()}).then(()=>{m.remove();toast('✅ انسدد '+koName(c))}).catch(er=>toast(errMsg(er)))})}
+function billEdit(id){const c=db.costs.find(x=>x.id===id);
+  const m=modal(`<h3>✏️ ${esc(c.note||koName(c))}</h3><div class="muted">${esc(koName(c))} · ${KO_REP[c.rep]}</div>
+    <div><label>الاسم</label><input id="beN" value="${esc(c.note||'')}" placeholder="مثال: الجوال، النت"></div>
+    ${c.var?'':`<div><label>المبلغ</label><input id="beA" inputmode="decimal" value="${+c.amount}"></div>`}
+    <div><label>ينتهي بعد شهر (اختياري)</label><input type="month" id="beU" value="${esc(c.until||'')}"></div>
+    <div class="toolbar"><button class="pri" data-y>حفظ</button><button class="del" data-x>حذف</button><button data-close>إلغاء</button></div>`);
+  m.querySelector('[data-y]').addEventListener('click',()=>{const o={note:m.querySelector('#beN').value.trim(),until:m.querySelector('#beU').value||null};
+    if(!c.var){const a=r2(parseFloat(westD(m.querySelector('#beA').value))||0);if(!(a>0)){toast('اكتب المبلغ');return}o.amount=a}
+    fs.doc('costs/'+id).update(o).then(()=>{m.remove();toast('✅ انحفظ')}).catch(er=>toast(errMsg(er)))});
+  m.querySelector('[data-x]').addEventListener('click',()=>{m.remove();confirmBox(`حذف ${c.note||koName(c)}؟ (بينشال من كل الشهور، لو تبغى توقفه بس حط شهر النهاية)`,()=>fs.doc('costs/'+id).delete().catch(er=>toast(errMsg(er))))})}
 function billUndo(id){const c=db.costs.find(x=>x.id===id),mk=todayK().slice(0,7),p=(c.paid||{})[mk];confirmBox(`ترجع ${koName(c)} ${mName(mk)} ما انسدد؟`,()=>{const b=fs.batch();b.update(fs.doc('costs/'+id),{['paid.'+mk]:firebase.firestore.FieldValue.delete()});if(p&&p.cid)b.delete(fs.doc('costs/'+p.cid));b.commit().catch(er=>toast(errMsg(er)))})}
 // monthly costs the shop always has; any that is not recorded yet shows here with a box to type its amount
 const HR_NEED=[['rent','🏠 الإيجار (كل ٣ شهور)','إيجار',''],['net','🌐 النت','إنترنت وجوال',''],['elec','⚡ الكهرباء (تنزل يوم 8 والمبلغ يتغير)','كهرباء وماء',''],['loan','🏦 قسط القرض','قرض وأقساط',''],['gosi','التأمينات الاجتماعية','الموظفين','التأمينات الاجتماعية'],['phone','📱 الجوال','إنترنت وجوال','']];
@@ -4059,7 +4069,7 @@ function hrMissInner(){const miss=HR_NEED.filter(([k, ,cat,sub])=>k==='rent'?!(d
   return`<div style="border:1.5px dashed #d4a537;border-radius:12px;padding:10px;margin-top:10px"><b>📝 التزامات مو مسجلة</b><div class="muted">اكتب المبلغ واضغط إضافة، وتطلع فوق كل شهر.</div>
     ${miss.map(([k,l])=>k==='elec'?`<div style="margin-top:8px"><label>${l}</label><div class="muted">تطلع كل شهر من يوم 8، وتكتب مبلغها وقت السداد.</div></div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`:`<div class="grid2" style="align-items:end;margin-top:8px"><div><label>${l}${k==='rent'?' · مبلغ الدفعة':' (شهري)'}</label><input type="number" min="0" data-mn="${k}" placeholder="المبلغ"></div>${k==='loan'?`<div><label>لين شهر (اختياري)</label><input type="month" data-mu="${k}"></div>`:k==='rent'?`<div><label>آخر مرة سددته</label><input type="date" data-mu="${k}"></div>`:'<div></div>'}</div><button class="pri" data-madd="${k}" style="margin-top:6px">إضافة</button>`).join('')}</div>`}
 $('#koBills').addEventListener('click',e=>{const g=(s)=>e.target.closest(s);
-  if(g('[data-hsal]'))return hrSal();const rp=g('[data-rpay]');if(rp)return rentPay(rp.dataset.rpay);const bp=g('[data-bpay]');if(bp)return billPay(bp.dataset.bpay);
+  if(g('[data-hsal]'))return hrSal();const rp=g('[data-rpay]');if(rp)return rentPay(rp.dataset.rpay);const bp=g('[data-bpay]');if(bp)return billPay(bp.dataset.bpay);const be=g('[data-bedit]');if(be)return billEdit(be.dataset.bedit);
   const bu=g('[data-bundo]');if(bu)return billUndo(bu.dataset.bundo);if(g('[data-cfix]'))return costFixRun();const ma=g('[data-madd]');if(ma)return hrMissAdd(ma.dataset.madd);if(g('[data-bnew]'))return billNew()});
 function hrMissAdd(k){const it=HR_NEED.find(x=>x[0]===k);
   if(k==='elec'){fs.doc('costs/'+String(Date.now())).set({cat:it[2],sub:'',note:'الكهرباء',amount:0,var:true,method:'تحويل',rep:'monthly',date:todayK().slice(0,7)+'-08',until:null,at:new Date().toISOString()}).then(()=>toast('✅ انضافت الكهرباء')).catch(er=>toast(errMsg(er)));return}
