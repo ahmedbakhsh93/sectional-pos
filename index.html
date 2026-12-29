@@ -3805,13 +3805,14 @@ function dayStats(d){
     visitors:+db.visits[d]||0,buyers,newCust,pieces,delivered:delivered.length,dPieces:delivered.reduce((s,i)=>s+(i.items||[]).reduce((a,x)=>a+(+x.qty||0),0),0),tailor};
 }
 
-function monthStats(){
-  const now=new Date(),mk=todayK().slice(0,7),st=db.settings;
-  const inv=SI().filter(i=>bizDay(i.date).startsWith(mk));
+// tk: the day to measure (a report for a day that was closed late passes that day)
+function monthStats(tk=todayK()){
+  const now=new Date(),mk=tk.slice(0,7),st=db.settings;
+  const inv=SI().filter(i=>{const d=bizDay(i.date);return d.startsWith(mk)&&d<=tk});
   const tl=tailorOf;
   const total=inv.reduce((s,i)=>s+i.total,0),tailor=inv.reduce((s,i)=>s+tl(i),0);
-  const bd=new Date(todayK()+'T12:00'),days=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),left=days-bd.getDate()+1;
-  const names=sellerList(),net=i=>i.total-tl(i),tk=todayK(),isT=i=>bizDay(i.date)===tk;
+  const bd=new Date(tk+'T12:00'),days=new Date(bd.getFullYear(),bd.getMonth()+1,0).getDate(),left=days-bd.getDate()+1;
+  const names=sellerList(),net=i=>i.total-tl(i),isT=i=>bizDay(i.date)===tk;
   // daily target = what is still needed this month (before today) spread over the remaining days, today included
   const mk2=(name,target,f)=>{const sales=inv.reduce((s,i)=>s+f(i),0),today=inv.filter(isT).reduce((s,i)=>s+f(i),0);return{name,target,sales,today,daily:target?Math.max(0,target-(sales-today))/left:0}};
   // the staff share one target: every sale except tailoring, whoever made it
@@ -4326,7 +4327,7 @@ function eodText(d,t){
   L.push('🆕 عملاء جدد: '+t.newCust);
   L.push('📦 قطع جديدة اليوم: '+t.pieces);
   L.push('✅ طلبات تم تسليمها: '+t.delivered+' ('+t.dPieces+' قطعة)');
-  const m=monthStats();
+  const m=monthStats(d);
   if(t.dep)L.push(line,'🏦 إيداع بالبنك: '+money(t.dep)+' ريال');
   L.push(line,'💰 *النقد في الصندوق: '+money(t.drawer)+' ريال*');
   if(m.target){
