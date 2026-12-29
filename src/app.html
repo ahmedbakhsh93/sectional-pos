@@ -1881,6 +1881,7 @@ function renderDash(t,conv){
     <span class="dLbl">مبيعات اليوم</span>
     <div class="dBig">${money(t.total)} <small>ريال</small></div>
     ${delta(pct(t.total,lwS),'عن '+WD_AR[now.getDay()]+' الماضي لنفس الساعة')}${hasLy?delta(pct(t.total,lyDay),'عن نفس اليوم السنة الماضية ('+money(lyDay)+')'):''}
+    ${me.role==='admin'&&t.late>0?`<button class="dl" data-latefix style="border:1.5px solid #d4a537;background:transparent;color:inherit;min-height:0;padding:4px 10px">🧾 منها ${money(t.late)} دفعات على فواتير قديمة · اضغط لو هي حقت يوم ثاني</button>`:''}
     ${t.refund>0?`<span class="dl dn">↩️ مسترجع اليوم ${money(t.refund)} ريال <span style="opacity:.75">(ما ينحسب من المبيعات، انخصم من ${(()=>{const R=db.invoices.flatMap(i=>recv(i).filter(p=>p.ref&&bizDay(p.d)===tk)),c=R.some(p=>p.m==='كاش'),o=R.some(p=>p.m!=='كاش');return c&&o?'الصندوق والبنك':c?'الصندوق':'البنك'})()})</span></span>`:''}
     <div class="dChips"><span><b>${t.inv.length}</b>عميل (فاتورة)</span><span><b>${money(avg)}</b>متوسط الفاتورة</span><span>${db.visits[tk]!=null?`<b>${t.visitors}</b>زائر (فوت فول)${t.visitors?' · '+conv+'% اشتروا':''}`:`<b>—</b>الفوت فول يُسجّل عند الإغلاق`}</span><span data-drw style="cursor:pointer"><b>${money(t.drawer)}</b>في الصندوق ✏️</span><span data-debts style="cursor:pointer"><b>${money(t.owedAll.v)}</b>💳 الديون على العملاء (${t.owedAll.n}) ‹</span>${(bk=>bk==null?`<span data-bnk style="cursor:pointer"><b>—</b>🏦 اضغط واكتب رصيد البنك ✏️</span>`:`<span data-bnk style="cursor:pointer"><b>${money(bk)}</b>🏦 في البنك تقريباً ✏️</span>`)(bankNow())}</div>
   </div>
@@ -3267,6 +3268,14 @@ function editItems(d){
 }
 // owner only: fix how an invoice was paid (method, or split one payment into two). The amount paid stays the same,
 // so sales do not change; the cash box and the bank follow the new methods.
+document.addEventListener('click',e=>{if(!e.target.closest('[data-latefix]'))return;const tk=todayK(),L=[];
+  for(const i of db.invoices)if(bizDay(i.date)!==tk)(i.parts||[]).forEach((p,k)=>{if(!p.ref&&+p.a>0&&bizDay(p.d)===tk)L.push({i,k,p})});
+  if(!L.length)return;const y=new Date(tk+'T12:00');y.setDate(y.getDate()-1);const yk=dayKey(y);
+  const m=modal(`<h3>🧾 دفعات اليوم على فواتير قديمة</h3><div class="muted">لو الدفعة انسجلت اليوم وهي انقبضت يوم ثاني، انقلها ليومها.</div>
+    ${L.map((x,n)=>`<div class="dRow" style="align-items:center;gap:6px;flex-wrap:wrap"><span>فاتورة <b>${x.i.no}</b> · ${esc(fullName(x.i)||'')} · ${money(x.p.a)} ${esc(x.p.m)}</span><span><button class="pri" data-mv="${n}" data-to="${yk}" style="min-height:0;padding:4px 10px">أمس ${yk.slice(5)}</button> <button data-mv="${n}" data-to="${bizDay(x.i.date)}" style="min-height:0;padding:4px 10px">يوم الفاتورة ${bizDay(x.i.date).slice(5)}</button></span></div>`).join('')}
+    <div class="toolbar"><button data-close>إغلاق</button></div>`);
+  m.querySelectorAll('[data-mv]').forEach(b=>b.addEventListener('click',()=>{const x=L[+b.dataset.mv],P=x.i.parts.map(p=>({...p}));P[x.k].d=new Date(b.dataset.to+'T20:00:00').toISOString();
+    fs.doc('invoices/'+x.i._id).update({parts:P,payEdited:{at:new Date().toISOString(),by:me.name}}).then(()=>{m.remove();toast('✅ انتقلت الدفعة ليوم '+b.dataset.to)}).catch(er=>toast(errMsg(er)))}))});
 function editPays(d){
   d=db.invoices.find(i=>i._id===d._id)||d;
   const P=recv(d).filter(p=>!p.ref).map(p=>({...p})),R0=recv(d).filter(p=>p.ref),sum0=r2(P.reduce((a,p)=>a+(+p.a||0),0));
