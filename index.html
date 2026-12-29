@@ -3280,7 +3280,9 @@ const bankFlow=()=>{const f=db.invoices.reduce((m,i)=>!m||i.date<m?i.date:m,'');
 const BILL_FROM='2026-12'; // monthly bills are tracked as paid / not paid from this month (see billsCard)
 function bankCalc(base,a){
   const now=new Date().toISOString(),inR=t=>t>a&&t<=now;let v=base;
-  for(const i of db.invoices)for(const p of recv(i))if(BANK_IN.includes(p.m)&&inR(p.d))v+=+p.a||0;
+  // card / transfer / Tabby money joins the bank once that day's report is sent (the day is closed), not at the sale
+  const C=db.closes||{};
+  for(const i of db.invoices)for(const p of recv(i))if(BANK_IN.includes(p.m)){const cl=C[bizDay(p.d)];if(cl&&inR(cl))v+=+p.a||0}
   for(const x of db.expenses)if(inR(x.date)){if(isDep(x))v+=x.amount;else if(x.method==='بطاقة')v-=x.amount}
   for(const d of db.debts||[])for(const p of d.pays||[])if(p.m===D_BANK&&inR(p.d))v-=+p.a||0;
   const aD=dayKey(new Date(a)),nD=dayKey(new Date()),after=(dk,c)=>dk>aD||(dk===aD&&(c.at||'')>a);
