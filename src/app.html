@@ -1988,21 +1988,17 @@ function biHtml(){if(me.role!=='admin')return'';
     <div class="biS"><b>الدفع</b>${chip('m',null,'الكل')}${BI_PAY.map(([v])=>chip('m',v,BI_PL[v]||v)).join('')}</div></div>`;
   const K=[['المبيعات',sc,sl,' ريال'],['الفواتير',nc,nl,''],['القطع',qc,ql,''],['متوسط الفاتورة',nc?sc/nc:0,nl?sl/nl:0,' ريال'],['المصاريف',ex,exl,' ريال',1],['صافي الربح',ex==null?null:sc-ex,exl==null?null:sl-exl,' ريال']];
   const KP=`<div class="biK">${K.map(([l,a,b,u,inv])=>`<div><small>${l}</small><b>${a==null?'—':f0(a)}<small>${a==null?'':u}</small></b>${a==null?'<span class="biD" style="color:var(--mute)">يطلع بدون فلتر</span>':dl(a,b,inv)}</div>`).join('')}</div>`;
-  // line: hours for one day, days for week/month, months for the year
-  const unit=BI.p==='today'?'h':BI.p==='year'?'m':'d',HRS=[12,13,14,15,16,17,18,19,20,21,22,23,0,1,2];
-  const keys=r=>{const o=[];if(unit==='h')return HRS.map(String);if(unit==='m'){for(let m=1;m<=+r[1].slice(5,7);m++)o.push(String(m).padStart(2,'0'));return o}
-    for(let d=new Date(r[0]+'T12:00');dayKey(d)<=r[1];d.setDate(d.getDate()+1))o.push(dayKey(d).slice(5));return o};
-  const kOf=r=>unit==='h'?String(r.h):unit==='m'?r.k.slice(5,7):r.k.slice(5);
-  const bk=(arr,r)=>{const m={};keys(r).forEach(k=>m[k]=0);arr.forEach(x=>{if(unit==='h'&&x.h==null)return;const k=kOf(x);if(k in m)m[k]+=x.v});return Object.entries(m)};
-  const A=bk(cur,R),B=bk(ly,RL),n=A.length,W=420,H=190,pl=4,pr=44,pt=10,pb=24,mx=Math.max(1,...A.map(x=>x[1]),...B.map(x=>x[1]))*1.1;
-  const X=i=>W-pr-(n<2?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx),path=a=>a.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-  const MS=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'],lab=k=>unit==='h'?(+k%12||12):unit==='m'?MS[+k-1]:+k.slice(3);
+  // months of this year, each beside the same month last year (follows the section/payment filters, not the period)
+  const yy=+todayK().slice(0,4),cm=+todayK().slice(5,7),MM={};all.forEach(r=>{if(!biPass(r))return;const y=+r.k.slice(0,4);if(y!==yy&&y!==yy-1)return;const k=y+'-'+r.k.slice(5,7);MM[k]=(MM[k]||0)+r.v});
+  const MS=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'],W=420,H=200,pt=12,pb=24,pr=40,pl=2,gw=(W-pl-pr)/12,bw=Math.max(4,gw*.36);
+  const vals=[...Array(12)].map((_,i)=>{const m=String(i+1).padStart(2,'0');return[MM[yy+'-'+m]||0,MM[(yy-1)+'-'+m]||0]}),mx=Math.max(1,...vals.flat())*1.1,Y=v=>pt+(H-pt-pb)*(1-v/mx);
   let g=[0,.5,1].map(f=>{const v=mx/1.1*f;return`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bgr)"/><text x="${W-pr+6}" y="${Y(v)+4}">${f0(v)}</text>`}).join('');
-  const st=Math.ceil(n/7);for(let i=0;i<n;i+=st)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${lab(A[i][0])}</text>`;
-  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bax)"/><path d="${path(B)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/><path d="${path(A)}" fill="none" stroke="var(--b1)" stroke-width="2"/>`;
-  g+=`<line class="cx" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" style="display:none"/><circle class="cd" r="4.5" fill="var(--b1)" stroke="var(--card)" stroke-width="2" style="display:none"/><rect class="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
-  const LN=`<div class="card dCard"><h3>📈 المبيعات ${unit==='h'?'ساعة بساعة':unit==='m'?'شهر بشهر':'يوم بيوم'}</h3><div class="lg"><span><i style="background:var(--b1)"></i>${R[0]} ← ${R[1]}</span><span><i style="background:var(--mute)"></i>نفس الفترة ${+R[0].slice(0,4)-1}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" data-biline='${JSON.stringify({A:A.map(x=>[x[0],Math.round(x[1])]),B:B.map(x=>Math.round(x[1])),W,pl,pr,n,mx,pt,pb,H,u:unit})}'>${g}</svg></div>`;
+  vals.forEach(([a,b],i)=>{const x0=W-pr-(i+1)*gw+gw/2,cur=i<cm,ch=b?Math.round((a-b)/b*100):null,tip=`<b>${MONTHS_AR[i]}</b><br>${yy}: <b>${f0(a)}</b> ريال<br>${yy-1}: ${f0(b)} ريال${cur&&ch!=null?`<br>${ch>=0?'▲':'▼'} ${Math.abs(ch)}%`:''}`;
+    const bar=(x,v,c)=>v>0?`<path d="M${x} ${Y(0)}V${Y(v)+3}q0-3 3-3h${bw-6}q3 0 3 3V${Y(0)}z" fill="${c}"/>`:'';
+    g+=`<g data-bitip="${esc(tip)}" style="cursor:pointer"><rect x="${x0-gw/2}" y="${pt}" width="${gw}" height="${H-pt-pb}" fill="transparent"/>${bar(x0+1,a,'var(--b1)')}${bar(x0-bw-1,b,'var(--b2)')}</g><text x="${x0}" y="${H-6}" text-anchor="middle"${i===cm-1?' style="font-weight:700;fill:var(--ink)"':''}>${MS[i]}</text>`});
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bax)"/>`;
+  const LN=`<div class="card dCard"><h3>📊 المبيعات شهر بشهر</h3><div class="lg"><span><i style="background:var(--b1);height:10px;width:10px"></i>${yy}</span><span><i style="background:var(--b2);height:10px;width:10px"></i>${yy-1}</span></div>
+    <svg viewBox="0 0 ${W} ${H}">${g}</svg><div class="muted" style="margin-top:4px">اضغط على أي شهر يطلع لك الرقم والفرق</div></div>`;
   // bars by section / staff
   const bars=(field,fk,list)=>{const base=all.filter(r=>inR(r,R)&&biPass(r,fk)&&r[field]!=null),m={};base.forEach(r=>m[r[field]]=(m[r[field]]||0)+r.v);
     const tot=Object.values(m).reduce((a,v)=>a+v,0)||1,mx=Math.max(1,...Object.values(m)),col=k=>(list.find(x=>x[0]===k)||[0,'var(--b6)'])[1];
