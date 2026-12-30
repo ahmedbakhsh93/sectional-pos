@@ -4283,7 +4283,6 @@ function biHtml(){if(me.role!=='admin')return'';
   const F=`<div class="biF">
     <div class="biS"><b>الفترة</b>${per.map(([v,l])=>chip('p',v,l)).join('')}</div>
     <div class="biS"><b>القسم</b>${chip('s',null,'الكل')}${BI_SEC.map(([v])=>chip('s',v,BI_SL[v]||v)).join('')}</div>
-    <div class="biS"><b>الموظف</b>${chip('e',null,'الكل')}${[...new Set(all.filter(r=>r.emp&&r.k>=RL[0]).map(r=>r.emp))].map(v=>chip('e',v,esc(v))).join('')}</div>
     <div class="biS"><b>الدفع</b>${chip('m',null,'الكل')}${BI_PAY.map(([v])=>chip('m',v,BI_PL[v]||v)).join('')}</div></div>`;
   const K=[['المبيعات',sc,sl,' ريال'],['الفواتير',nc,nl,''],['القطع',qc,ql,''],['متوسط الفاتورة',nc?sc/nc:0,nl?sl/nl:0,' ريال'],['المصاريف',ex,exl,' ريال',1],['صافي الربح',ex==null?null:sc-ex,exl==null?null:sl-exl,' ريال']];
   const KP=`<div class="biK">${K.map(([l,a,b,u,inv])=>`<div><small>${l}</small><b>${a==null?'—':f0(a)}<small>${a==null?'':u}</small></b>${a==null?'<span class="biD" style="color:var(--mute)">يطلع بدون فلتر</span>':dl(a,b,inv)}</div>`).join('')}</div>`;
@@ -4308,8 +4307,7 @@ function biHtml(){if(me.role!=='admin')return'';
     const rows=Object.entries(m).filter(x=>x[1]>=0.5).sort((a,b)=>b[1]-a[1]);
     return rows.map(([k,v],ix)=>`<button class="biB${BI[fk]===k?' sel':BI[fk]?' dim':''}" data-bi="${fk}" data-bv="${esc(k)}" data-tog="1"><span>${esc(BI_SL[k]||k)}</span><span><i style="width:${v/mx*100}%;background:${list.length?col(k):'var(--b'+(ix%6+1)+')'}"></i></span><em>${f0(v)} · ${Math.round(v/tot*100)}%</em></button>`).join('')||'<div class="muted">ما فيه مبيعات</div>'};
   const legNote=cur.some(r=>r.sec==null)&&!filt?`<div class="muted" style="margin:-4px 0 8px">بدون ${f0(S(cur.filter(r=>r.sec==null)))} ريال قبل النظام (ما فيها تفاصيل)</div>`:'';
-  const BS=`<div class="biG"><div class="card dCard"><h3>🧵 حسب القسم</h3><div class="muted" style="margin:-4px 0 8px">اضغط على قسم يتفلتر عليه كل شي</div>${legNote}${bars('sec','s',BI_SEC)}</div>
-    <div class="card dCard"><h3>👥 حسب الموظف</h3><div class="muted" style="margin:-4px 0 8px">اضغط على موظف يتفلتر عليه</div>${bars('emp','e',[])}</div></div>`;
+  const BS=`<div class="card dCard"><h3>🧵 حسب القسم</h3><div class="muted" style="margin:-4px 0 8px">اضغط على قسم يتفلتر عليه كل شي</div>${legNote}${bars('sec','s',BI_SEC)}</div>`;
   // payments
   const pbR=all.filter(r=>inR(r,R)&&biPass(r,'m')&&r.pay),pm={};pbR.forEach(r=>{const k=BI_PAY.some(x=>x[0]===r.pay)?r.pay:'تابي';pm[k]=(pm[k]||0)+r.v});const pt2=Object.values(pm).reduce((a,v)=>a+v,0)||1,PP=BI_PAY.filter(([k])=>pm[k]>=0.5);
   // top products
