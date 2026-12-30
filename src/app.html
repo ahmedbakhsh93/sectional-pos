@@ -405,6 +405,29 @@ html.night .rcPrev .rc img.lg{filter:invert(1)}
 html.night .rcPrev .rc .qr,html.night .rcPrev .rc .pk img{background:#fff;padding:2mm;border-radius:2mm;box-sizing:content-box}
 html.night select option{background:#202024;color:#ececec}
 }
+
+.bi{--b1:#257de0;--b2:#f47230;--b3:#00b894;--b4:#f2a600;--b5:#ee7fac;--b6:#6a4ce2;--bgr:#e7e7e7;--bax:#c2c2c2;--bup:#006c10;--bdn:#b3261e}
+html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;--b6:#9887ef;--bgr:#303030;--bax:#474747;--bup:#53c556;--bdn:#eb6263}
+.biF{padding:8px 0;display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.biS{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}.biS::-webkit-scrollbar{display:none}
+.biS>b{font-size:12px;color:var(--mute);min-width:44px;white-space:nowrap}
+.biS button{min-height:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap;font-weight:500}
+.biS button.on{background:var(--main);color:var(--onmain);border-color:var(--main);font-weight:700}
+.biK{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}@media(max-width:560px){.biK{grid-template-columns:repeat(2,1fr)}}
+.biK>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.biK small{color:var(--mute);font-size:12px}.biK b{display:block;font-size:21px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.biD{font-size:12px;font-weight:700}.biD.up{color:var(--bup)}.biD.dn{color:var(--bdn)}
+.bi .lg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin:0 0 6px}.bi .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-left:5px}
+.bi svg{display:block;width:100%;overflow:visible;touch-action:pan-y}.bi svg text{fill:var(--mute);font-size:11px}
+.biG{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.biG{grid-template-columns:1fr}}.biG>.card{margin:0}
+.biB{display:grid;grid-template-columns:78px 1fr 92px;align-items:center;gap:8px;padding:5px 4px;border-radius:10px;cursor:pointer;width:100%;background:none;border:0;color:inherit;min-height:0;font-weight:400;text-align:right}
+.biB:hover,.biB.sel{background:var(--soft)}.biB.dim{opacity:.4}.biB>span:first-child{font-size:13px}
+.biB i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:2px}.biB em{font-style:normal;font-size:12px;text-align:left;font-variant-numeric:tabular-nums}
+.biP{display:flex;height:22px;gap:2px;margin:6px 0 10px}.biP span{border-radius:4px}
+.biL{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}.biL i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px;vertical-align:middle}.biL em{font-style:normal;color:var(--mute);float:left}
+.biH{display:grid;gap:2px;font-size:10px;color:var(--mute)}.biH>div{height:22px;border-radius:3px;display:flex;align-items:center;justify-content:center}
+.biT{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.biT:last-child{border:0}
+#biTip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.5;display:none;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -1924,12 +1947,98 @@ function renderDash(t,conv){
     <div class="dRow"><span>المتوقع نهاية الشهر بنفس الوتيرة: <b>${money(proj)}</b>${tgt?' ('+Math.round(proj/tgt*100)+'%)':''}</span></div>
     <div class="dRow">${delta(pct(mtd,lm),'عن نفس الفترة الشهر الماضي')}${hasLy?delta(pct(mtd,ly),'عن نفس الفترة السنة الماضية'):''}</div>
   </div>
-  <div class="card dCard">
-    <div class="dHead"><h3>آخر ١٤ يوم</h3><span class="muted" id="d14v">اضغط على أي يوم</span></div>
-    <div class="d14">${d14.map(x=>`<button class="${x.d===tk?'now':''}" data-d14="${x.d}" data-v="${x.v}" aria-label="${x.d}: ${money(x.v)} ريال"><i style="height:${Math.max(2,x.v/max14*100)}%"></i><span>${+x.d.slice(8,10)}</span></button>`).join('')}</div>
-  </div>
+  <div id="bi">${biHtml()}</div>
   <button class="pri" data-go="sdet" style="width:100%;margin-top:12px;min-height:54px">📋 التقارير: تقرير الشهر، صافي الربح، المنتجات، الأقسام، الأيام، الساعات، الدفع</button>`;
 }
+
+/* ---------- interactive dashboard: one filter bar drives every number and chart below it ---------- */
+const BI={p:'month',s:null,e:null,m:null};
+const BI_SEC=[['تطريز','var(--b1)'],['خياطة','var(--b2)'],['طباعة','var(--b3)'],['نحت','var(--b4)'],['منتج','var(--b5)']],BI_SL={'منتج':'منتجات'};
+const BI_PAY=[['شبكة','var(--b1)'],['كاش','var(--b3)'],['تحويل بنكي','var(--b2)'],['تابي','var(--b5)']],BI_PL={'تحويل بنكي':'تحويل'};
+let biCache=null;
+// every received riyal split by section (by item value) and by payment method; pre-system months keep only totals
+function biRecs(){const si=SI();if(biCache&&biCache[0]===si)return biCache[1];const out=[];
+  for(const i of si){if(i.cancelled||!i.total)continue;const k=bizDay(i.date),h=new Date(i.date).getHours();
+    if(i.legacy){out.push({k,h:null,sec:null,emp:null,pay:null,v:i.total,n:i._mtx||0,q:i._mq||0});continue}
+    const src=i.xp?db.invoices.find(x=>x.no===i.of):i,it=(src&&src.items)||[],V=it.reduce((a,x)=>a+x.qty*x.price,0)||1;
+    const P=(i.parts&&i.parts.length?i.parts.filter(p=>!p.ref):[{m:i.pay,a:i.total}]),PT=P.reduce((a,p)=>a+(+p.a||0),0)||1;
+    const emp=i.seller||'بدون';const secs=it.length?it.map(x=>({sec:BI_SEC.some(s=>s[0]===x.type)?x.type:'منتج',f:(x.qty*x.price)/V,q:i.xp?0:+x.qty||0,name:x.name||x.type})):[{sec:'منتج',f:1,q:0,name:''}];
+    secs.forEach((x,xi)=>P.forEach((p,pi)=>{const f=x.f*(+p.a||0)/PT;out.push({k,h,sec:x.sec,emp:x.sec==='خياطة'&&!i.xp?emp:emp,pay:p.m,v:i.total*f,n:(!i.xp&&xi===0&&pi===0)?1:0,q:pi===0?x.q:0,name:x.name})}))}
+  biCache=[si,out];return out}
+function biRange(back){const t=new Date(todayK()+'T12:00');t.setFullYear(t.getFullYear()-back);const s=new Date(t);
+  if(BI.p==='week')s.setDate(s.getDate()-6);else if(BI.p==='month')s.setDate(1);else if(BI.p==='year'){s.setMonth(0);s.setDate(1)}
+  return[dayKey(s),dayKey(t)]}
+const biPass=(r,skip)=>{if((BI.s&&skip!=='s')||(BI.e&&skip!=='e')||(BI.m&&skip!=='m'))if(r.sec==null)return false;
+  return(skip==='s'||!BI.s||r.sec===BI.s)&&(skip==='e'||!BI.e||r.emp===BI.e)&&(skip==='m'||!BI.m||r.pay===BI.m)};
+function biCosts([a,b]){let v=noDep(db.expenses).filter(x=>{const d=bizDay(x.date);return d>=a&&d<=b}).reduce((s,x)=>s+x.amount,0);
+  for(let d=new Date(a+'T12:00');dayKey(d)<=b;d.setDate(d.getDate()+1)){const mk=dayKey(d).slice(0,7),n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();v+=costsOf(mk).reduce((s,x)=>s+x.v,0)/n}
+  return v}
+function biHtml(){if(me.role!=='admin')return'';
+  const R=biRange(0),RL=biRange(1),all=biRecs(),inR=(r,[a,b])=>r.k>=a&&r.k<=b;
+  const cur=all.filter(r=>inR(r,R)&&biPass(r)),ly=all.filter(r=>inR(r,RL)&&biPass(r));
+  const S=a=>a.reduce((x,r)=>x+r.v,0),N=a=>a.reduce((x,r)=>x+r.n,0),Q=a=>a.reduce((x,r)=>x+r.q,0),f0=v=>Math.round(v).toLocaleString('en-US');
+  const sc=S(cur),sl=S(ly),nc=Math.round(N(cur)),nl=Math.round(N(ly)),qc=Math.round(Q(cur)),ql=Math.round(Q(ly));
+  const filt=BI.s||BI.e||BI.m,ex=filt?null:biCosts(R),exl=filt?null:biCosts(RL);
+  const dl=(a,b,inv)=>{if(!b||a==null)return'<span class="biD" style="color:var(--mute)">—</span>';const p=Math.round((a-b)/b*100),good=inv?p<=0:p>=0;return`<span class="biD ${good?'up':'dn'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% عن السنة اللي فاتت</span>`};
+  const chip=(key,v,l)=>`<button class="${BI[key]===v?'on':''}" data-bi="${key}" data-bv="${v??''}">${l}</button>`;
+  const per=[['today','اليوم'],['week','الأسبوع'],['month','الشهر'],['year','السنة']];
+  const F=`<div class="biF">
+    <div class="biS"><b>الفترة</b>${per.map(([v,l])=>chip('p',v,l)).join('')}</div>
+    <div class="biS"><b>القسم</b>${chip('s',null,'الكل')}${BI_SEC.map(([v])=>chip('s',v,BI_SL[v]||v)).join('')}</div>
+    <div class="biS"><b>الموظف</b>${chip('e',null,'الكل')}${[...new Set(all.filter(r=>r.emp&&r.k>=RL[0]).map(r=>r.emp))].map(v=>chip('e',v,esc(v))).join('')}</div>
+    <div class="biS"><b>الدفع</b>${chip('m',null,'الكل')}${BI_PAY.map(([v])=>chip('m',v,BI_PL[v]||v)).join('')}</div></div>`;
+  const K=[['المبيعات',sc,sl,' ريال'],['الفواتير',nc,nl,''],['القطع',qc,ql,''],['متوسط الفاتورة',nc?sc/nc:0,nl?sl/nl:0,' ريال'],['المصاريف',ex,exl,' ريال',1],['صافي الربح',ex==null?null:sc-ex,exl==null?null:sl-exl,' ريال']];
+  const KP=`<div class="biK">${K.map(([l,a,b,u,inv])=>`<div><small>${l}</small><b>${a==null?'—':f0(a)}<small>${a==null?'':u}</small></b>${a==null?'<span class="biD" style="color:var(--mute)">يطلع بدون فلتر</span>':dl(a,b,inv)}</div>`).join('')}</div>`;
+  // line: hours for one day, days for week/month, months for the year
+  const unit=BI.p==='today'?'h':BI.p==='year'?'m':'d',HRS=[12,13,14,15,16,17,18,19,20,21,22,23,0,1,2];
+  const keys=r=>{const o=[];if(unit==='h')return HRS.map(String);if(unit==='m'){for(let m=1;m<=+r[1].slice(5,7);m++)o.push(String(m).padStart(2,'0'));return o}
+    for(let d=new Date(r[0]+'T12:00');dayKey(d)<=r[1];d.setDate(d.getDate()+1))o.push(dayKey(d).slice(5));return o};
+  const kOf=r=>unit==='h'?String(r.h):unit==='m'?r.k.slice(5,7):r.k.slice(5);
+  const bk=(arr,r)=>{const m={};keys(r).forEach(k=>m[k]=0);arr.forEach(x=>{if(unit==='h'&&x.h==null)return;const k=kOf(x);if(k in m)m[k]+=x.v});return Object.entries(m)};
+  const A=bk(cur,R),B=bk(ly,RL),n=A.length,W=420,H=190,pl=4,pr=44,pt=10,pb=24,mx=Math.max(1,...A.map(x=>x[1]),...B.map(x=>x[1]))*1.1;
+  const X=i=>W-pr-(n<2?0:i*(W-pl-pr)/(n-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx),path=a=>a.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  const MS=['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'],lab=k=>unit==='h'?(+k%12||12):unit==='m'?MS[+k-1]:+k.slice(3);
+  let g=[0,.5,1].map(f=>{const v=mx/1.1*f;return`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bgr)"/><text x="${W-pr+6}" y="${Y(v)+4}">${f0(v)}</text>`}).join('');
+  const st=Math.ceil(n/7);for(let i=0;i<n;i+=st)g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${lab(A[i][0])}</text>`;
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bax)"/><path d="${path(B)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 4" opacity=".8"/><path d="${path(A)}" fill="none" stroke="var(--b1)" stroke-width="2"/>`;
+  g+=`<line class="cx" y1="${pt}" y2="${H-pb}" stroke="var(--mute)" style="display:none"/><circle class="cd" r="4.5" fill="var(--b1)" stroke="var(--card)" stroke-width="2" style="display:none"/><rect class="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
+  const LN=`<div class="card dCard"><h3>📈 المبيعات ${unit==='h'?'ساعة بساعة':unit==='m'?'شهر بشهر':'يوم بيوم'}</h3><div class="lg"><span><i style="background:var(--b1)"></i>${R[0]} ← ${R[1]}</span><span><i style="background:var(--mute)"></i>نفس الفترة ${+R[0].slice(0,4)-1}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" data-biline='${JSON.stringify({A:A.map(x=>[x[0],Math.round(x[1])]),B:B.map(x=>Math.round(x[1])),W,pl,pr,n,mx,pt,pb,H,u:unit})}'>${g}</svg></div>`;
+  // bars by section / staff
+  const bars=(field,fk,list)=>{const base=all.filter(r=>inR(r,R)&&biPass(r,fk)&&r[field]!=null),m={};base.forEach(r=>m[r[field]]=(m[r[field]]||0)+r.v);
+    const tot=Object.values(m).reduce((a,v)=>a+v,0)||1,mx=Math.max(1,...Object.values(m)),col=k=>(list.find(x=>x[0]===k)||[0,'var(--b6)'])[1];
+    const rows=Object.entries(m).filter(x=>x[1]>=0.5).sort((a,b)=>b[1]-a[1]);
+    return rows.map(([k,v],ix)=>`<button class="biB${BI[fk]===k?' sel':BI[fk]?' dim':''}" data-bi="${fk}" data-bv="${esc(k)}" data-tog="1"><span>${esc(BI_SL[k]||k)}</span><span><i style="width:${v/mx*100}%;background:${list.length?col(k):'var(--b'+(ix%6+1)+')'}"></i></span><em>${f0(v)} · ${Math.round(v/tot*100)}%</em></button>`).join('')||'<div class="muted">ما فيه مبيعات</div>'};
+  const legNote=cur.some(r=>r.sec==null)&&!filt?`<div class="muted" style="margin:-4px 0 8px">بدون ${f0(S(cur.filter(r=>r.sec==null)))} ريال قبل النظام (ما فيها تفاصيل)</div>`:'';
+  const BS=`<div class="biG"><div class="card dCard"><h3>🧵 حسب القسم</h3><div class="muted" style="margin:-4px 0 8px">اضغط على قسم يتفلتر عليه كل شي</div>${legNote}${bars('sec','s',BI_SEC)}</div>
+    <div class="card dCard"><h3>👥 حسب الموظف</h3><div class="muted" style="margin:-4px 0 8px">اضغط على موظف يتفلتر عليه</div>${bars('emp','e',[])}</div></div>`;
+  // payments
+  const pbR=all.filter(r=>inR(r,R)&&biPass(r,'m')&&r.pay),pm={};pbR.forEach(r=>{const k=BI_PAY.some(x=>x[0]===r.pay)?r.pay:'تابي';pm[k]=(pm[k]||0)+r.v});const pt2=Object.values(pm).reduce((a,v)=>a+v,0)||1,PP=BI_PAY.filter(([k])=>pm[k]>=0.5);
+  // top products
+  const prM={};cur.forEach(r=>{if(!r.name)return;const o=prM[r.name]=prM[r.name]||{v:0,q:0,s:r.sec};o.v+=r.v;o.q+=r.q});
+  const TP=Object.entries(prM).sort((a,b)=>b[1].v-a[1].v).slice(0,5);
+  const PY=`<div class="biG"><div class="card dCard"><h3>💳 طرق الدفع</h3><div class="muted" style="margin:-4px 0 4px">المجموع ${f0(pt2)} ريال</div>
+    <div class="biP">${PP.map(([k,c])=>`<span style="flex:${pm[k]};background:${c};opacity:${BI.m&&BI.m!==k?.35:1}"></span>`).join('')}</div>
+    <div class="biL">${PP.map(([k,c])=>`<button class="ghost" data-bi="m" data-bv="${k}" data-tog="1" style="min-height:0;padding:2px 0;text-align:right;font-weight:400;border:0;background:none;color:inherit"><i style="background:${c}"></i>${BI_PL[k]||k}<em>${f0(pm[k])} · ${Math.round(pm[k]/pt2*100)}%</em></button>`).join('')}</div></div>
+    <div class="card dCard"><h3>🏆 أكثر المنتجات مبيعاً</h3>${TP.map(([k,o],i)=>`<div class="biT"><span>${i+1}. ${esc(k)} <span class="muted">· ${esc(BI_SL[o.s]||o.s||'')}</span></span><span><b>${f0(o.v)}</b> <span class="muted">· ${Math.round(o.q)} قطعة</span></span></div>`).join('')||'<div class="muted">ما فيه مبيعات</div>'}</div></div>`;
+  // heat map: weekday × hour, one blue ramp
+  const HH=[14,15,16,17,18,19,20,21,22,23,0,1],hm={};let hx=1;cur.forEach(r=>{if(r.h==null)return;const kk=new Date(r.k+'T12:00').getDay()+'_'+r.h;hm[kk]=(hm[kk]||0)+r.v;hx=Math.max(hx,hm[kk])});
+  const night=document.documentElement.classList.contains('night'),ramp=night?['#232326','#0d2a4d','#103f75','#1757ac','#257de0','#62a5ef']:['#efefed','#cfe2fa','#9cc5f4','#5fa2ec','#257de0','#1757ac'];
+  let hh=`<div></div>`+HH.map(x=>`<div>${x%12||12}</div>`).join('');
+  [6,0,1,2,3,4,5].forEach(w=>{hh+=`<div style="justify-content:flex-start">${WD_AR[w]}</div>`+HH.map(x=>{const v=hm[w+'_'+x]||0,lv=v?1+Math.min(4,Math.floor(v/hx*5)):0;return`<div style="background:${ramp[lv]}" data-bitip="${WD_AR[w]} · الساعة ${x%12||12}<br><b>${f0(v)}</b> ريال"></div>`}).join('')});
+  const HM=`<div class="card dCard"><h3>🔥 أقوى الأيام والساعات</h3><div class="muted" style="margin:-4px 0 8px">كل ما غمق اللون زادت المبيعات · اضغط على أي مربع</div><div class="biH" style="grid-template-columns:52px repeat(${HH.length},1fr)">${hh}</div></div>`;
+  return`<div class="bi">${F}${KP}${LN}${BS}${PY}${HM}</div>`}
+function biDraw(){const el=$('#bi');if(el)el.innerHTML=biHtml()}
+const biTip=(()=>{const t=document.createElement('div');t.id='biTip';document.body.appendChild(t);return t})();
+const biShow=(e,h)=>{biTip.innerHTML=h;biTip.style.display='block';const x=Math.min(innerWidth-biTip.offsetWidth-8,Math.max(8,e.clientX-biTip.offsetWidth/2));biTip.style.left=x+'px';biTip.style.top=Math.max(8,e.clientY-biTip.offsetHeight-14)+'px'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(b&&b.closest('.bi')){const k=b.dataset.bi,v=b.dataset.bv||null;BI[k]=b.dataset.tog&&BI[k]===v?null:v;if(k==='p'&&!v)BI.p='month';biTip.style.display='none';biDraw();return}
+  const c=e.target.closest('[data-bitip]');if(c){biShow(e,c.dataset.bitip);return}if(!e.target.closest('.bi svg'))biTip.style.display='none'});
+const biMove=e=>{const sv=e.target.closest&&e.target.closest('svg[data-biline]');if(!sv){return}const o=JSON.parse(sv.dataset.biline),pt=e.touches?e.touches[0]:e,r=sv.getBoundingClientRect(),x=(pt.clientX-r.left)*o.W/r.width;
+  let i=Math.round((o.W-o.pr-x)/((o.W-o.pl-o.pr)/Math.max(1,o.n-1)));i=Math.max(0,Math.min(o.n-1,i));const X=o.W-o.pr-(o.n<2?0:i*(o.W-o.pl-o.pr)/(o.n-1)),Y=o.pt+(o.H-o.pt-o.pb)*(1-o.A[i][1]/o.mx);
+  const cx=sv.querySelector('.cx'),cd=sv.querySelector('.cd');cx.setAttribute('x1',X);cx.setAttribute('x2',X);cx.style.display='';cd.setAttribute('cx',X);cd.setAttribute('cy',Y);cd.style.display='';
+  const k=o.A[i][0],lbl=o.u==='h'?'الساعة '+(+k%12||12):o.u==='m'?MONTHS_AR[+k-1]:k;biShow(pt,`<b>${lbl}</b><br>المبيعات: <b>${o.A[i][1].toLocaleString('en-US')}</b> ريال<br>السنة اللي فاتت: ${(o.B[i]||0).toLocaleString('en-US')}`)};
+document.addEventListener('mousemove',e=>{if(e.target.closest&&e.target.closest('svg[data-biline]'))biMove(e);else if(biTip.style.display==='block'&&!e.target.closest('[data-bitip]'))biTip.style.display='none'});
+document.addEventListener('touchstart',biMove,{passive:true});document.addEventListener('touchmove',biMove,{passive:true});
 /* ---------- monthly report (owner dashboard) ---------- */
 // every invoice counts as one customer; footfall is what staff enter when closing the day
 let dashMonth='';
@@ -2088,7 +2197,7 @@ function monthReport(part){
     ${MONTHS_AR.map((n,m)=>`<tr><td>${n}</td>${ys.map(y=>`<td>${m0(Y[y].m[m])}</td>`).join('')}</tr>`).join('')}
     <tr class="sum"><td>المجموع</td>${ys.map(y=>`<td>${m0(Y[y].s)}</td>`).join('')}</tr></tbody></table></div></div>`})();
   const OW=(()=>{const o=owedAll();return isCur&&o.v?`<div class="card dCard" style="border:2px solid #d4a537"><h3>📌 مبالغ باقية عند العملاء</h3><div class="dRow"><span>${o.n} فاتورة دفعوا جزء ويكملون عند الاستلام</span><b>${money(o.v)}</b></div>${debtRows(5)}<button class="ghost" data-debts style="margin-top:6px;width:100%">عرض كل الديون (${o.n}) ‹</button><div class="muted" style="margin-top:6px">المبيعات في التقرير = الفلوس اللي دخلت فعلاً. هذا المبلغ ينحسب في يوم ما يندفع.</div></div>`:''})();
-  const SUM=OW+TG+LM+LY+fold(MY,'my')+fold(weekYears(),'wy')+`  <h3 style="margin:16px 4px 8px;font-size:16px">👥 الزوار والعملاء · ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''}</h3>
+  const SUM=OW+TG+fold(MY,'my')+`  <h3 style="margin:16px 4px 8px;font-size:16px">👥 الزوار والعملاء · ${MONTHS_AR[mm-1]}${isCur?' لين اليوم':''}</h3>
   <div class="mkGrid">
     ${k('الفوت فول (الزوار)',A.footN||'—',A.footN?dl(ch(A.footN,B.footN)):'',A.footN?`مسجّل في ${A.footDays} يوم`:'يُسجّل عند الإغلاق')}
     ${k('نسبة الشراء',conv!=null?conv+'%':'—',conv!=null&&convB!=null?`<span class="kd ${conv>=convB?'up':'dn'}">${conv>=convB?'▲':'▼'}${Math.abs(conv-convB)} نقطة</span>`:'')}
@@ -2106,11 +2215,8 @@ function monthReport(part){
       <button class="line-btn" data-go="cost" style="width:100%;margin-top:10px">💰 ${A.K?'مصاريف المحل':'سجّل الإيجار والرواتب والرسوم'}</button>
     </div>
 </div>`;
-  return H.replace('id="dashM"','id="detM"')+SUM+fold(PR.trim(),'pr')+`<div class="dGrid">
-    <div class="card dCard"><h3>المبيعات حسب القسم</h3>${A.legV?`<div class="muted" style="margin:-4px 0 8px">بدون ${money(A.legV)} ريال مبيعات قبل النظام (ما فيها تفاصيل)</div>`:''}${secs.map(([n,o])=>`<div class="hb"><div class="hbT"><span>${esc(n)} <span class="muted">· ${o.q} قطعة</span></span><b>${money(o.v)} <span class="muted">${Math.round(o.v/secT*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,o.v/secs[0][1].v*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
-    <div class="card dCard"><h3>متوسط المبيعات حسب اليوم</h3>${[6,0,1,2,3,4,5].map(i=>`<div class="hb"><div class="hbT"><span>${WD_AR[i]}</span><b>${money(wdAvg[i])}</b></div><div class="hbB"><i style="width:${Math.max(2,wdAvg[i]/wdMax*100)}%"></i></div></div>`).join('')}</div>
+  return H.replace('id="dashM"','id="detM"')+SUM+`<div class="dGrid">
     ${ordersCard(A,mk)}
-    <div class="card dCard"><h3>طرق الدفع</h3>${pays.map(([n,v])=>`<div class="hb"><div class="hbT"><span>${esc(n)}</span><b>${money(v)} <span class="muted">${Math.round(v/(A.sales||1)*100)}%</span></b></div><div class="hbB"><i style="width:${Math.max(2,v/pays[0][1]*100)}%"></i></div></div>`).join('')||'<div class="muted">لا توجد مبيعات</div>'}</div>
 </div>`+fold(HI,'hi');
 }
 $('#todayK').addEventListener('click',e=>{
