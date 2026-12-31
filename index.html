@@ -827,7 +827,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
           <div class="card stack">
             <h2>نظام الولاء</h2>
             <div class="grid2">
-              <div><label for="lEarn">نقطة لكل ريال</label><input id="lEarn" type="number" min="0" step="0.1"></div>
+              <div><label for="lEarn">نقطة لكل ريال (على الخدمات بس: تطريز، خياطة، طباعة، نحت)</label><input id="lEarn" type="number" min="0" step="0.1"></div>
               <div><label for="lBlock">كل كم نقطة</label><input id="lBlock" type="number" min="1"></div>
             </div>
             <div><label for="lVal">تساوي خصم (ريال)</label><input id="lVal" type="number" min="0"></div>
@@ -3746,8 +3746,9 @@ const sellerList=()=>String(db.settings.sellers||'').split(/[،,]/).map(x=>x.tri
 let cur=blank();
 
 // points live one year from the day they were earned; spending uses the oldest first
-const PTS_DAYS=365;
-function ptsCut(){const d=new Date();d.setDate(d.getDate()-PTS_DAYS);return dayKey(d)}
+// points from the 2026 trial run are void: only points earned from 1 Jan 2027 count
+const PTS_DAYS=365,PTS_FROM='2027-01-01';
+function ptsCut(){const d=new Date();d.setDate(d.getDate()-PTS_DAYS);const k=dayKey(d);return k<PTS_FROM?'2026-12-31':k}
 function ptsLots(c){
   if(!c)return[];const cut=ptsCut();
   const lots=Array.isArray(c.lots)?c.lots:((c.points||0)>0?[{d:dayKey(c.last||c.created||Date.now()),p:c.points||0}]:[]);
@@ -5146,6 +5147,7 @@ function addLine(){
 $('#addLine').addEventListener('click',addLine);
 ['#iName','#iQty','#iPrice'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();s==='#iPrice'?addLine():$(s==='#iName'?'#iQty':'#iPrice').focus()}}));
 
+const ptsBase=(lines,sub,total)=>{const sv=lines.reduce((a,x)=>a+(x.type&&x.type!=='منتج'?x.qty*x.price:0),0);return sub>0?sv*total/sub:0};
 function calc(withPts=true){
   const s=db.settings,c=custByPhone(),L=loyalty(c);
   const sub=r2(cur.lines.reduce((a,x)=>a+x.qty*x.price,0));
@@ -5158,7 +5160,7 @@ function calc(withPts=true){
   const total=r2(sub-disc-ptsDisc);
   const rate=s.vatOn?(+s.rate||0):0;
   const vat=rate>0?r2(total-total/(1+rate/100)):0;
-  return{sub,disc,ptsDisc,ptsUsed,total,vat,rate,net:r2(total-vat),earned:Math.floor(total*s.earn)};
+  return{sub,disc,ptsDisc,ptsUsed,total,vat,rate,net:r2(total-vat),earned:Math.floor(ptsBase(cur.lines,sub,total)*s.earn)};
 }
 function updatePts(){
   const c=custByPhone(),L=loyalty(c),box=$('#ptsBox');
@@ -5668,7 +5670,7 @@ function editItems(d){
     const{sub,total}=tot(),rate=+d.rate||0,vat=rate>0?r2(total-total/(1+rate/100)):0,df=r2(total-paid);
     let parts=P.map(p=>({...p}));
     if(df<0){let cut=-df;for(let k=parts.length-1;k>=0&&cut>0;k--){const t=Math.min(cut,+parts[k].a||0);parts[k].a=r2(parts[k].a-t);cut=r2(cut-t)}parts=parts.filter(p=>+p.a>0)}
-    const upd={items,sub,total,vat,net:r2(total-vat),earned:d.phone?Math.floor(total*(+st.earn||0)):0,parts:[...parts,...recv(d).filter(p=>p.ref)],
+    const upd={items,sub,total,vat,net:r2(total-vat),earned:d.phone?Math.floor(ptsBase(items,sub,total)*(+st.earn||0)):0,parts:[...parts,...recv(d).filter(p=>p.ref)],
       paid:r2(Math.min(paid,total)),rest:df>0?df:0,pay:parts.length?[...new Set(parts.map(p=>p.m))].join(' + '):d.pay,edited:{at:new Date().toISOString(),by:me.name,was:d.total},phone:ph,name:nm};
     if(ph!==(d.phone||''))upd.edited.wasPhone=d.phone||'';
     try{await fs.doc('invoices/'+d._id).update(upd);
