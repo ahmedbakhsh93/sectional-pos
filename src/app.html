@@ -1575,8 +1575,15 @@ function monthStats(tk=todayK()){
   const staff=names.length?[{...mk2(names.join(' و'),(+st.tStaff||0)*names.length,net),members:names}]:[];
   const oth=mk2('بدون موظف محدد',0,i=>names.length?0:net(i));
   const all=mk2('',tgtFor(mk),i=>i.total);
+  // from Jan 2027 each person owns sections: tailor = tailoring, Nasr = embroidery, Khalid = printing and engraving (15,000 each)
+  if(mk>='2027-01'){const t=+st.tStaff||15000,sec=types=>i=>{const v=secShare(i);return types.reduce((a,k)=>a+(v[k]||0),0)};
+    const P=[[(st.tailor||'ميزان')+' – الخياطة',+st.tTailor||15000,['خياطة']],['نصر – التطريز',t,['تطريز'],['نصر']],['خالد – الطباعة والنحت',t,['طباعة','نحت'],['خالد']]];
+    return{total,target:all.target,left,today:all.today,daily:all.daily,people:P.map(([n,tg,ty,mem])=>({...mk2(n,tg,sec(ty)),members:mem||[]}))}}
   return{total,target:all.target,left,today:all.today,daily:all.daily,people:[mk2((st.tailor||'الخياط')+' – الخياطة',+st.tTailor||0,tl),...staff,...(oth.sales?[oth]:[])]};
 }
+// money of one sales line split by item section (by item value); a later payment uses its invoice's items
+function secShare(i){const src=i.xp?db.invoices.find(x=>x.no===i.of):i,it=(src&&src.items)||[],V=it.reduce((a,x)=>a+x.qty*x.price,0),o={};
+  if(!V||!i.total)return o;it.forEach(x=>{const k=x.type||'منتج';o[k]=(o[k]||0)+i.total*(x.qty*x.price)/V});return o}
 const pctOf=(a,b)=>b?Math.round(a/b*100):0;
 // owner only: the day's share of the mandatory monthly costs, reached today or not, and the month so far
 function mustBlock(m){const HM=me.role==='admin'&&db.hr?hrMust():null;m=m||monthStats();
