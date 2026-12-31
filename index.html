@@ -480,6 +480,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
         <button class="dashTile posTile" id="hrTile" data-go="hr" data-admin><span class="dtIc">👥</span><span class="dtTx"><b>ملف الموظفين</b><span>الرواتب، الإجازات، السلف، الإقامات، التأمين، والمصاريف الإلزامية</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="stkTile" data-go="stk" data-admin><span class="dtIc">📦</span><span class="dtTx"><b>المخزون</b><span id="stkTileS">المنتجات والخامات: كم باقي، وتنبيه لما يقرب يخلص</span></span></button>
         <button class="dashTile posTile" id="contTile" data-go="cont" data-admin><span class="dtIc">📱</span><span class="dtTx"><b>السوشال ميديا</b><span>جدول المحتوى، البوستات، الهاشتاقات</span></span><span class="dtGo">‹</span></button>
+        <button class="warn hide" id="leaveNudge" data-go="req" type="button" style="width:100%;margin-bottom:10px"></button>
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
         <button class="ghost" id="eodAgain" type="button" style="min-height:0;font-size:13px">📄 إعادة إرسال تقرير يوم مقفول</button>
@@ -3435,14 +3436,14 @@ function subscribe(){
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses');bigOutAlert()});
   on(fs.doc('meta/counters'),d=>{db.visits=(d.exists&&d.data().visits)||{};db.closes=(d.exists&&d.data().closes)||{};refresh('counters');saveHist()});
-  on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff')});
+  on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff');leaveSync();leaveShow()});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
   on(me.role==='admin'?fs.collection('approvals').where('kind','in',['leave','otreq']):fs.collection('approvals').where('uid','==',me.uid),q=>{db.reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(a=>['leave','otreq'].includes(a.kind)).sort((a,b)=>b.at.localeCompare(a.at));refresh('reqs')});
   if(me.role==='admin')checkRules();
   if(me.role==='admin'){on(fs.doc('settings/backup'),d=>{db.lastBk=(d.exists&&d.data().at)||'';const h=$('#bkWhen');if(h)h.textContent=db.lastBk?'آخر نسخة: '+fmtDate(db.lastBk)+(bkAge()?' (قبل '+bkAge()+' يوم)':''):'ما انحفظت نسخة للحين';refresh('settings')});setTimeout(autoBackup,20000)}
   on(fs.collection('stock'),q=>{db.stock=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.name.localeCompare(b.name,'ar'));refresh('stock')});
   if(me.role==='admin')on(fs.collection('costs'),q=>{db.costs=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date.localeCompare(a.date));refresh('costs')});
-  if(me.role==='admin')on(fs.collection('hr'),q=>{const st=[];let mn={};q.forEach(d=>d.id==='main'?mn=d.data():st.push({...d.data(),id:d.id}));db.hr={staff:st.sort((a,b)=>String(a.empNo||'999').localeCompare(String(b.empNo||'999'))),main:{...HR_DEF,...mn}};refresh('hr')});
+  if(me.role==='admin')on(fs.collection('hr'),q=>{const st=[];let mn={};q.forEach(d=>d.id==='main'?mn=d.data():st.push({...d.data(),id:d.id}));db.hr={staff:st.sort((a,b)=>String(a.empNo||'999').localeCompare(String(b.empNo||'999'))),main:{...HR_DEF,...mn}};refresh('hr');leaveSync()});
   if(me.role==='admin')on(fs.collection('debts'),q=>{db.debts=q.docs.map(d=>({...d.data(),id:d.id}));refresh('debts');const dm=document.querySelector('.modal[data-dm]');if(dm)showDebts(dm.dataset.dm)});
   if(me.role==='admin')on(fs.collection('posts').where('date','>=',addDays(new Date(),-90)),q=>{db.posts=q.docs.map(d=>({...d.data(),_id:d.id}));refresh('posts')});
 }
@@ -3522,6 +3523,21 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-bnk]')||!me||m
 const RAMADAN=['2027-02-08','2027-03-09'],inRamadan=()=>{const k=todayK();return k>=RAMADAN[0]&&k<=RAMADAN[1]};
 // hours counted from noon so the after-midnight shift sorts after the evening: 2 pm = 2, 2 am = 14
 const PROMO_H=()=>inRamadan()?{s:[2,4,8,10,12,14],end:14.5}:{s:[2,4,6,8,10],end:11};let promoT=null;
+
+// Khalid only: once his unused annual leave reaches 21 days, his screen asks him to file the leave request.
+// The owner's app (the only one that can read HR) writes just the day count onto his account; nothing else leaves HR.
+const LEAVE_WHO=/khalid|خالد/i,LEAVE_AT=21;
+function leaveSync(){if(me.role!=='admin'||!db.hr||!db.users)return;
+  const e=db.hr.staff.find(x=>LEAVE_WHO.test(x.name||'')),u=db.users.find(x=>x.role!=='admin'&&LEAVE_WHO.test((x.name||'')+' '+(x.u||'')));if(!e||!u)return;
+  const b=Math.floor(hrCalc(e).bal),v=b>=LEAVE_AT?b:null;if((u.leaveNudge??null)!==v)fs.doc('staff/'+u.uid).update({leaveNudge:v}).catch(()=>{})}
+function leaveShow(){const el=$('#leaveNudge');if(!el)return;const u=me.role!=='admin'&&(db.users||[]).find(x=>x.uid===me.uid),n=u&&u.leaveNudge;
+  if(!(n>=LEAVE_AT)){el.classList.add('hide');return}
+  el.textContent=LANG==='en'?`🌴 You have ${n} days of annual leave · file your leave request`:`🌴 رصيد إجازتك وصل ${n} يوم · ارفع طلب إجازتك السنوية`;el.classList.remove('hide');
+  const k='sx_leave_'+todayK();if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
+  const m=modal(`<div style="text-align:center;padding:8px 0"><div style="font-size:54px">🌴</div><h2 style="margin:8px 0">${LANG==='en'?'Annual leave':'إجازتك السنوية'}</h2>
+    <div style="font-size:18px;font-weight:700;line-height:1.9">${LANG==='en'?`Your leave balance is <b>${n} days</b>.<br>Please file your annual leave request.`:`رصيد إجازتك وصل <b>${n} يوم</b>.<br>ارفع طلب إجازتك السنوية.`}</div></div>
+    <div class="toolbar" style="justify-content:center"><button class="pri" data-lgo>${LANG==='en'?'File request':'ارفع الطلب'}</button><button data-close>${LANG==='en'?'Later':'بعدين'}</button></div>`);
+  m.querySelector('[data-lgo]').addEventListener('click',()=>{m.remove();go('req')})}
 function promoNudge(){clearInterval(promoT);if(me.role==='admin'||!/khalid|خالد/i.test((me.name||'')+' '+(me.u||'')))return;
   const chk=()=>{const d=new Date(),P=PROMO_H(),hn=(d.getHours()+12)%24+d.getMinutes()/60,slot=hn<P.end?[...P.s].reverse().find(x=>hn>=x):null;if(slot==null)return;
     const k='sx_promo_'+todayK()+'_'+slot;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');
