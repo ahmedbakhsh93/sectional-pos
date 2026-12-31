@@ -713,9 +713,10 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
             <h2>الأهداف الشهرية والموافقات</h2>
             <div class="grid2">
               <div><label for="sTarget">هدف المحل الشهري (من يناير 2027 — ديسمبر 2026 هدفه 30,000)</label><input id="sTarget" type="number" min="0"></div>
-              <div><label for="sTStaff">هدف كل موظف (عدا الخياطة)</label><input id="sTStaff" type="number" min="0"></div>
+              <div><label for="sTStaff">هدف نصر · التطريز</label><input id="sTStaff" type="number" min="0"></div>
+              <div><label for="sTKh">هدف خالد · الطباعة والنحت</label><input id="sTKh" type="number" min="0"></div>
               <div><label for="sTailor">اسم الخياط</label><input id="sTailor"></div>
-              <div><label for="sTTailor">هدف الخياطة الشهري</label><input id="sTTailor" type="number" min="0"></div>
+              <div><label for="sTTailor">هدف الخياط · الخياطة</label><input id="sTTailor" type="number" min="0"></div>
               <div><label for="sFloat">الكاش في الدرج الآن (عُدّه واكتبه هنا)</label><input id="sFloat" type="number" min="0" step="0.01"><small class="muted" id="sFloatAt"></small></div>
               <div><label for="sBank">رصيد البنك الآن (من تطبيق البنك)</label><input id="sBank" type="number" step="0.01"><small class="muted" id="sBankAt"></small></div>
             </div>
@@ -3410,7 +3411,7 @@ if(EMU){auth.useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',808
 try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const DOMAIN='sectional-pos.firebaseapp.com';
 const uEmail=u=>u.toLowerCase()+'@'+DOMAIN;
-const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',bStaff:'خالد، نصر، ميزان',bBase:45000,bStep:5000,bAmt:1000,ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
+const DEF_SET={name:'سيكشونال',cr:'7030702497',phone:'0555095147',addr:'',vat:'',rate:15,vatOn:false,foot:'شكراً لزيارتكم',copies:1,qDays:7,logo:LOGO,earn:1,block:1000,val:50,target:45000,tKh:15000,float:265,floatAt:'2026-12-13T13:37:00.000Z',tailor:'ميزان',tTailor:15000,tStaff:15000,sellers:'خالد، نصر',bStaff:'خالد، نصر، ميزان',bBase:45000,bStep:5000,bAmt:1000,ig:'sectional.store',tt:'sectionalstore',owner:'',tags:'#سيكشونال #تطريز #خياطة #تطريز_أسماء #طباعة #حفر_ليزر',head:'المادة الرابعة والثلاثون\nالدفاع عن العقيدة الإسلامية والمجتمع والوطن واجب على كل مواطن',policy:'سياسة الاسترجاع والاستبدال\n١. الطلبات المخصصة: لا يمكن إلغاء أي طلب أو استرجاعه أو استبداله بعد البدء في تنفيذه (القص أو التطريز أو الطباعة أو التفصيل).\n٢. الإلغاء قبل التنفيذ: يحق للعميل إلغاء الطلب قبل البدء في تنفيذه، خلال ٢٤ ساعة كحد أقصى من تاريخ الطلب.\n٣. طلبات الجملة: عند إلغاء طلب الجملة قبل التنفيذ، تُحتسب الكمية بسعر الفردي، ويُخصم فرق السعر، ويُعاد المبلغ المتبقي للعميل.\n٤. أخطاء المحل: إذا جاء التنفيذ مخالفاً للمتفق عليه بسبب خطأ من المحل في التصميم أو المقاس أو التطريز، يُعاد التنفيذ أو يُعوَّض العميل بما يراه المحل مناسباً. ولا يشمل ذلك ما اعتمده العميل من تصميم أو مقاس أو نص ثم عدل عنه لاحقاً.\n٥. طريقة الاسترداد: تُعاد المبالغ بطريقة الدفع نفسها أو بتحويل بنكي خلال ٧ أيام عمل كحد أقصى.'};
 let db={settings:{...DEF_SET},customers:{},invoices:[],quotes:[],expenses:[],quick:structuredClone(QUICK),hidden:[],users:[],posts:[],appr:[],reqs:[],visits:{},costs:[],debts:[],hr:null,legacy:{},stock:[],lastBk:''};
 let me=null,curView='home',unsubs=[],settingUp=false;
 const offline=e=>['unavailable','failed-precondition','deadline-exceeded'].includes(e&&e.code)||!navigator.onLine;
@@ -3875,7 +3876,7 @@ function monthStats(tk=todayK()){
   const all=mk2('',tgtFor(mk),i=>i.total);
   // from Jan 2027 each person owns sections: tailor = tailoring, Nasr = embroidery, Khalid = printing and engraving (15,000 each)
   if(mk>='2027-01'){const t=+st.tStaff||15000,sec=types=>i=>{const v=secShare(i);return types.reduce((a,k)=>a+(v[k]||0),0)};
-    const P=[[(st.tailor||'ميزان')+' – الخياطة',+st.tTailor||15000,['خياطة']],['نصر – التطريز',t,['تطريز'],['نصر']],['خالد – الطباعة والنحت',t,['طباعة','نحت'],['خالد']]];
+    const P=[[(st.tailor||'ميزان')+' – الخياطة',+st.tTailor||15000,['خياطة']],['نصر – التطريز',t,['تطريز'],['نصر']],['خالد – الطباعة والنحت',+st.tKh||t,['طباعة','نحت'],['خالد']]];
     return{total,target:all.target,left,today:all.today,daily:all.daily,people:P.map(([n,tg,ty,mem])=>({...mk2(n,tg,sec(ty)),members:mem||[]}))}}
   return{total,target:all.target,left,today:all.today,daily:all.daily,people:[mk2((st.tailor||'الخياط')+' – الخياطة',+st.tTailor||0,tl),...staff,...(oth.sales?[oth]:[])]};
 }
@@ -5842,8 +5843,8 @@ $('#ctFill').addEventListener('click',()=>{
   });
 });
 
-const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags',sOwner:'owner',sFloat:'float',sBank:'bank',sBStaff:'bStaff'};
-const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tTailor','float','bank'];
+const SF={sName:'name',sCr:'cr',sPhone:'phone',sAddr:'addr',sVat:'vat',sRate:'rate',sFoot:'foot',sCopies:'copies',sQDays:'qDays',lEarn:'earn',lBlock:'block',lVal:'val',sTarget:'target',sTStaff:'tStaff',sTKh:'tKh',sTailor:'tailor',sTTailor:'tTailor',sSellers:'sellers',sPolicy:'policy',sHead:'head',sIg:'ig',sTt:'tt',sTags:'tags',sOwner:'owner',sFloat:'float',sBank:'bank',sBStaff:'bStaff'};
+const NUM=['rate','copies','qDays','earn','block','val','target','tStaff','tKh','tTailor','float','bank'];
 function renderQEdit(){
   const keys=[...new Set(db.quick.map(q=>q.sec+'\u0001'+q.g))];
   $('#qGroups').innerHTML=[...new Set(db.quick.map(q=>q.g).filter(Boolean))].map(g=>`<option value="${esc(g)}">`).join('');
