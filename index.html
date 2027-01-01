@@ -484,6 +484,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
         <div class="card tgt" id="tgtBox"></div>
         <button class="eod" id="eodBtn">إغلاق اليوم وإرسال التقرير</button>
         <button class="ghost" id="eodAgain" type="button" style="min-height:0;font-size:13px">📄 إعادة إرسال تقرير يوم مقفول</button>
+        <button class="warn hide" id="eodReopen" type="button" style="width:100%;margin-top:8px"></button>
       </div>
       <div class="home">
         <button class="tile" data-go="prod">
@@ -3442,7 +3443,7 @@ function subscribe(){
   on(fs.collection('invoices').where('date','>=',cutoff),q=>{db.invoices=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>a.no-b.no);refresh('invoices');saveHist()});
   on(fs.collection('quotes').where('date','>=',cutoff),q=>{db.quotes=q.docs.map(d=>d.data()).sort((a,b)=>a.no-b.no);refresh('quotes')});
   on(fs.collection('expenses').where('date','>=',cutoff),q=>{db.expenses=q.docs.map(d=>d.data()).sort((a,b)=>a.date.localeCompare(b.date));refresh('expenses');bigOutAlert()});
-  on(fs.doc('meta/counters'),d=>{db.visits=(d.exists&&d.data().visits)||{};db.closes=(d.exists&&d.data().closes)||{};refresh('counters');saveHist()});
+  on(fs.doc('meta/counters'),d=>{db.visits=(d.exists&&d.data().visits)||{};db.closes=(d.exists&&d.data().closes)||{};refresh('counters');saveHist();eodLbl()});
   on(fs.collection('staff'),q=>{db.users=q.docs.map(d=>({uid:d.id,...d.data()}));refresh('staff');leaveSync();leaveShow()});
   if(me.role==='admin')on(fs.collection('approvals').where('status','==','pending'),q=>{const old=new Set(db.appr.map(a=>a.id));db.appr=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.at.localeCompare(b.at));if(db.appr.some(a=>!old.has(a.id))){beep();toast('طلب موافقة جديد')}renderAppr()});
   on(me.role==='admin'?fs.collection('approvals').where('kind','in',['leave','otreq']):fs.collection('approvals').where('uid','==',me.uid),q=>{db.reqs=q.docs.map(d=>({...d.data(),id:d.id})).filter(a=>['leave','otreq'].includes(a.kind)).sort((a,b)=>b.at.localeCompare(a.at));refresh('reqs')});
@@ -3668,7 +3669,7 @@ function showApp(){
   // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
   document.documentElement.classList.toggle('night',localStorage.getItem('sx_night')==='1');nightUI();
   const today=$('#v-home .today'),hub=$('#v-posh');
-  if(me.role==='admin'){hub.append($('.home'),$('#eodBtn'),$('#tgtBox'),$('.mini'));today.append($('#setTile'))}
+  if(me.role==='admin'){hub.append($('.home'),$('#eodBtn'),$('#eodReopen'),$('#tgtBox'),$('.mini'));today.append($('#setTile'))}
   // staff: home keeps the target and the day close; everything else sits behind one POS entry, like the owner's
   else{const pt=$('#posTile');pt.classList.remove('hide');today.append($('#tgtBox'),pt,$('#eodBtn'),$('#eodAgain'));hub.append($('.home'),$('.mini'))}
   go('home');
@@ -4601,7 +4602,8 @@ $('#eodAgain').addEventListener('click',()=>{
 // staff can close today only once the shift is over: 11 pm (Ramadan: 2 am); an earlier day left open can be closed any time; the owner is never locked
 const eodAt=()=>inRamadan()?14:11,eodOpen=()=>{const n=new Date(),h=(n.getHours()+12)%24+n.getMinutes()/60;return h>=eodAt()&&h<18};
 const eodAtTxt=()=>inRamadan()?'2:00 الفجر':'11:00 م';
-function eodLbl(){const b=$('#eodBtn');if(!b||!me)return;const lk=me.role!=='admin'&&!eodOpen(),t=lk?'🔒 إغلاق اليوم يفتح الساعة '+eodAtTxt():'إغلاق اليوم وإرسال التقرير';if(b.dataset.l!==t){b.dataset.l=t;b.textContent=tr(t)}b.style.opacity=lk?.55:''}
+function eodLbl(){const b=$('#eodBtn');if(!b||!me)return;
+  {const r=$('#eodReopen'),d=todayK(),at=(db.closes||{})[d];if(r){const on=me.role==='admin'&&at;r.classList.toggle('hide',!on);if(on)r.textContent=`🔓 يوم ${d} انقفل الساعة ${fmtDate(at).slice(11)} · أي فاتورة بعدها تنحسب لبكرة · اضغط تفتحه`}}const lk=me.role!=='admin'&&!eodOpen(),t=lk?'🔒 إغلاق اليوم يفتح الساعة '+eodAtTxt():'إغلاق اليوم وإرسال التقرير';if(b.dataset.l!==t){b.dataset.l=t;b.textContent=tr(t)}b.style.opacity=lk?.55:''}
 setInterval(eodLbl,60000);
 function eodRun(d){
   if(me.role!=='admin'&&d===todayK()&&!eodOpen()){toast('إغلاق اليوم يفتح بعد نهاية الدوام، الساعة '+eodAtTxt());return}
@@ -4627,6 +4629,10 @@ function eodRun(d){
   });
 }
 
+// owner: a day closed too early can be opened again; sales after the early close come back to it
+document.addEventListener('click',e=>{if(!e.target.closest('#eodReopen'))return;const d=todayK();
+  confirmBox(`فتح يوم ${d} مرة ثانية؟ الفواتير اللي انسوت بعد الإغلاق ترجع لمبيعات ${d}، وبعدين تقفله وترسل التقرير من جديد.`,()=>{
+    fs.doc('meta/counters').update({['closes.'+d]:firebase.firestore.FieldValue.delete()}).then(()=>toast('✅ انفتح يوم '+d)).catch(x=>toast(errMsg(x)))})});
 function closeDay(d){
   const at=new Date().toISOString();db.closes={...(db.closes||{}),[d]:at};
   fs.doc('meta/counters').set({closes:{[d]:at}},{merge:true}).then(()=>toast('انقفل يوم '+d+' ✓ أي بيع بعده ينحسب لليوم اللي بعده')).catch(x=>toast(errMsg(x)));
