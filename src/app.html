@@ -474,7 +474,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
         <button class="tInvBtn" id="tInvBtn" data-admin></button>
         <button class="dashTile posTile setTile" data-go="set" data-admin id="setTile"><span class="dtIc">⚙️</span><span class="dtTx"><b>الإعدادات</b><span>بيانات المحل، الفاتورة، الولاء، الضريبة</span></span><span class="dtGo">‹</span></button>
-        <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، إغلاق اليوم</span></span><span class="dtGo">‹</span></button>
+        <button class="dashTile posTile" id="posTile" data-go="posh" data-admin><span class="dtIc">🧾</span><span class="dtTx"><b>POS</b><span>الكاشير، المنتجات، استلام الطلبات، Cash out، الفواتير، العملاء</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="costTile" data-go="cost" data-admin><span class="dtIc">💰</span><span class="dtTx"><b>مصاريف المحل</b><span>إيجار، رواتب، إقامات، رسوم… وتنحسب في صافي الربح</span></span><span class="dtGo">‹</span></button>
         <button class="dashTile posTile" id="pdebtTile" data-debts="shop" data-admin></button>
         <button class="dashTile posTile" id="hrTile" data-go="hr" data-admin><span class="dtIc">👥</span><span class="dtTx"><b>ملف الموظفين</b><span>الرواتب، الإجازات، السلف، الإقامات، التأمين، والمصاريف الإلزامية</span></span><span class="dtGo">‹</span></button>
@@ -1040,11 +1040,14 @@ const EN={
 ,'ما فيه أيام مقفولة':'No closed days yet','يرجى إدخال عدد العملاء (اكتب 0 إذا لم يدخل أحد)':'Please enter the number of visitors (type 0 if nobody came in)','متبقي على العملاء':'Owed by customers','كلمة المرور الحالية':'Current password','كلمة المرور الجديدة (٦ أحرف على الأقل)':'New password (at least 6 characters)','حفظ كلمة المرور':'Save password','✏️ تعديل':'✏️ Edit','حفظ الإيداع':'Save deposit','إيداع بالبنك':'Bank deposit','تم تسجيل الإيداع ✓':'Deposit recorded ✓','ساعة واحدة':'1 hour'
 ,'الأستاذ':'Ustadh (Mr.)','الأستاذة':'Ustadha (Ms.)','الدكتور':'Dr. (male)','الدكتورة':'Dr. (female)','المهندس':'Eng. (male)','المهندسة':'Eng. (female)','الشيخ':'Sheikh','الأمير':'Prince','الأميرة':'Princess'
 ,'— اختر —':'— Choose —','صفة العميل':'Customer title','اختر صفة العميل (السيد، السيدة، الدكتور…)':'Choose the customer title (Mr., Mrs., Dr.…)'
+,'إغلاق اليوم وإرسال التقرير':'Close the day & send report','🔒 إغلاق اليوم يفتح الساعة 11:00 م':'🔒 Day close opens at 11:00 pm','🔒 إغلاق اليوم يفتح الساعة 2:00 الفجر':'🔒 Day close opens at 2:00 am'
+,'📋 التفاصيل: الأقسام، اللي باقي، الحد الإلزامي، المكافأة':'📋 Details: sections, remaining, minimum, bonus','أهداف اليوم لكل قسم':"Today's target by section",'الشهر لكل قسم':'This month by section'
+,'الكاشير، المنتجات، استلام الطلبات، Cash out، الفواتير، العملاء':'Cashier, products, order pickup, Cash out, invoices, customers'
 };
 const PAT=[
 [/^العودة إلى العمل: (.+)$/,'Back to work: $1'],[/^إجازة (\d+) (يوم|أيام)$/,'Leave $1 days'],[/^عمل إضافي ([\d.]+) (ساعة|ساعات)$/,'Overtime $1 h'],
 [/^🔔 طلب موافقة جديد · اضغط للمراجعة$/,'🔔 New approval request · tap to review'],[/^🔔 (\d+) طلبات موافقة · اضغط للمراجعة$/,'🔔 $1 approval requests · tap to review'],[/^عمل إضافي ([\d,.]+) ريال$/,'Overtime $1 SAR'],[/^الإجمالي: (.+) ريال$/,'Total: $1 SAR'],
-[/^مرحباً (.+) 👋$/,'Hello $1 👋'],[/^متبقي ([\d,.]+)$/,'Due $1'],[/^تغيير كلمة المرور: (.+)$/,'Change password: $1'],[/^بتاريخ (.+)$/,'on $1'],[/^🎯 باقي عشان نوصل التارقيت \((.+)\)$/,'🎯 Left to reach the target ($1)'],[/^🎯 باقي عشان نوصل الإلزامي \((.+)\)$/,'🎯 Left to reach the minimum ($1)'],
+[/^مرحباً (.+) 👋$/,'Hello $1 👋'],[/^إغلاق اليوم يفتح بعد نهاية الدوام، الساعة 11:00 م$/,'Day close opens after the shift, at 11:00 pm'],[/^إغلاق اليوم يفتح بعد نهاية الدوام، الساعة 2:00 الفجر$/,'Day close opens after the shift, at 2:00 am'],[/^متبقي ([\d,.]+)$/,'Due $1'],[/^تغيير كلمة المرور: (.+)$/,'Change password: $1'],[/^بتاريخ (.+)$/,'on $1'],[/^🎯 باقي عشان نوصل التارقيت \((.+)\)$/,'🎯 Left to reach the target ($1)'],[/^🎯 باقي عشان نوصل الإلزامي \((.+)\)$/,'🎯 Left to reach the minimum ($1)'],
 [/^📅 نحتاج كل يوم \(باقي (\d+) يوم\)$/,'📅 Needed per day ($1 days left)'],[/^باقي عشان نوصل التارقيت \((.+)\)$/,'Left to reach the target ($1)'],[/^باقي عشان نوصل الإلزامي \((.+)\)$/,'Left to reach the minimum ($1)'],[/^نحتاج كل يوم \(باقي (\d+) يوم\)$/,'Needed per day ($1 days left)'],[/^بدل ([\d,.]+)$/,'instead of $1'],[/^عملاء اليوم حسب الفواتير: (\d+)\.$/,"Today's customers by invoices: $1."],[/^صباح الخير · (.+)$/,'Good morning · $1'],[/^مساء الخير · (.+)$/,'Good evening · $1'],[/^🔔 طلب موافقة على خصم · اضغط للمراجعة$/,'🔔 Discount approval request · tap to review'],[/^🔔 (\d+) طلبات موافقة على خصم · اضغط للمراجعة$/,'🔔 $1 discount approval requests · tap to review'],[/^خصم ([\d,.]+) ريال$/,'Discount $1 SAR'],
 [/^(.+) · سُلّم إلى العميل$/,'$1 · handed to customer'],[/^(.+) · سُلّم إلى المندوب$/,'$1 · handed to courier'],
 [/^([\d,.]+) من ([\d,.]+) ريال · المتبقي ([\d,.]+) ريال$/,'$1 of $2 SAR · $3 SAR left'],
@@ -1368,7 +1371,8 @@ function showApp(){
   document.documentElement.classList.toggle('night',me.role==='admin'&&localStorage.getItem('sx_night')==='1');nightUI();
   const today=$('#v-home .today'),hub=$('#v-posh');
   if(me.role==='admin'){hub.append($('.home'),$('#eodBtn'),$('#tgtBox'),$('.mini'));today.append($('#setTile'))}
-  else{today.append($('#tgtBox'),$('#eodBtn'));$('#v-home').append($('.home'),$('.mini'))}
+  // staff: home keeps the target and the day close; everything else sits behind one POS entry, like the owner's
+  else{const pt=$('#posTile');pt.classList.remove('hide');today.append($('#tgtBox'),pt,$('#eodBtn'),$('#eodAgain'));hub.append($('.home'),$('.mini'))}
   go('home');
 }
 async function enter(u){
@@ -1428,7 +1432,7 @@ $('#logout').addEventListener('click',()=>auth.signOut());
 const TITLES={hr:'ملف الموظفين',stk:'المخزون',home:'',pick:'استلام طلب',pos:'الكاشير',prod:'المنتجات',out:'Cash out',inv:'الفواتير وعروض الأسعار',cus:'العملاء',set:'الإعدادات',posh:'POS',dash:'الداش بورد',sdet:'التقارير',cost:'مصاريف المحل',cat:'المنتجات والأسعار',staff:'الموظفين والأهداف',cont:'المحتوى والسوشال ميديا',req:'طلبات الإجازة والعمل الإضافي'};
 let navStack=[];
 function go(v,back){
-  if(['set','cont','staff','cat','dash','posh','cost','sdet','stk','hr'].includes(v)&&me.role!=='admin')v='home';
+  if(['set','cont','staff','cat','dash','cost','sdet','stk','hr'].includes(v)&&me.role!=='admin')v='home';
   if(!back&&curView&&curView!==v)navStack.push(curView);
   if(v==='home')navStack=[];
   {const ix=navStack.lastIndexOf(v);if(ix>=0)navStack=navStack.slice(0,ix)}navStack=navStack.slice(-20);
@@ -1615,24 +1619,30 @@ function renderTarget(){
   // behind the pace: how much to make up, and what each remaining day now needs instead of the plain daily share
   const base=m.target/dim,lag=m.target?m.target*(dn-1)/dim-(m.total-m.today):0;
   const tRow=(ic,l,v,c)=>`<div class="dRow" style="padding:6px 0"><span>${ic} ${l}</span><b style="${c?'color:'+c:''}">${v}</b></div>`,tBy=m.target?base*dn-m.total:0,tRem=Math.max(0,m.target-m.total),tAfter=Math.max(1,m.left-1);
-  const catchHtml=m.target&&tRem>0?`<div class="catch" style="font-weight:400">${tBy>0.5?tRow('⚠️','متأخرين عن التارقيت',money(tBy)+' ريال','var(--bad)')+tRow('🔁','نحتاج نعوّض النقص',money(tBy)+' ريال','var(--bad)'):tRow('✅','متقدمين على التارقيت',money(-tBy)+' ريال','var(--ok)')}
+  const byHtml=m.target&&tRem>0?`<div class="catch" style="font-weight:400;margin-top:8px">${tBy>0.5?tRow('⚠️','متأخرين عن التارقيت',money(tBy)+' ريال','var(--bad)'):tRow('✅','متقدمين على التارقيت',money(-tBy)+' ريال','var(--ok)')}</div>`:'';
+  const catchHtml=m.target&&tRem>0?`<div class="catch" style="font-weight:400">
     ${tRow('🎯','باقي عشان نوصل التارقيت ('+money(m.target)+')',money(tRem)+' ريال')}${tRow('📅','نحتاج كل يوم (باقي '+tAfter+' يوم)',money(tRem/tAfter)+' <small class="muted">بدل '+money(base)+'</small>')}</div>`:'';
   const dayHtml=m.target?`<div class="tday${dOk?' ok':' bad'}"><h3>هدف اليوم</h3>
     <div class="big"><b>${money(m.today)}</b><span>من ${money(m.daily)} ريال</span></div>
     <div class="msg">${m.daily<=0?'تم تحقيق هدف الشهر 🎉':dOk?'تم تحقيق هدف اليوم 🎉':`باقي ${money(m.daily-m.today)} ريال لتحقيق هدف اليوم`}</div>
     <div class="bar"><i class="${dOk?'ok':''}" style="width:${m.daily?Math.min(100,pctOf(m.today,m.daily)):100}%"></i></div>
-    ${catchHtml}${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
+    ${byHtml}</div>`:'';
+  const dayMore=m.target?catchHtml+`<div class="tday" style="margin-top:8px"><h3>أهداف اليوم لكل قسم</h3>${m.people.filter(p=>p.target).map(dRow).join('')}</div>`:'';
   const row=p=>`<div class="row${p.name===me.name||(p.members||[]).includes(me.name)?' mine':''}"><span>${esc(p.name)}</span><b>${money(p.sales)}${p.target?` <span class="muted">/ ${money(p.target)} · ${pctOf(p.sales,p.target)}%</span>`:''}</b>${p.target?`<div class="bar"><i class="${p.sales>=p.target?'ok':''}" style="width:${Math.min(100,pctOf(p.sales,p.target))}%"></i></div>`:''}</div>`;
   const mustHtml=mustBlock(m);
-  $('#tgtBox').innerHTML=dayHtml+mustHtml+`<h3>هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
+  eodLbl();
+  $('#tgtBox').innerHTML=dayHtml+`<h3 style="margin-top:12px">هدف الشهر: ${pctOf(m.total,m.target)}%</h3>
     <div class="muted">${money(m.total)} من ${money(m.target)} ريال · ${rem?`المتبقي ${money(rem)} ريال`:'تم تحقيق الهدف 🎉'}</div>
     ${m.target&&rem?`<div class="muted">${LANG==='en'?(pace>0?`⚠️ Behind target by <b>${money(pace)}</b> SAR so far`:`✅ Ahead of target by <b>${money(-pace)}</b> SAR`):pace>0?`⚠️ متأخرين عن الهدف <b>${money(pace)}</b> ريال لين اليوم`:`✅ متقدمين على الهدف بـ <b>${money(-pace)}</b> ريال`}</div>`:''}
     <div class="bar" style="margin-top:8px"><i class="${m.total>=m.target?'ok':''}" style="width:${Math.min(100,pctOf(m.total,m.target))}%"></i></div>
-    ${m.people.map(row).join('')}${(B=>B&&B.n?`<div class="tday" style="margin-top:12px"><h3>🎁 مكافأة الشهر</h3>
+    <details class="fold" style="margin-top:12px"${tgtOpen?' open':''} id="tgtMore"><summary style="font-weight:700;cursor:pointer">📋 التفاصيل: الأقسام، اللي باقي، الحد الإلزامي، المكافأة</summary>
+    ${dayMore}<h3 style="margin-top:12px">الشهر لكل قسم</h3>${m.people.map(row).join('')}${mustHtml}${(B=>B&&B.n?`<div class="tday" style="margin-top:12px"><h3>🎁 مكافأة الشهر</h3>
       <div class="big"><b>${money(B.per)}</b><span>ريال لكل موظف</span></div>
       <div class="msg">باقي <b>${money(B.left)}</b> ريال وتصير المكافأة <b>${money(B.per+B.amt)}</b> لكل واحد</div>
-      <div class="bar"><i class="${B.per?'ok':''}" style="width:${Math.min(100,pctOf(m.total-(B.next-(B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000))),B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000)))}%"></i></div></div>`:'')(bonusOf(dayKey(new Date()).slice(0,7),m.total))}`;
+      <div class="bar"><i class="${B.per?'ok':''}" style="width:${Math.min(100,pctOf(m.total-(B.next-(B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000))),B.per?(+db.settings.bStep||5000):(+db.settings.bBase||45000)))}%"></i></div></div>`:'')(bonusOf(dayKey(new Date()).slice(0,7),m.total))}</details>`;
+  $('#tgtMore')?.addEventListener('toggle',e=>{tgtOpen=e.target.open});
 }
+let tgtOpen=false;
 function renderHome(){
   const h=new Date().getHours();
   $('#helloT').textContent='مرحباً '+me.name+' 👋';
@@ -2290,7 +2300,13 @@ $('#eodAgain').addEventListener('click',()=>{
     <div class="toolbar" style="flex-wrap:wrap">${ks.map(k=>`<button data-d="${k}">${fmtDay(k)}</button>`).join('')}<button data-close>إلغاء</button></div>`);
   m.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{m.remove();eodRun(b.dataset.d)}));
 });
+// staff can close today only once the shift is over: 11 pm (Ramadan: 2 am); an earlier day left open can be closed any time; the owner is never locked
+const eodAt=()=>inRamadan()?14:11,eodOpen=()=>{const n=new Date(),h=(n.getHours()+12)%24+n.getMinutes()/60;return h>=eodAt()&&h<18};
+const eodAtTxt=()=>inRamadan()?'2:00 الفجر':'11:00 م';
+function eodLbl(){const b=$('#eodBtn');if(!b||!me)return;const lk=me.role!=='admin'&&!eodOpen(),t=lk?'🔒 إغلاق اليوم يفتح الساعة '+eodAtTxt():'إغلاق اليوم وإرسال التقرير';if(b.dataset.l!==t){b.dataset.l=t;b.textContent=tr(t)}b.style.opacity=lk?.55:''}
+setInterval(eodLbl,60000);
 function eodRun(d){
+  if(me.role!=='admin'&&d===todayK()&&!eodOpen()){toast('إغلاق اليوم يفتح بعد نهاية الدوام، الساعة '+eodAtTxt());return}
   const had=db.visits[d];
   // ask how many customers came in today (bought or not), then show the report
   const m=modal(`<h3>إغلاق اليوم</h3>
