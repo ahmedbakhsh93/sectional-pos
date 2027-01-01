@@ -641,7 +641,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
             <h2>العميل</h2>
             <div><label for="cPhone">رقم الجوال</label><input id="cPhone" inputmode="tel" placeholder="05xxxxxxxx" maxlength="14"></div>
             <div id="cInfo" class="hide"></div>
-            <div><label>صفة العميل</label><div class="meth" id="cTtl"></div></div>
+            <div><label>صفة العميل</label><div class="meth cats" id="cTtl"></div></div>
             <div class="grid2">
               <div><label for="cName">اسم العميل</label><input id="cName"></div>
               <div><label for="cCity">المدينة</label><input id="cCity" list="cities"></div>
@@ -3335,6 +3335,7 @@ const EN={
 ,'متأخرين عن التارقيت':'Behind the target','نحتاج نعوّض النقص':'Shortfall to make up','متأخرين عن الإلزامي':'Behind the minimum','متقدمين على الإلزامي':'Ahead of the minimum','متقدمين على التارقيت':'Ahead of the target'
 ,'المدفوع الحين':'Paid now','المتبقي عند الاستلام':'Due at pickup','المبلغ اللي دفعه العميل الحين (ريال)':'Amount the customer paid now (SAR)','مثال: نصف المبلغ':'e.g. half the amount','الطريقة الثانية':'Second method','كم دفع بالطريقة الثانية (ريال)':'Amount paid by the second method (SAR)','مثال: 100':'e.g. 100','خالد ونصر':'Khalid & Nasr'
 ,'ما فيه أيام مقفولة':'No closed days yet','يرجى إدخال عدد العملاء (اكتب 0 إذا لم يدخل أحد)':'Please enter the number of visitors (type 0 if nobody came in)','متبقي على العملاء':'Owed by customers','كلمة المرور الحالية':'Current password','كلمة المرور الجديدة (٦ أحرف على الأقل)':'New password (at least 6 characters)','حفظ كلمة المرور':'Save password','✏️ تعديل':'✏️ Edit','حفظ الإيداع':'Save deposit','إيداع بالبنك':'Bank deposit','تم تسجيل الإيداع ✓':'Deposit recorded ✓','ساعة واحدة':'1 hour'
+,'الأستاذ':'Mr.','الأستاذة':'Ms.','الدكتور':'Dr.','الدكتورة':'Dr.','المهندس':'Eng.','المهندسة':'Eng.','الشيخ':'Sheikh','الأمير':'Prince','الأميرة':'Princess'
 };
 const PAT=[
 [/^العودة إلى العمل: (.+)$/,'Back to work: $1'],[/^إجازة (\d+) (يوم|أيام)$/,'Leave $1 days'],[/^عمل إضافي ([\d.]+) (ساعة|ساعات)$/,'Overtime $1 h'],
@@ -3805,7 +3806,7 @@ $('#types').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 /* ---------- products (sections) ---------- */
 let openSec=null;
 const secs=()=>[...new Set(db.quick.map(q=>q.sec))];
-const TTLS=['السيد','السيدة','شركة','مؤسسة'],fullName=d=>((d.ttl?d.ttl+' ':'')+(d.name||'')).trim(),isCo=d=>d&&(d.ttl==='شركة'||d.ttl==='مؤسسة');
+const TTLS=['السيد','السيدة','الأستاذ','الأستاذة','الدكتور','الدكتورة','المهندس','المهندسة','الشيخ','الأمير','الأميرة','شركة','مؤسسة'],fullName=d=>((d.ttl?d.ttl+' ':'')+(d.name||'')).trim(),isCo=d=>d&&(d.ttl==='شركة'||d.ttl==='مؤسسة');
 const coSet=c=>{$('#cNa').value=c&&c.coNa||'';$('#cCr').value=c&&c.coCr||'';$('#cVat').value=c&&c.coVat||''};
 let curTtl='';
 function renderTtl(){$('#cTtl').innerHTML=TTLS.map(t=>`<button type="button" data-t="${t}" class="${t===curTtl?'on':''}">${t}</button>`).join('');$('#cCo').classList.toggle('hide',!isCo({ttl:curTtl}))}
