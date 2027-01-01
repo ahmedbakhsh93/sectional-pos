@@ -469,7 +469,7 @@ html.night .bi{--b1:#338ced;--b2:#e76624;--b3:#00a888;--b4:#d28e05;--b5:#e24d8b;
     <div class="view" id="v-home">
       <button class="depNote hide" id="depNote" data-go="out"></button>
       <div class="depNote hide" id="ownNote"></div>
-      <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" data-admin aria-label="الوضع الليلي">🌙</button></div>
+      <div class="hello"><b id="helloT"></b><span id="helloD"></span><button class="nightBtn" id="nightBtn" aria-label="الوضع الليلي">🌙</button></div>
       <div class="today">
         <button class="dashTile" id="dashTile" data-go="dash" data-admin></button>
         <button class="tInvBtn" id="tInvBtn" data-admin></button>
@@ -1368,7 +1368,7 @@ function showApp(){
   // printer reminder for Khalid stopped (Dec 2026): he now runs it on his own
   clearInterval(promoT);
   // the owner keeps the till tiles and the day close inside one POS screen; staff see them on home
-  document.documentElement.classList.toggle('night',me.role==='admin'&&localStorage.getItem('sx_night')==='1');nightUI();
+  document.documentElement.classList.toggle('night',localStorage.getItem('sx_night')==='1');nightUI();
   const today=$('#v-home .today'),hub=$('#v-posh');
   if(me.role==='admin'){hub.append($('.home'),$('#eodBtn'),$('#tgtBox'),$('.mini'));today.append($('#setTile'))}
   // staff: home keeps the target and the day close; everything else sits behind one POS entry, like the owner's
